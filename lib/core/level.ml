@@ -59,9 +59,6 @@ let up (l : t) : t =
   else if !enabled then succ l
   else l
 
-(* The level of the universe that contains every type, against which we check that something is a type. *)
-let of_types () : t = if !enabled then top else base
-
 (* With a single level variable, levels are totally ordered. *)
 let max (l1 : t) (l2 : t) : t = if leq l1 l2 then l2 else l1
 

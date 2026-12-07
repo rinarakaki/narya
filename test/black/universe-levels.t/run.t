@@ -952,9 +952,8 @@ A hole as a motive is a hole for a type.
 
 A match outside a case tree is a metavariable of its own, so the motive here
 differs from the type of the definition.  The error ascribes the stuck match in
-the motive with its type.  With universe levels, that is currently the
-universe at the internal top level, Type^⊤, which users cannot write and error
-messages should not show (docs/universe-levels.md, section 2).
+the motive with its type: the universe at the level of its branches, the same
+in both modes.
 
   $ narya -parametric motive_mismatch.ny
    ￫ error[E0401]
@@ -975,7 +974,7 @@ messages should not show (docs/universe-levels.md, section 2).
    ￭ $TESTCASE_ROOT/motive_mismatch.ny
    7 |   ≔ match n return x ↦ match x [ zero. ↦ Bool | suc. _ ↦ Nat ] [ zero. ↦ true. | suc. k ↦ k ]
      ^ term synthesized type
-         let only n, x ≔ ⋯ in (match #(gen) x [ suc. 𝑥 ↦ Nat | zero. ↦ Bool ] : Type^⊤)
+         let only n, x ≔ ⋯ in (match #(gen) x [ suc. 𝑥 ↦ Nat | zero. ↦ Bool ] : Type)
        but is being checked against type
          match #(gen) n [ suc. 𝑥 ↦ Nat | zero. ↦ Bool ]
        unequal head metavariables:
@@ -984,3 +983,68 @@ messages should not show (docs/universe-levels.md, section 2).
          by_match.__match.F0.0
   
   [1]
+
+With universe levels, a motive must bind all its arguments, since its body is
+checked as a type; without them, it can be any function into Type.
+
+  $ narya -parametric motive_short.ny
+  $ narya -parametric -universe-levels motive_short.ny
+   ￫ error[E1310]
+   ￭ $TESTCASE_ROOT/motive_short.ny
+   10 |   ≔ match v return m ↦ Q m [
+      ^ wrong number of arguments for match motive: should be 2
+  
+  [1]
+
+A hole for a type is solved by a type of any level.  Its solution is checked
+as a type.
+
+  $ narya -parametric -universe-levels -v -fake-interact solve_type.ny
+   ￫ info[I0000]
+   ￮ constant Nat defined
+  
+   ￫ info[I0000]
+   ￮ constant f defined, containing 1 hole
+  
+   ￫ info[I3003]
+   ￮ hole ?0:
+     
+     ----------------------------------------------------------------------
+     a type
+  
+   ￫ info[I0005]
+   ￮ hole solved
+  
+   ￫ info[I0000]
+   ￮ constant g defined, containing 1 hole
+  
+   ￫ info[I3003]
+   ￮ hole ?1:
+     
+     A : Type
+     ----------------------------------------------------------------------
+     a type
+  
+   ￫ info[I0005]
+   ￮ hole solved
+  
+   ￫ info[I0000]
+   ￮ constant h defined, containing 1 hole
+  
+   ￫ info[I3003]
+   ￮ hole ?2:
+     
+     ----------------------------------------------------------------------
+     a type
+  
+   ￫ error[E0406]
+   ￭ solve_type.ny
+   13 | solve 2 ≔ zero.
+      ^ expected a type, got a constructor
+  
+  f
+    : (x : Nat) → Type
+  
+  g
+    : (A : Type) (x : Type) → Type
+  

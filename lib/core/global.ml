@@ -85,6 +85,7 @@ type find_hole =
       instant : Instant.t;
       termctx : ('mode, 'a, 'b) termctx;
       ty : ('mode, 'b, kinetic) term;
+      goal : [ `Type | `Element ];
       status : ('mode, 'b, 's) Status.status;
       vars : (string option, 'a) Bwv.t;
       li : No.interval;
@@ -102,11 +103,13 @@ let return_hole : type mode a b s.
     find_hole option =
  fun meta def hole ->
   match (def, hole) with
-  | Ok { tm = `Undefined; termctx; ty; _ }, Some { status; vars; li; ri; stops; beingdefined } -> (
+  | Ok { tm = `Undefined; termctx; ty; _ }, Some { status; goal; vars; li; ri; stops; beingdefined }
+    -> (
       match Meta.origin meta with
       | Instant instant ->
           Some
-            (Found_hole { meta; instant; termctx; ty; status; vars; li; ri; stops; beingdefined })
+            (Found_hole
+               { meta; instant; termctx; ty; goal; status; vars; li; ri; stops; beingdefined })
       | _ -> fatal (Anomaly "timeless hole"))
   | Error e, _ -> fatal e
   | _ -> None
@@ -295,7 +298,7 @@ let run f =
   f ()
 
 (* Add a new hole. *)
-let add_hole m loc ~vars ~termctx ~ty ~status ~li ~ri ~stops =
+let add_hole m loc ~vars ~termctx ~ty ~goal ~status ~li ~ri ~stops =
   match (Origin.holes_allowed (), (Speculable.get current_command).holes_allowed) with
   | Error where, _ ->
       fatal
@@ -314,7 +317,7 @@ let add_hole m loc ~vars ~termctx ~ty ~status ~li ~ri ~stops =
              local = None;
            });
       Holetable.add m
-        { status; vars; li; ri; stops; beingdefined = Positivity.beingdefined () }
+        { status; goal; vars; li; ri; stops; beingdefined = Positivity.beingdefined () }
         holes;
       let s, e = Asai.Range.split loc in
       Speculable.set current_command
@@ -325,7 +328,7 @@ let add_hole m loc ~vars ~termctx ~ty ~status ~li ~ri ~stops =
               ( (Speculable.get current_command).current_holes,
                 {
                   meta = Wrap m;
-                  printable = PHole (Origin.current (), vars, termctx, ty);
+                  printable = PHole (Origin.current (), vars, termctx, ty, goal);
                   startpos = s.offset;
                   endpos = e.offset;
                 } );

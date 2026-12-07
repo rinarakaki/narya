@@ -19,5 +19,9 @@ type printable +=
   | PNormal : ('mode, 'a, 'b) Ctx.t * 'mode normal -> printable
   | (* When printing a hole we use a termctx, since that's what we store anyway, and we would also have to read back a value context anyway in order to unparse it. *)
       PHole :
-      Origin.t * (string option, 'a) Bwv.t * ('mode, 'a, 'b) termctx * ('mode, 'b, kinetic) term
+      Origin.t
+      * (string option, 'a) Bwv.t
+      * ('mode, 'a, 'b) termctx
+      * ('mode, 'b, kinetic) term
+      * [ `Type | `Element ]
       -> printable

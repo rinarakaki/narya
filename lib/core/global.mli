@@ -25,6 +25,8 @@ type find_hole =
       instant : Instant.t;
       termctx : ('mode, 'a, 'b) termctx;
       ty : ('mode, 'b, kinetic) term;
+      (* Whether the hole's solution must be a type, of any level, or an element of its type. *)
+      goal : [ `Type | `Element ];
       status : ('mode, 'b, 's) Status.status;
       vars : (string option, 'a) Bwv.t;
       li : No.interval;
@@ -100,6 +102,7 @@ val add_hole :
   vars:(string option, 'a) Bwv.t ->
   termctx:('mode, 'a, 'b) termctx ->
   ty:('mode, 'b, kinetic) term ->
+  goal:[ `Type | `Element ] ->
   status:('mode, 'b, 's) Status.status ->
   li:No.interval ->
   ri:No.interval ->

@@ -1064,10 +1064,6 @@ and universe_ty : type mode n. level:Level.t -> mode Mode.t -> n D.t -> (mode, k
           ty = lazy (universe ~level:(Level.up (Level.up level)) mode D.zero);
         }
 
-(* The zero-dimensional universe that contains every type, against which we check that something is a type. *)
-let universe_of_types : type mode. mode Mode.t -> (mode, kinetic) value =
- fun mode -> universe ~level:(Level.of_types ()) mode D.zero
-
 (* A failed term with a given type (see Failed above).  Each call creates a new value. *)
 let failed : type mode. mode Mode.t -> (mode, kinetic) value Lazy.t -> (mode, kinetic) value =
  fun mode ty ->

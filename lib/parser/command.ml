@@ -939,8 +939,8 @@ let parse_single (content : string) : Whitespace.t list * Command.t option =
 
 (* Display a hole's context and type.  The printer for PHole re-evaluates them in the current global state, so that the user sees an up-to-date goal. *)
 let show_hole = function
-  | Global.Found_hole { instant; meta; termctx; ty; vars; _ } ->
-      emit (Hole (Meta.name meta, PHole (Instant instant, vars, termctx, ty)))
+  | Global.Found_hole { instant; meta; termctx; ty; goal; vars; _ } ->
+      emit (Hole (Meta.name meta, PHole (Instant instant, vars, termctx, ty, goal)))
 
 let string_of_mode = function
   | `Echo -> "echo"
@@ -1165,8 +1165,8 @@ let execute ~(action_taken : unit -> unit) ~(get_file : string -> Scope.trie) (c
                           No.Interval.entire)) in
           let uty, uty_truncated =
             budgeted (Display.size ()) @@ fun () ->
-            (* Reading back a type doesn't depend on the level of the universe it is read back at. *)
-            let bty = readback_at Kinetic ctx ety (Value.universe_of_types (Ctx.mode ctx)) in
+            (* A type is read back as itself, whatever universe it belongs to. *)
+            let bty = readback_val ctx ety in
             unparse names bty No.Interval.entire No.Interval.entire in
           if not (moribund ()) then
             !echo_output
@@ -1317,7 +1317,8 @@ let execute ~(action_taken : unit -> unit) ~(get_file : string -> Scope.trie) (c
   | Solve data ->
       let (Found_hole { instant; _ } as found) = Global.find_hole data.number in
       Global.rewind_command ~holes_allowed:(Ok ()) instant @@ fun () ->
-      let (Global.Found_hole { meta; instant = _; termctx; ty; status; vars; beingdefined; _ }) =
+      let (Global.Found_hole { meta; instant = _; termctx; ty; goal; status; vars; beingdefined; _ })
+          =
         found in
       let (Wrap tm) = data.tm in
       let ptm = process vars tm in
@@ -1326,12 +1327,16 @@ let execute ~(action_taken : unit -> unit) ~(get_file : string -> Scope.trie) (c
       let offset = min (end_offset data.coloneqloc + 1) (begin_offset tmloc) in
       (* Now we typecheck the supplied term, in an occurrence-analysis scope with the set of constants that were being defined when the hole was created, and record the resulting recursion verdict on the metavariable so that it can be chased by the window checks of datatypes whose constructor types contained this hole. *)
       let ctx = Norm.eval_ctx termctx in
-      let ety = Norm.eval_term (Ctx.env ctx) ty in
+      (* The solution of a hole for a type is checked as a type; otherwise it is checked against the hole's type. *)
+      let cls : _ Check.classification =
+        match goal with
+        | `Type -> Type
+        | `Element -> Element_of (Norm.eval_term (Ctx.env ctx) ty) in
       (* The metavariables created, such as by let-bindings, have the same owner as the hole. *)
       let ctm, recursion =
         Global.with_owner_of meta @@ fun () ->
         Positivity.run_beingdefined beingdefined @@ fun () ->
-        Positivity.scope @@ fun () -> Check.check status ctx ptm ety in
+        Positivity.scope @@ fun () -> Check.check_as status ctx ptm cls in
       Global.set_meta meta ~recursion ctm;
       (* Whether the term needs parentheses was decided when parsing it. *)
       if data.parenthesized then data.tm <- Wrap (parenthesize tm);

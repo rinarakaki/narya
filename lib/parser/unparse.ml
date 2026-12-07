@@ -2444,7 +2444,7 @@ let () =
           ^^ pp_truncated truncated
       | PConstant name -> utf8string (String.concat "." (Scope.name_of name))
       | PMeta v -> utf8string (meta_name v)
-      | PHole (origin, vars, termctx, ty) ->
+      | PHole (origin, vars, termctx, ty, goal) ->
           (* The context and type of a hole are stored as terms, read back (not for display) at the moment the hole was created.  Since then, other holes appearing in them may have been solved, and constants that were being defined may have acquired definitions.  Thus, before displaying a hole we re-evaluate its context and type in the current global state and read them back again for display, so that the user sees an up-to-date goal.  (This is also what happens when the hole is actually solved: "solve" evaluates the stored context and type in the current state, so the type displayed here is the one that a solution will be checked against.)  This must happen before we rewind to the hole's origin below, since that would undo later solutions and definitions.  If anything goes wrong with the re-evaluation, we fall back on displaying the stored context and type (except that internal errors are still reported). *)
           let (Permute (p, ctx) as termctx), ty =
             Reporter.discard_errors ~fallback:(fun () -> (termctx, ty)) @@ fun () ->
@@ -2465,10 +2465,10 @@ let () =
           let mode = Termctx.ordered_mode ctx in
           let names, ctx = unparse_ctx names (Modality.id mode) (Bwv.permute vars p) ctx in
           let goal =
-            match ty with
-            (* A hole whose solution can be a type of any level has the sort of types as its goal, the universe at the internal top level, which users cannot write; we display it as "a type".  It is never written to a compiled file, since a file with holes is not compiled. *)
-            | UU (_, _, level) when Level.is_top level -> utf8string "a type"
-            | _ ->
+            match goal with
+            (* A hole whose solution can be a type of any level is displayed as having that goal, rather than its type, a universe of unknown level, which users cannot write. *)
+            | `Type -> utf8string "a type"
+            | `Element ->
                 pp_complete_term
                   (Wrap (unparse names ty No.Interval.entire No.Interval.entire))
                   `None in

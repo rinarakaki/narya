@@ -44,12 +44,16 @@
    
  
    $ narya -e 'def f (x : Type) : Type ≔ x^1'
-@@ -961,7 +953,7 @@
-    ￭ $TESTCASE_ROOT/motive_mismatch.ny
-    7 |   ≔ match n return x ↦ match x [ zero. ↦ Bool | suc. _ ↦ Nat ] [ zero. ↦ true. | suc. k ↦ k ]
-      ^ term synthesized type
--         let only n, x ≔ ⋯ in (match #(gen) x [ suc. 𝑥 ↦ Nat | zero. ↦ Bool ] : Type)
-+         let only n, x ≔ ⋯ in (match #(gen) x [ suc. 𝑥 ↦ Nat | zero. ↦ Bool ] : Type^⊤)
-        but is being checked against type
-          match #(gen) n [ suc. 𝑥 ↦ Nat | zero. ↦ Bool ]
-        unequal head metavariables:
+@@ -988,6 +980,12 @@
+ checked as a type; without them, it can be any function into Type.
+ 
+   $ narya -parametric motive_short.ny
++   ￫ error[E1310]
++   ￭ $TESTCASE_ROOT/motive_short.ny
++   10 |   ≔ match v return m ↦ Q m [
++      ^ wrong number of arguments for match motive: should be 2
++  
++  [1]
+   $ narya -parametric -universe-levels motive_short.ny
+    ￫ error[E1310]
+    ￭ $TESTCASE_ROOT/motive_short.ny
