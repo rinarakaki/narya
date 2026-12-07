@@ -968,7 +968,7 @@ let eval_structfield_abwd : type mode m n mn a status et.
     [ fields ]
 
 (* The universe of any dimension belongs to an instantiation of itself, one level up (see Level.up).  Note that the result is not itself a type (i.e. in the 0-dimensional universe) unless n=0.  This is the universe itself as a term. *)
-(* Since the universe of a given mode, dimension and known level depends on nothing else (Fibrancy.universe is fixed at startup), we memoize it.  A universe of unknown level is not memoized: equality short-cuts on physically equal values (see Equal), so sharing one value among universes of unknown level, whose levels may differ, would make them equal. *)
+(* Since the universe of a given mode, dimension and known level depends on nothing else (Fibrancy.universe is fixed at startup), we memoize it.  A universe of unknown level is not memoized: universes of unknown level can stand for different levels, so nothing should identify them by sharing one value.  Equality doesn't take physically equal ones to be equal in any case (see Equal.physically_equal). *)
 type cached_universe =
   | Cached_universe : 'mode Mode.t * 'n D.t * Level.t * ('mode, kinetic) value -> cached_universe
 

@@ -1049,6 +1049,43 @@ as a type.
     : (A : Type) (x : Type) → Type
   
 
+Splitting a hole for a type is refused, as without universe levels, so split
+never generates source containing the universe of unknown level.
+
+  $ narya -parametric -fake-interact split_type.ny
+   ￫ info[I0000]
+   ￮ constant Nat defined
+  
+   ￫ info[I0000]
+   ￮ constant f defined, containing 1 hole
+  
+   ￫ info[I3003]
+   ￮ hole ?0:
+     
+     ----------------------------------------------------------------------
+     Type
+  
+   ￫ error[I3005]
+   ￮ invalid split: goal belongs to a universe
+  
+
+  $ narya -parametric -universe-levels -fake-interact split_type.ny
+   ￫ info[I0000]
+   ￮ constant Nat defined
+  
+   ￫ info[I0000]
+   ￮ constant f defined, containing 1 hole
+  
+   ￫ info[I3003]
+   ￮ hole ?0:
+     
+     ----------------------------------------------------------------------
+     a type
+  
+   ￫ error[I3005]
+   ￮ invalid split: goal belongs to a universe
+  
+
 Types containing holes for types: reflexivity over a hole, and a record type,
 a datatype, a function type and a match containing one.  Their levels are
 unknown until the holes are solved, and they check in both modes, with the
