@@ -203,6 +203,8 @@ module rec Term : sig
     filter : ('dom, 'modality, 'mode, 'k, 'n) Modality.filter_dim;
     doms : ('k, 'dom, 'modality, 'mode, 'a, kinetic) modal_term_cube;
     cods : ('n, 'dom * 'modality * 'mode * 'a) CodCube.t;
+    (* The level of the universe that the pi-type belongs to, relative to the level variable, as determined when it was checked (see Check). *)
+    level : Level.t;
   }
 
   and ('mode, 'n, 'a, 's, 'et) struct_args = {
@@ -564,6 +566,8 @@ end = struct
     filter : ('dom, 'modality, 'mode, 'k, 'n) Modality.filter_dim;
     doms : ('k, 'dom, 'modality, 'mode, 'a, kinetic) modal_term_cube;
     cods : ('n, 'dom * 'modality * 'mode * 'a) CodCube.t;
+    (* The level of the universe that the pi-type belongs to, relative to the level variable, as determined when it was checked (see Check). *)
+    level : Level.t;
   }
 
   and ('mode, 'n, 'a, 's, 'et) struct_args = {
@@ -784,8 +788,9 @@ let pi : type mode modality a.
     D.zero variables ->
     (mode, modality, a, kinetic) modal_term ->
     (mode, (a, (modality, D.zero) dim_entry) snoc, kinetic) term ->
+    Level.t ->
     (mode, a, kinetic) term =
- fun x (Modal (modality, plus, dom)) cod ->
+ fun x (Modal (modality, plus, dom)) cod level ->
   let filter = Modality.filter_zero modality in
   Pi
     {
@@ -793,6 +798,7 @@ let pi : type mode modality a.
       filter;
       doms = Modal (modality, plus, CubeOf.singleton dom);
       cods = CodCube.singleton (Cod (filter, cod));
+      level;
     }
 
 let app fn modality al arg =
@@ -883,31 +889,42 @@ let rec is_failed : type mode a s. (mode, a, s) term -> bool = function
 
 (* A telescope is a list of types, each dependent on the previous ones.  Note that 'a and 'ab are lists of dimensions, but 'b is just a forwards natural number counting the number of *zero-dimensional* variables added to 'a to get 'ab.  The variables bound in a telescope are all zero-dimensional, but they can be nontrivially modally annotated.  *)
 module Telescope = struct
+  (* A telescope of types, each with the level of a universe it belongs to, so that the pi-type over it can record its level. *)
   type ('mode, 'a, 'b, 'ab) t =
     | Emp : ('mode, 'a, Fwn.zero, 'a) t
     | Ext :
         string option
         * ('mode, 'modality, 'a, kinetic) modal_term
+        * Level.t
         * ('mode, ('a, ('modality, D.zero) dim_entry) snoc, 'b, 'ab) t
         -> ('mode, 'a, 'b Fwn.suc, 'ab) t
 
-  let rec pis : type mode a b ab.
-      (mode, a, b, ab) t -> (mode, ab, kinetic) term -> (mode, a, kinetic) term =
-   fun doms cod ->
-    match doms with
-    | Emp -> cod
-    | Ext (x, dom, doms) ->
-        pi (singleton_variables D.zero (binder_name_of_option x)) dom (pis doms cod)
+  (* The iterated pi-type over a telescope, given a codomain and the level of a universe it belongs to.  Each pi-type belongs to the universe at the largest of the levels of its domain and of the rest. *)
+  let pis : type mode a b ab.
+      (mode, a, b, ab) t -> (mode, ab, kinetic) term -> Level.t -> (mode, a, kinetic) term =
+   fun doms cod level ->
+    let rec go : type a b. (mode, a, b, ab) t -> (mode, a, kinetic) term * Level.t = function
+      | Emp -> (cod, level)
+      | Ext (x, dom, domlevel, doms) ->
+          let cod, codlevel = go doms in
+          let level = Level.max domlevel codlevel in
+          (pi (singleton_variables D.zero (binder_name_of_option x)) dom cod level, level) in
+    fst (go doms)
+
+  (* The largest of the levels of the types in a telescope. *)
+  let rec level : type mode a b ab. (mode, a, b, ab) t -> Level.t = function
+    | Emp -> Level.base
+    | Ext (_, _, l, doms) -> Level.max l (level doms)
 
   (* Whether any of the types in a telescope failed to typecheck (see Check.check_tel). *)
   let rec has_failed : type mode a b ab. (mode, a, b, ab) t -> bool = function
     | Emp -> false
-    | Ext (_, Modal (_, _, ty), doms) -> is_failed ty || has_failed doms
+    | Ext (_, Modal (_, _, ty), _, doms) -> is_failed ty || has_failed doms
 end
 
 (* Count the number of zero-dimensional pi-types on the front of a term, i.e. the length of the argument telescope of the constructor whose function-type this is, without reconstructing the telescope.  Used to determine a datatype constructor's arity from its stored function-type.  We peel only zero-dimensional pis: a dimension-killing modality can have a zero-dimensional domain cube on a positive-dimensional pi, which must not be counted, and the codomain of a higher pi is not a constructor argument. *)
 let rec pi_arity : type mode a. (mode, a, kinetic) term -> Fwn.wrapped = function
-  | Pi { x = _; filter; doms = Modal (modality, _, _); cods } -> (
+  | Pi { x = _; filter; doms = Modal (modality, _, _); cods; level = _ } -> (
       match D.compare_zero (CodCube.dim cods) with
       | Pos _ -> Wrap Zero
       | Zero ->
@@ -922,7 +939,7 @@ let rec pi_arity : type mode a. (mode, a, kinetic) term -> Fwn.wrapped = functio
 
 (* Collect the binder names of the zero-dimensional pi-types on the front of a term, in order, as a plain list — the names of the argument telescope of the constructor whose function-type this is, without reconstructing the telescope.  Used to name the pattern variables when displaying a "split". *)
 let rec pi_names : type mode a. (mode, a, kinetic) term -> string option list = function
-  | Pi { x; filter; doms = Modal (modality, _, _); cods } -> (
+  | Pi { x; filter; doms = Modal (modality, _, _); cods; level = _ } -> (
       match D.compare_zero (CodCube.dim cods) with
       | Pos _ -> []
       | Zero ->

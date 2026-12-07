@@ -397,9 +397,9 @@ module Act = struct
     (* Unlike degeneracy actions, modal key actions do not change the *identity* of a canonical type, only the *arguments* it is applied to.  Therefore, the modal cell is ignored when acting on a universe, it only acts on the domains and codomains of a pi-type, and on the indices of a datatype and their types (tyfam). *)
     match tm with
     | UU (mode, _, level) -> UU (mode, dom_deg fa, level)
-    | Pi { x; filter; doms; cods } ->
+    | Pi { x; filter; doms; cods; level } ->
         let (Act_pi (fb, filter, doms, cods)) = act_pi filter doms cods fa cell in
-        Pi { x = act_variables x fb; filter; doms; cods }
+        Pi { x = act_variables x fb; filter; doms; cods; level }
     | Data { dim = _; tyfam; indices; constrs; recursive; hints } ->
         let tyfam = act_lazy_eval tyfam fa cell in
         let indices =
@@ -602,10 +602,10 @@ module Act = struct
     | UU (mode, nk, level) ->
         let (Of fa) = deg_plus_to s nk ~on:"universe head" in
         UU (mode, dom_deg fa, level)
-    | Pi { x; filter; doms; cods } ->
+    | Pi { x; filter; doms; cods; level } ->
         let (Of fa) = deg_plus_to s (BindCube.dim cods) ~on:"pi-type head" in
         let (Act_pi (fb, filter, doms, cods)) = act_pi filter doms cods fa c in
-        Pi { x = act_variables x fb; filter; doms; cods }
+        Pi { x = act_variables x fb; filter; doms; cods; level }
     (* A stuck match stays stuck in the acted environment, so we can push the action into it.  The environment of a stuck match has the dimension of the evaluation (Shift and Unshift change the dimension of the environment that the match itself is evaluated in, not just of its result), and an evaluation is only ever acted on by a degeneracy whose codomain is its dimension.  But since evaluations aren't indexed by their dimension we have to check this. *)
     | Stuck { env; tm; display } ->
         let (Of fa) = deg_plus_to s (dim_env env) ~on:"stuck match" in

@@ -37,7 +37,7 @@ let rec typefam : type mode a b. (mode, a, b) Ctx.t -> (mode, kinetic) value -> 
       match D.compare n D.zero with
       | Eq -> (0, level)
       | Neq -> fatal (Unimplemented "higher-dimensional datatypes"))
-  | Canonical (_, Pi { x; filter; doms; cods }, _, tyargs) -> (
+  | Canonical (_, Pi { x; filter; doms; cods; _ }, _, tyargs) -> (
       let modality = Modality.filter_modality filter in
       (* In practice, these dimensions will always be zero also if the function succeeds, otherwise the eventual output would have to be higher-dimensional too.  But it doesn't hurt to be more general, and will require less change if we eventually implement higher-dimensional datatypes. *)
       match (D.compare (TubeOf.inst tyargs) (BindCube.dim cods), Modality.compare_id modality) with
@@ -117,6 +117,8 @@ let rec motive_of_family : type dom window mode a b.
           filter;
           doms = Modal (window, left_plus, CubeOf.singleton dom);
           cods = CodCube.singleton (Cod (filter, cod));
+          (* The innermost codomain is the sort of types, so every pi-type in the motive belongs to the universe that contains it: the sort of types itself, if there are universe levels.  The motive type is only used to check a motive against, and is never stored. *)
+          level = Level.up (Level.of_types ());
         },
       Ftm (left_plus, dom) ) in
   let builder : type left n m.
@@ -139,7 +141,7 @@ let rec motive_of_family : type dom window mode a b.
     Fwrap (Ftm (plus_window, cv), Any_ctx newctx) in
   (* We start by inspecting the type of the family passed. *)
   match view_type ty "motive_of_family" with
-  | Canonical (_, Pi { x; filter = ffilter; doms; cods }, ins, tyargs) -> (
+  | Canonical (_, Pi { x; filter = ffilter; doms; cods; _ }, ins, tyargs) -> (
       (* The type family itself must be non-modal (any modal window is carried separately). *)
       match Modality.compare_id (Modality.filter_modality ffilter) with
       | Neq -> fatal (Anomaly "modal family in motive_of_family")
@@ -231,7 +233,7 @@ type (_, _, _) synthable_branch =
 let rec pattern_faces : type mode m a. m D.t -> (mode, a, kinetic) term -> int list =
  fun m ty ->
   match ty with
-  | Pi { x = _; filter; doms = Modal (annotation, _, _); cods } -> (
+  | Pi { x = _; filter; doms = Modal (annotation, _, _); cods; _ } -> (
       match D.compare_zero (CodCube.dim cods) with
       (* Only the readback of a higher-dimensionally degenerated datatype, which is for display, stores a higher-dimensional function-type as the type of a constructor. *)
       | Pos _ -> fatal (Anomaly "higher-dimensional function-type of a constructor in a match")
@@ -323,13 +325,14 @@ type (_, _, _, _, _) checked_tel =
       ('mode, 'b, 'c, 'bc) Telescope.t * ('mode, 'ac, 'bc) Ctx.t
       -> ('mode, 'a, 'b, 'c, 'ac) checked_tel
 
-(* The previous entry of a telescope being checked, for the following entries that share its type (see Raw.Same): its modality, its checked type in the context locked by that modality, and that type evaluated.  If it failed to typecheck, the checked type is Failed and the evaluated one is a failed type. *)
+(* The previous entry of a telescope being checked, for the following entries that share its type (see Raw.Same): its modality, its checked type in the context locked by that modality, that type evaluated, and its level.  If it failed to typecheck, the checked type is Failed and the evaluated one is a failed type. *)
 type (_, _) tel_prev =
   | Tel_prev :
       ('dom, 'modality, 'mode) Modality.t
       * ('b, 'mode, 'modality, 'dom, 'bm) plus_lock
       * ('dom, 'bm, kinetic) term
       * ('dom, kinetic) value
+      * Level.t
       -> ('mode, 'b) tel_prev
 
 (* The output of checking the clauses of a let-only of dimension 'k: the term and value environments of the bound terms in the ambient context of checked length 'b, and the context of the body, of raw length 'e. *)
@@ -585,6 +588,20 @@ let is_sort_of_types : type mode. (mode, kinetic) value -> bool =
   | _ -> false
 
 (* The error for a term of the given form, such as an abstraction, that has been checked against a type it can't belong to. *)
+(* The level of the universe that a type belongs to, as its value records it. *)
+let level_of_type : type mode. (mode, kinetic) value -> Level.t =
+ fun ty ->
+  match ty with
+  | Neu { ty = tyty; _ } -> (
+      match Lazy.force tyty with
+      (* A failed term used as a type has a failed type, which we don't view, since viewing it would fail silently.  Its level doesn't matter, since anything that inspects the term fails silently, so we take the level variable, as for a failed type itself (see Value.failed_type). *)
+      | Neu { head = Failed _; _ } -> Level.base
+      | tyty -> (
+          match view_type tyty "level_of_type" with
+          | Canonical (_, UU (_, _, level), _, _) -> level
+          | _ -> fatal (Anomaly "type of a type is not a universe")))
+  | _ -> fatal (Anomaly "type is not neutral")
+
 let unless_sort_of_types : type mode. (mode, kinetic) value -> string -> Code.t -> Code.t =
  fun ty form err -> if is_sort_of_types ty then Not_a_type (`Form form) else err
 
@@ -722,7 +739,7 @@ let rec check : type mode a b s.
             ( _,
               Pi
                 (type dom modality n)
-                ({ x = _; filter; doms; cods } : (dom, modality, mode, n, _) pi_args),
+                ({ x = _; filter; doms; cods; _ } : (dom, modality, mode, n, _) pi_args),
               ins,
               tyargs ) -> (
             let modality = Modality.filter_modality filter in
@@ -984,8 +1001,8 @@ let rec check : type mode a b s.
         let (Wrap num_indices) = Fwn.of_int n in
         (* Read back the datatype's type family: the head applied to the parameters it has been given so far, e.g. "Vec A".  This is stored in the checked term so that at evaluation time the value-level tyfam can be filled in directly. *)
         let tyfam = readback_neu ctx (head_of_potential head) apps in
-        check_data ~recursive:`Nonrecursive ~level ~hints ~tyfam status ctx ty num_indices
-          Abwd.empty (Bwd.to_list constrs)
+        check_data ~recursive:`Nonrecursive ~level ~argslevel:Level.base ~hints ~tyfam status ctx ty
+          num_indices Abwd.empty (Bwd.to_list constrs)
     (* If we have a term that's not valid outside a case tree, we bind it to a global metavariable. *)
     | Struct (Noeta, _), Kinetic -> kinetic_of_potential ctx tm ty "comatch"
     | Synth (Match _), Kinetic -> kinetic_of_potential ctx tm ty "match"
@@ -1021,7 +1038,7 @@ let rec check : type mode a b s.
         (* Now we act like synth on an application. *)
         let sfn, sty = synth Kinetic ctx fn in
         match view_type sty "ImplicitApp" with
-        | Canonical (_, Pi { x = _; filter; doms; cods }, ins, tyargs) -> (
+        | Canonical (_, Pi { x = _; filter; doms; cods; _ }, ins, tyargs) -> (
             let Eq = eq_of_ins_zero ins in
             let modality = Modality.filter_modality filter in
             (* Only 0-dimensional and non-modal applications are allowed. *)
@@ -2608,7 +2625,7 @@ and check_empty_match_lam : type mode a b.
       (( _,
          Pi
            (type dom domodality dd)
-           ({ x = _; filter; doms; cods } : (dom, domodality, mode, dd, k) pi_args),
+           ({ x = _; filter; doms; cods; _ } : (dom, domodality, mode, dd, k) pi_args),
          ins,
          tyargs ) :
         (hmode, kinetic) head
@@ -2741,19 +2758,25 @@ and empty_witness_cube : type mode dom modality k a c.
                display = None;
              })
 
+(* The function-type of each constructor belongs to the universe of its datatype.  If the datatype is checked against the sort of types, that is the universe at the largest of the levels of the arguments of its constructors (see Formation), which we know only once we have checked them all.  So we keep the function-type of each constructor as a function of that level, along with the largest level of the arguments checked so far, and apply them whenever we build the datatype. *)
 and check_data : type mode a b i.
     recursive:Positivity.recursion ->
     level:Level.t ->
+    argslevel:Level.t ->
     hints:hints ->
     tyfam:(mode, b, kinetic) term ->
     (mode, b, potential) status ->
     (mode, a, b) Ctx.t ->
     (mode, kinetic) value ->
     i Fwn.t ->
-    (Constr.t, (mode, b, kinetic) term) Abwd.t ->
+    (Constr.t, Level.t -> (mode, b, kinetic) term) Abwd.t ->
     (Constr.t * a Raw.dataconstr located) list ->
     (mode, b, potential) term =
- fun ~recursive ~level ~hints ~tyfam status ctx ty num_indices checked_constrs raw_constrs ->
+ fun ~recursive ~level ~argslevel ~hints ~tyfam status ctx ty num_indices checked_constrs
+     raw_constrs ->
+  let constrs () =
+    let datalevel = if Level.is_top level then argslevel else level in
+    Abwd.map (fun constr -> constr datalevel) checked_constrs in
   match (raw_constrs, status) with
   | [], Potential _ ->
       Canonical
@@ -2762,7 +2785,7 @@ and check_data : type mode a b i.
              indices = num_indices;
              (* Typechecking a datatype declaration produces one of evaluation dimension zero. *)
              evaldim = D.zero;
-             constrs = checked_constrs;
+             constrs = constrs ();
              recursive;
              hints;
              tyfam;
@@ -2778,7 +2801,7 @@ and check_data : type mode a b i.
                  {
                    indices = num_indices;
                    evaldim = D.zero;
-                   constrs = checked_constrs;
+                   constrs = constrs ();
                    recursive = `Recursive;
                    hints;
                    tyfam;
@@ -2788,12 +2811,12 @@ and check_data : type mode a b i.
       | Some _, _ ->
           (* A duplicate constructor doesn't prevent us from going on with the first one of that name. *)
           mortal (Duplicate_constructor_in_data c);
-          check_data ~recursive ~level ~hints ~tyfam status ctx ty num_indices checked_constrs
-            raw_constrs
+          check_data ~recursive ~level ~argslevel ~hints ~tyfam status ctx ty num_indices
+            checked_constrs raw_constrs
       | None, Some output ->
-          let crec, (checked_constrs : (Constr.t, (mode, b, kinetic) term) Abwd.t) =
+          let crec, argslevel, checked_constrs =
             Reporter.mortalize ~fallback:(fun () ->
-                (`Recursive, checked_constrs |> Abwd.add c (Term.Failed Kinetic)))
+                (`Recursive, argslevel, checked_constrs |> Abwd.add c (fun _ -> Term.Failed Kinetic)))
             @@ fun () ->
             (* If some of the argument types fail, we go on to check the others and the output type, and then the constructor fails. *)
             let Checked_tel (args, newctx), crec =
@@ -2822,7 +2845,10 @@ and check_data : type mode a b i.
                         (* We re-extract the indices only to validate that the output is the current datatype applied to the correct parameters and the right number of indices; the index values themselves are recovered on demand from the stored output. *)
                         let (Wrap indices) = get_indices newctx c current_apps out_apps output.loc in
                         match Fwn.compare (Vec.length indices) num_indices with
-                        | Eq -> (crec, checked_constrs |> Abwd.add c (Telescope.pis args coutput))
+                        | Eq ->
+                            ( crec,
+                              Level.max argslevel (Telescope.level args),
+                              checked_constrs |> Abwd.add c (Telescope.pis args coutput) )
                         | _ ->
                             (* This can happen if the number of indices expected, which is computed from the type the datatype is being checked against, differs from the number of arguments the current constant actually takes.  For instance, if a 'match' with an explicit motive is used to define an indexed family, the motive could specify fewer indices than the constant has. *)
                             fatal ?loc:output.loc
@@ -2830,15 +2856,17 @@ and check_data : type mode a b i.
                         ))
                 | _ -> fatal ?loc:output.loc err)
             | _ -> fatal ?loc:output.loc err in
-          check_data ~recursive:(Positivity.merge recursive crec) ~level ~hints ~tyfam status ctx ty
-            num_indices checked_constrs raw_constrs
+          check_data ~recursive:(Positivity.merge recursive crec) ~level ~argslevel ~hints ~tyfam
+            status ctx ty num_indices checked_constrs raw_constrs
       | None, None -> (
           (* If the output wasn't supplied, there can't be any indices. *)
           match num_indices with
           | Zero ->
-              let crec, (checked_constrs : (Constr.t, (mode, b, kinetic) term) Abwd.t) =
+              let crec, argslevel, checked_constrs =
                 Reporter.mortalize ~fallback:(fun () ->
-                    (`Recursive, checked_constrs |> Abwd.add c (Term.Failed Kinetic)))
+                    ( `Recursive,
+                      argslevel,
+                      checked_constrs |> Abwd.add c (fun _ -> Term.Failed Kinetic) ))
                 @@ fun () ->
                 let Checked_tel (args, newctx), crec =
                   Positivity.scope @@ fun () -> check_tel ~level ctx args in
@@ -2847,13 +2875,16 @@ and check_data : type mode a b i.
                 let output =
                   readback_neu ~canonical:`Canonical newctx (head_of_potential head) current_apps
                 in
-                (crec, checked_constrs |> Abwd.add c (Telescope.pis args output)) in
-              check_data ~recursive:(Positivity.merge recursive crec) ~level ~hints ~tyfam status
-                ctx ty Fwn.zero checked_constrs raw_constrs
+                ( crec,
+                  Level.max argslevel (Telescope.level args),
+                  checked_constrs |> Abwd.add c (Telescope.pis args output) ) in
+              check_data ~recursive:(Positivity.merge recursive crec) ~level ~argslevel ~hints
+                ~tyfam status ctx ty Fwn.zero checked_constrs raw_constrs
           | Suc _ ->
               mortal (Missing_constructor_type c);
-              check_data ~recursive:`Recursive ~level ~hints ~tyfam status ctx ty num_indices
-                (checked_constrs |> Abwd.add c (Term.Failed Kinetic))
+              check_data ~recursive:`Recursive ~level ~argslevel ~hints ~tyfam status ctx ty
+                num_indices
+                (checked_constrs |> Abwd.add c (fun _ -> Term.Failed Kinetic))
                 raw_constrs))
 
 (* The argument at position i of the constant that a type is an application of, for an ImplicitApp.  It must be an ordinary 0-dimensional non-modal argument at the ambient mode; if there is no such argument, the caller reports the goal as not having the shape it was looking for. *)
@@ -3906,18 +3937,28 @@ and synth : type mode a b s.
     | Pi (xs, modality, dom, cod), _ -> (
         match Modality.of_name_tgt mode modality.value with
         | Error e -> modality_fatal "synthesizing pi-type" (e :> modality_error)
-        | Ok (Wrap (type dom modality) (modality : (dom, modality, mode) Modality.t)) ->
+        | Ok (Wrap (type dom modality) (modality : (dom, modality, mode) Modality.t)) -> (
             if not (Modality.tangible modality) then fatal (Intangible_modality modality);
             let (Locked (plus, lctx)) = Ctx.lock ctx modality in
-            (* The pi-type belongs to the universe at the maximum of the levels of its domain and codomain.  If it is being checked against a universe, they are checked against that universe, so it belongs to that universe too. *)
-            let level = ref Level.base in
+            (* The pi-type belongs to the universe at the maximum of the levels of its domain and codomain.  If it is being checked against a universe of finite level, they are checked against that universe, so it belongs to that universe too.  If it is being checked against the sort of types, they are too, and we collect their levels (see Formation); a part that contains a hole has no level until it is solved. *)
+            let level = ref (Formation.Known Level.base) in
+            let check_part : type m a b. (m, a, b) Ctx.t -> a check located -> (m, b, kinetic) term
+                =
+             fun ctx part ->
+              let cpart, partlevel =
+                match universe with
+                | Some l when Level.is_top l -> check_sort ctx part
+                | _ ->
+                    let cpart, l = check_type_level ?level:universe ctx part in
+                    (cpart, Formation.Known l) in
+              level := Formation.max !level partlevel;
+              cpart in
             (* These user-level pi-types are always dimension zero, so the domain must be a zero-dimensional type.  It is shared by all the variables, so we check and evaluate it only once.  If it fails to typecheck, we record it as Failed and bind the variables at a failed type, as for a failed parameter (see check_tel), so as to go on and report any errors in the codomain. *)
             let cdom, edom =
               Reporter.mortalize
                 ~fallback:(fun () -> (Term.Failed Kinetic, failed_type (Modality.src modality)))
                 (fun () ->
-                  let cdom, domlevel = check_type_level ?level:universe lctx dom in
-                  level := Level.max !level domlevel;
+                  let cdom = check_part lctx dom in
                   (cdom, eval_term (Ctx.env lctx) cdom)) in
             (* Each variable is bound at the same evaluated domain, since values don't change under weakening.  The domain *term* of each variable after the first lives in the context extended by the earlier ones and locked by the modality, so it is the weakening of the previous one under that lock. *)
             let rec bind : type a b c ac bm.
@@ -3929,21 +3970,25 @@ and synth : type mode a b s.
                 (mode, b, kinetic) term =
              fun ctx plus_src cdom xs cod ->
               match xs with
-              | [] ->
-                  let ccod, codlevel = check_type_level ?level:universe ctx cod in
-                  level := Level.max !level codlevel;
-                  ccod
+              | [] -> check_part ctx cod
               | x :: xs ->
                   let newctx = Ctx.ext ctx modality x.value edom in
                   let (Locked (newplus, _)) = Ctx.lock newctx modality in
                   let plus_tgt = plus_with_locks_of_dim_plus_lock D.zero modality newplus in
                   let newcdom = weaken_gen plus_src cdom plus_tgt in
+                  (* The codomain is checked before the pi-type is built, so its level is known by then. *)
+                  let body = bind newctx newplus newcdom xs cod in
                   pi
                     (singleton_variables D.zero (View.hinted x.value edom))
                     (Modal (modality, plus_src, cdom))
-                    (bind newctx newplus newcdom xs cod) in
+                    body (Formation.to_level !level) in
             let pi = realize status (bind ctx plus cdom xs cod) in
-            (pi, universe_at !level mode D.zero))
+            (* A pi-type that contains a hole where any type is allowed has no level until the hole is solved, so we record that in any type it is part of, and give it the sort of types as its type, as for a record type containing a hole (see kinetic_of_potential). *)
+            match !level with
+            | Known level -> (pi, universe_at level mode D.zero)
+            | Unknown ->
+                Formation.record_unknown ();
+                (pi, universe_of_types mode)))
     | HigherPi (xs, modality, dom, cod), _ -> (
         match Modality.of_name_tgt mode modality.value with
         | Error e -> modality_fatal "synthesizing higher pi-type" (e :> modality_error)
@@ -4058,6 +4103,7 @@ and synth : type mode a b s.
                                                   doms =
                                                     Modal (modality, plus, CubeOf.subcube fb cdoms);
                                                   cods = CodCube.subcube t' ccods;
+                                                  level = Level.max domlevel codlevel;
                                                 } in
                                             let tm = eval_term (Ctx.env ctx) ctm in
                                             let tyargs =
@@ -4083,6 +4129,7 @@ and synth : type mode a b s.
                                         filter = nfilter;
                                         doms = Modal (modality, plus, cdoms);
                                         cods = ccods;
+                                        level = Level.max domlevel codlevel;
                                       },
                                     inst (universe_at (Level.max domlevel codlevel) mode n) tyargs
                                   ))
@@ -4327,6 +4374,8 @@ and synth : type mode a b s.
                                filter = nfilter;
                                doms = Modal (modality, plus, cdoms);
                                cods;
+                               (* Its domains and codomain have all been checked by now. *)
+                               level = !level;
                              },
                            piargs )
                         : (mode, b, kinetic) term)) in
@@ -4387,7 +4436,7 @@ and synth : type mode a b s.
         | Error e -> modality_fatal "synthesizing ascribed lambda" (e :> modality_error)
         | Ok (Wrap (type dom modality) (modality : (dom, modality, mode) Modality.t)) ->
             let (Locked (plus, lctx)) = Ctx.lock ctx modality in
-            let cdom = check_type lctx dom in
+            let cdom, domlevel = check_sort lctx dom in
             let edom = eval_term (Ctx.env lctx) cdom in
             let newctx = Ctx.ext ctx modality x edom in
             (* We get the normal corresponding to the new variable.  The modality must be the one we added it with, and the lock must be trivial since we just added it. *)
@@ -4413,12 +4462,14 @@ and synth : type mode a b s.
                       Snoc (args, Arg (filter, arg, ins_zero D.zero)),
                       fun tm -> hyp (Lam (xs, D.zero, Modality.filter_zero modality, tm)) ) in
             let cbody, scod = synth newstatus newctx body in
+            (* The synthesized pi-type belongs to the universe at the larger of the levels of its domain and of the universe that the synthesized type of the body belongs to. *)
+            let level = Level.max (Formation.to_level domlevel) (level_of_type scod) in
             let ty =
               eval_term (Ctx.env ctx)
                 (pi
                    (singleton_variables D.zero (View.hinted x edom))
                    (Modal (modality, plus, cdom))
-                   (readback_val newctx scod)) in
+                   (readback_val newctx scod) level) in
             (Lam (xs, D.zero, filter, cbody), ty))
     | Let (x, modality, v, body), _ ->
         (* The synthesized type of the body will be the type of the let-binding, so we pass in the 'synthed' callback. *)
@@ -4469,7 +4520,7 @@ and synth : type mode a b s.
         (* We read back the synthesized type, so we can put it as the first argument in the generated term. *)
         let cargty = readback_val ctx sargty in
         match view_type sfnty "ImplicitSApp" with
-        | Canonical (_, Pi { x = _; filter; doms; cods }, ins, tyargs) -> (
+        | Canonical (_, Pi { x = _; filter; doms; cods; _ }, ins, tyargs) -> (
             let Eq = eq_of_ins_zero ins in
             let modality = Modality.filter_modality filter in
             (* Only 0-dimensional non-modal applications are allowed, and the first argument must be a type. *)
@@ -4499,7 +4550,7 @@ and synth : type mode a b s.
                    exponential time. *)
                 let ((stm, sty) : (mode, b, kinetic) term * (mode, kinetic) value) =
                   match view_type new_sty "ImplicitSApp" with
-                  | Canonical (_, Pi { x = _; filter; doms; cods }, ins, tyargs) -> (
+                  | Canonical (_, Pi { x = _; filter; doms; cods; _ }, ins, tyargs) -> (
                       let Eq = eq_of_ins_zero ins in
                       let modality = Modality.filter_modality filter in
                       match (D.compare (CubeOf.dim doms) D.zero, Modality.compare_id modality) with
@@ -4711,7 +4762,7 @@ and synth_apps : type mode a b.
   let asfn, aty, afn, aargs =
     match view_type sty "synthesizing application spine" with
     (* The obvious thing we can "apply" is an element of a pi-type. *)
-    | Canonical (_, Pi { x = _; filter; doms; cods }, ins, tyargs) ->
+    | Canonical (_, Pi { x = _; filter; doms; cods; _ }, ins, tyargs) ->
         let Eq = eq_of_ins_zero ins in
         synth_app ctx filter sfn doms cods tyargs fn args
     (* We can also "apply" a higher-dimensional *type*, leading to a (further) instantiation of it.  Here the number of arguments must exactly match *some* integral instantiation. *)
@@ -5022,7 +5073,7 @@ and synth_lam : type mode a b c d n.
       | Ok (Wrap (type dom modality) (modality : (dom, modality, mode) Modality.t)) ->
           let (Locked (plus, lctx)) = Ctx.lock ctx modality in
           (* As in synthesizing an AscLam, we check the supplied domain and extend the context. *)
-          let cdom = check_type lctx dom in
+          let cdom, domlevel = check_sort lctx dom in
           let edom = eval_term (Ctx.env lctx) cdom in
           let newctx = Ctx.ext ctx modality name.value edom in
           let xs = singleton_variables D.zero (View.hinted name.value edom) in
@@ -5038,12 +5089,14 @@ and synth_lam : type mode a b c d n.
             };
           (* Then we proceed recursively to check the body of the abstraction. *)
           let cbody, scod = synth_lam n newctx body argctx !state ty in
+          (* As in synthesizing an AscLam, the pi-type belongs to the universe at the larger of the levels of its domain and of the universe of the synthesized type of the body. *)
+          let level = Level.max (Formation.to_level domlevel) (level_of_type scod) in
           let scod =
             eval_term (Ctx.env ctx)
               (pi
                  (singleton_variables D.zero (View.hinted name.value edom))
                  (Modal (modality, plus, cdom))
-                 (readback_val newctx scod)) in
+                 (readback_val newctx scod) level) in
           (Lam (xs, D.zero, Modality.filter_zero modality, cbody), scod))
   (* If there are arguments left, and the head is a normal explicit abstraction (no higher abstractions are allowed), and the application is also explicit (but might be higher-dimensional, if there is a degeneracy), we try synthesizing a type from the argument. *)
   | ( Lam { name; cube = { value = `Normal; _ }; implicit = `Explicit; dom = None; body },
@@ -5062,12 +5115,14 @@ and synth_lam : type mode a b c d n.
           (* Then we proceed again recursively to check the body of the abstraction. *)
           let cbody, scod = synth_lam n newctx body argctx args ty in
           let cdom = readback_val ctx edom in
+          (* Both the domain and the codomain of this pi-type are synthesized types, which record the universes they belong to. *)
+          let level = Level.max (level_of_type edom) (level_of_type scod) in
           let scod =
             eval_term (Ctx.env ctx)
               (pi
                  (singleton_variables D.zero (View.hinted name.value edom))
                  (Modal (idm, plus_no_lock mode, cdom))
-                 (readback_val newctx scod)) in
+                 (readback_val newctx scod) level) in
           (Lam (xs, D.zero, Modality.filter_zero idm, cbody), scod)
       | None -> fatal ?loc:arg.loc Invalid_nullary_application
       | _ ->
@@ -5096,7 +5151,7 @@ and check_at_pi : type mode n a c e.
   | [], [] -> (fnty, [])
   | (_, impl) :: _, tyargs :: tyargs_rest -> (
       (* The constructor's function-type value must be a pi-type.  Its domain cube contains the argument type of the constructor already evaluated at the parameters and the previously checked argument values (at all the faces of the modally filtered dimension k of the ambient dimension n); we instantiate its top at the corresponding arguments of the lower-dimensional versions of the constructor, check the user-supplied argument value against it in the modally locked context, and continue with the codomain applied to the checked argument cube. *)
-      let (Viewed_pi { x = _; filter; doms; cods }) = view_pi "check_at_pi" n fnty in
+      let (Viewed_pi { x = _; filter; doms; cods; _ }) = view_pi "check_at_pi" n fnty in
       let modality = Modality.filter_modality filter in
       let (Locked (eplus, lctx)) = Ctx.lock ctx modality in
       let tyarg = modal_boundary_tube "check_at_pi" n filter doms tyargs in
@@ -5187,19 +5242,26 @@ and check_tel : type mode a b c ac.
       | Ok (Wrap modality) ->
           if not (Modality.tangible modality) then fatal (Intangible_modality modality);
           let (Locked (plus, lctx)) = Ctx.lock ctx modality in
-          (* The type is recorded as Failed if it fails to typecheck, or if it typechecks with a failed part that evaluating it needs to inspect right away. *)
-          let cty, ety =
+          (* The type is recorded as Failed if it fails to typecheck, or if it typechecks with a failed part that evaluating it needs to inspect right away.  We also record the level of a universe it belongs to, for the pi-type over the telescope; that of a failed type doesn't matter. *)
+          let cty, ety, tylevel =
             Reporter.mortalize ~fallback:(fun () ->
-                (Term.Failed Kinetic, failed_type (Modality.src modality)))
+                (Term.Failed Kinetic, failed_type (Modality.src modality), Level.base))
             @@ fun () ->
             (* The types of the arguments of a constructor must belong to the universe of its datatype; otherwise they can be at any level. *)
-            let cty =
+            let cty, tylevel =
               match level with
-              | Some level ->
-                  check Kinetic lctx ty (universe_at level (Modality.src modality) D.zero)
-              | None -> check_type lctx ty in
-            (cty, eval_term (Ctx.env lctx) cty) in
-          check_tel_ext ?level ctx (Tel_prev (modality, plus, cty, ety)) x tys)
+              | Some level when not (Level.is_top level) ->
+                  (check Kinetic lctx ty (universe_at level (Modality.src modality) D.zero), level)
+              (* If the datatype is checked against the sort of types, the types of the arguments of its constructors are parts of it, whose levels are collected (see Formation). *)
+              | Some _ ->
+                  let cty, tylevel = check_sort lctx ty in
+                  Formation.record_level tylevel;
+                  (cty, Formation.to_level tylevel)
+              | None ->
+                  let cty, tylevel = check_sort lctx ty in
+                  (cty, Formation.to_level tylevel) in
+            (cty, eval_term (Ctx.env lctx) cty, tylevel) in
+          check_tel_ext ?level ctx (Tel_prev (modality, plus, cty, ety, tylevel)) x tys)
   | Same (x, tys) -> (
       match prev with
       | Some prev -> check_tel_ext ?level ctx prev x tys
@@ -5213,7 +5275,7 @@ and check_tel_ext : type mode a b c ac.
     string option ->
     (a N.suc, c, ac) Raw.tel ->
     (mode, a, b, c Fwn.suc, ac) checked_tel =
- fun ?level ctx (Tel_prev (modality, plus, cty, ety)) x tys ->
+ fun ?level ctx (Tel_prev (modality, plus, cty, ety, tylevel)) x tys ->
   let _, newnfs = dom_vars ctx modality (CubeOf.singleton ety) in
   let newctx = Ctx.cube_vis ctx modality x newnfs in
   let next =
@@ -5221,10 +5283,10 @@ and check_tel_ext : type mode a b c ac.
     | Same _ ->
         let (Locked (newplus, _)) = Ctx.lock newctx modality in
         let plus_tgt = plus_with_locks_of_dim_plus_lock D.zero modality newplus in
-        Some (Tel_prev (modality, newplus, weaken_gen plus cty plus_tgt, ety))
+        Some (Tel_prev (modality, newplus, weaken_gen plus cty plus_tgt, ety, tylevel))
     | _ -> None in
   let (Checked_tel (ctys, ctx)) = check_tel ?level newctx ?prev:next tys in
-  Checked_tel (Ext (x, Modal (modality, plus, cty), ctys), ctx)
+  Checked_tel (Ext (x, Modal (modality, plus, cty), tylevel, ctys), ctx)
 
 (* We also need to be able to synthesize a mode for a definition.  In theory we could incorporate this into 'synth' to avoid multiple traversals, but the attempt proved very complicated, and not much of the term should need to be traversed to find its mode.  You might think we should do this in a "context" of raw variables with possibly-known modes so we can look up the modes of variables, but in practice that's not useful: whenever a variable is introduced, if we *know* its mode, then we can immediately deduce the mode of the whole term anyway. *)
 let rec synth_mode : type a. a check located -> Modal.Mode.wrapped option =

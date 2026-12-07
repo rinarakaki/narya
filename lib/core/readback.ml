@@ -54,7 +54,7 @@ let rec sort_of_ty : type mode a z.
     ?isfunc:bool -> (mode, z, a) Ctx.t -> mode View.view_type -> [ `Type | `Function | `Other ] =
  fun ?(isfunc = false) ctx -> function
   | Canonical (_, UU _, _, _) -> `Type
-  | Canonical (_, Pi { x = _; filter; doms; cods }, _, tyargs) -> (
+  | Canonical (_, Pi { x = _; filter; doms; cods; _ }, _, tyargs) -> (
       match D.compare (TubeOf.inst tyargs) (BindCube.dim cods) with
       | Neq -> fatal (Dimension_mismatch ("sort_of_ty", TubeOf.inst tyargs, CubeOf.dim doms))
       | Eq ->
@@ -81,7 +81,7 @@ type arg_shape =
 let rec arg_shape_of_ty : type mode a z. (mode, z, a) Ctx.t -> (mode, kinetic) value -> arg_shape =
  fun ctx ty ->
   match view_type ty "arg_shape_of_ty" with
-  | Canonical (_, Pi { x = _; filter; doms; cods }, _, tyargs) -> (
+  | Canonical (_, Pi { x = _; filter; doms; cods; _ }, _, tyargs) -> (
       match
         (D.compare_zero (BindCube.dim cods), D.compare (TubeOf.inst tyargs) (BindCube.dim cods))
       with
@@ -616,7 +616,7 @@ and readback_at_type : type mode a z s.
   let vty = view_type ty "readback_at" in
   match (vty, view) with
   (* Abstractions (kinetic or potential) are read back uniformly by extending the context using their pi-type. *)
-  | Canonical (_, Pi { x = _; filter; doms; cods }, ins, tyargs), Lam (x, filter2, body) -> (
+  | Canonical (_, Pi { x = _; filter; doms; cods; _ }, ins, tyargs), Lam (x, filter2, body) -> (
       let Eq = eq_of_ins_zero ins in
       (* The instantiation of the type, and the dimension of the binder, are both the *outer* (unfiltered) dimension of the pi-type; the variable cube and the domains live at the filtered dimension. *)
       let n = BindCube.dim cods in
@@ -647,7 +647,7 @@ and readback_at_type : type mode a z s.
           after_same_depth ();
           Term.Lam (x, n, filter, body))
   (* If eta-expansion of functions is enabled, we do an eta-expanding readback of any term at a pi-type. *)
-  | Canonical (_, Pi { x = name; filter; doms; cods }, ins, tyargs), tm when eta ->
+  | Canonical (_, Pi { x = name; filter; doms; cods; _ }, ins, tyargs), tm when eta ->
       let modality = Modality.filter_modality filter in
       let Eq = eq_of_ins_zero ins in
       let name = View.fill_hints doms name in
@@ -1149,7 +1149,7 @@ and readback_head : type mode s c z.
 
 and readback_pi : type c z dom modality mode k n.
     (mode, z, c) Ctx.t -> (dom, modality, mode, k, n) pi_args -> (mode, c, kinetic) term =
- fun ctx { x; filter; doms; cods } ->
+ fun ctx { x; filter; doms; cods; level } ->
   let n = BindCube.dim cods in
   let modality = Modality.filter_modality filter in
   let x = View.fill_hints doms x in
@@ -1174,6 +1174,7 @@ and readback_pi : type c z dom modality mode k n.
         Modal
           (modality, plus, CubeOf.mmap { map = (fun _ [ dom ] -> readback_val lctx dom) } [ doms ]);
       cods = CodCube.build n { build };
+      level;
     }
 
 (* Read back a vector of values, whose types are the domains of the constructor's function-type.  That function-type is walked one argument at a time, applying its codomain to each argument as it is read back.  Each domain also has to be instantiated at a boundary, supplied as a vector of tubes. *)
@@ -1189,7 +1190,8 @@ and readback_at_pi : type mode n c b z.
   | [], [] -> []
   | Modal (xfilter, x) :: xs, tyargs :: tyargs_rest -> (
       (* The constructor's function-type value must be a pi-type; we read back the argument at its domain (instantiated at the corresponding arguments of the lower-dimensional constructors, which are also read back to form the boundary of the argument cube) and continue with the codomain applied to the argument cube. *)
-      let (Viewed_pi { x = _; filter; doms; cods }) = view_pi "readback_at_pi" n (Lazy.force fnty) in
+      let (Viewed_pi { x = _; filter; doms; cods; _ }) =
+        view_pi "readback_at_pi" n (Lazy.force fnty) in
       let pimod = Modality.filter_modality filter in
       let xmodality = Modality.filter_modality xfilter in
       match Modality.compare xmodality pimod with
@@ -1440,7 +1442,7 @@ and readback_constr_function : type mode lev e n.
     (mode, e, kinetic) term =
  fun ctx n c args ft ->
   match view_type ft "readback_constr_function" with
-  | Canonical (_, Pi { x; filter; doms; cods }, ins, tyargs) -> (
+  | Canonical (_, Pi { x; filter; doms; cods; _ }, ins, tyargs) -> (
       (* Walk the pi-type exactly as in the eta-expanding readback of a term at a pi-type (readback_at, ~eta case), introducing a cube of fresh variables for each argument.  We accumulate those variables as we go. *)
       let Eq = eq_of_ins_zero ins in
       match D.compare (BindCube.dim cods) n with

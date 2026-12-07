@@ -1363,7 +1363,7 @@ and unparse_dataconstr : type mode a lt ls rt rs.
       b Names.t -> unparser Bwd.t -> (mode, b, kinetic) term -> (lt, ls, rt, rs) parse located =
    fun vars accum tm ->
     match tm with
-    | Pi { x; filter; doms = Modal (modality, plus, doms); cods } -> (
+    | Pi { x; filter; doms = Modal (modality, plus, doms); cods; _ } -> (
         match D.compare_zero (CodCube.dim cods) with
         | Pos _ -> output vars accum tm
         | Zero ->
@@ -1924,7 +1924,7 @@ and unparse_inst : type mode n n' lt ls rt rs m k mk s.
  fun vars ty argvars tyargs li ri ->
   match (D.compare_zero (TubeOf.uninst tyargs), D.compare_zero (TubeOf.inst tyargs), ty) with
   (* A fully instantiated higher pi-type we can unparse prettily.  The instantiation is at the outer (unfiltered) dimension, that of the codomains. *)
-  | Zero, Pos _, Pi { x; filter; doms = Modal (_, plus, doms); cods } -> (
+  | Zero, Pos _, Pi { x; filter; doms = Modal (_, plus, doms); cods; _ } -> (
       match D.compare (TubeOf.inst tyargs) (CodCube.dim cods) with
       | Eq ->
           let Eq = D.plus_uniq (TubeOf.plus tyargs) (D.zero_plus (TubeOf.inst tyargs)) in
@@ -1991,7 +1991,7 @@ and unparse_pis : type mode a lt ls rt rs.
     (lt, ls, rt, rs) parse located =
  fun dim notn vars accum tm li ri ->
   match tm with
-  | Pi { x; filter; doms = Modal (modality, plus, doms); cods } -> (
+  | Pi { x; filter; doms = Modal (modality, plus, doms); cods; _ } -> (
       match (D.compare_zero (CodCube.dim cods), dim) with
       | Zero, `Arrow | Pos _, `DblArrow -> (
           (* Nontrivially modal pi-types are always printed dependently *)
@@ -2213,7 +2213,7 @@ and unparse_higher_pi : type dom modality mode a am lt ls rt rs k n.
     TubeOf.mmap { map = (fun s [ lam ] -> map s lam) } [ tyargs ] in
   (* We only need the top codomain. *)
   match cod_top filter cods with
-  | Pi { x = newxs; filter = newfilter; doms = Modal (_, newplus, newdoms); cods = newcods } -> (
+  | Pi { x = newxs; filter = newfilter; doms = Modal (_, newplus, newdoms); cods = newcods; _ } -> (
       (* If it's another pi-type, it must be of the same outer dimension since it is an (uninstantiated!) n-dimensional type, and we continue recursively. *)
       match D.compare (CodCube.dim newcods) n with
       | Eq -> unparse_higher_pi newvars accum newxs newfilter newplus newdoms newcods tyargs li ri
@@ -2221,7 +2221,7 @@ and unparse_higher_pi : type dom modality mode a am lt ls rt rs k n.
   (* It might also be a *partially* instantiated *higher* dimensional pi-type, in which case we combine the instantiation arguments to make it fully instantiated.  We don't continue accumulating domains as in the previous case, though, because in this case the codomain has different dimension, and hence needs its own arrow. *)
   | Inst
       ( _,
-        Pi { x = newxs; filter = newfilter; doms = Modal (_, newplus, newdoms); cods = newcods },
+        Pi { x = newxs; filter = newfilter; doms = Modal (_, newplus, newdoms); cods = newcods; _ },
         newtyargs ) -> (
       match
         ( D.compare (TubeOf.out newtyargs) (CodCube.dim newcods),

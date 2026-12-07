@@ -144,6 +144,8 @@ module rec Value : sig
     filter : ('dom, 'modality, 'mode, 'n, 'm) Modality.filter_dim;
     doms : ('n, ('dom, kinetic) value) CubeOf.t;
     cods : ('m, 'mode * 'modality * 'dom) BindCube.t;
+    (* The level of the universe that the pi-type belongs to. *)
+    level : Level.t;
   }
 
   and (_, _, _, _, _) apps =
@@ -463,6 +465,8 @@ end = struct
     filter : ('dom, 'modality, 'mode, 'n, 'm) Modality.filter_dim;
     doms : ('n, ('dom, kinetic) value) CubeOf.t;
     cods : ('m, 'mode * 'modality * 'dom) BindCube.t;
+    (* The level of the universe that the pi-type belongs to. *)
+    level : Level.t;
   }
 
   (* An application contains the data of an n-dimensional argument and its boundary, together with a neutral insertion applied outside that can't be pushed in.  This represents the *argument list* of a single application, not the function.  Thus, an application spine will be a head together with a list of apps.  Each application could be along a different modality. *)

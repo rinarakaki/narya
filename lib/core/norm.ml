@@ -389,8 +389,10 @@ and eval : type mode m b s. (mode, m, b) env -> (mode, b, s) term -> (mode, s) e
       Val (Constr (constr, mn, eargs))
   | Pi
       (type l n dom modality)
-      ({ x; filter = lfilter; doms; cods } : (l, n, dom, modality, mode, b) Term.pi_args) ->
+      ({ x; filter = lfilter; doms; cods; level } : (l, n, dom, modality, mode, b) Term.pi_args) ->
       let (Term.Modal (modality, al, doms)) = doms in
+      (* The level of the pi-type is relative to the level variable of the definition it occurs in, so it is displaced like the level of a universe. *)
+      let level = Level.displace (displacement_env env) level in
       (* We are starting with an n-dimensional pi-type and evaluating it in an m-dimensional environment, producing an (m+n)-dimensional result.  The domains of the given pi-type filter the dimension n to l. *)
       let l, n = (CubeOf.dim doms, CodCube.dim cods) in
       let m = dim_env env in
@@ -436,10 +438,9 @@ and eval : type mode m b s. (mode, m, b) env -> (mode, b, s) term -> (mode, s) e
        fun fab ->
         let kl = dom_sface fab in
         let codmode = mode_env env in
-        (* The pi-type belongs to the universe at the maximum of the levels of its domains and codomain, which we don't know here, so we take the level variable.  This is wrong for a pi-type in a higher universe.  Typechecking doesn't use it: it computes the level of a pi-type when synthesizing it.  The universe of a type value is used to type the fields of the type, which only HOTT has, and the instantiations of the type, whose universes are used in the same way.  That is one reason -universe-levels is refused with HOTT for now. *)
+        (* The pi-type belongs to the universe at the level it recorded when it was checked. *)
         let ty =
-          inst
-            (universe_at Level.base codmode kl)
+          inst (universe_at level codmode kl)
             (TubeOf.build D.zero (D.zero_plus kl)
                {
                  build =
@@ -450,13 +451,13 @@ and eval : type mode m b s. (mode, m, b) env -> (mode, b, s) term -> (mode, s) e
         let subdoms, subcods = (CubeOf.subcube fab' doms, BindCube.subcube fab cods) in
         let subx = plus_variables (dom_sface fa') ab (sub_variables fb' x) in
         let head : (mode, kinetic) head =
-          Pi { x = subx; filter = ufilter; doms = subdoms; cods = subcods } in
+          Pi { x = subx; filter = ufilter; doms = subdoms; cods = subcods; level } in
         (* We don't need fibrancy fields for all the boundary types, since once something "is a type" we don't need it to be in Fib any more. *)
         let fields : (mode * u * potential * no_eta) Value.StructfieldAbwd.t =
           match (is_id_sface fab, Fibrancy.PiValuesMap.find_opt modality !Fibrancy.pi) with
           | None, _ | _, None -> Bwd.Emp
           | Some Eq, Some fields ->
-              (* For the top face, we compute its fibrancy fields by evaluating the generic "fibrancy fields of a pi" at the evaluated domains and codomains.  *)
+              (* For the top face, we compute its fibrancy fields by evaluating the generic "fibrancy fields of a pi" at the evaluated domains and codomains.  Those were checked for a pi-type at the level variable, so we displace them to the level of this one, as for the fibrancy fields of a universe. *)
               let values =
                 let build : type ij. (ij, mn) sface -> (mode, kinetic) value =
                  fun fa ->
@@ -470,7 +471,7 @@ and eval : type mode m b s. (mode, m, b) env -> (mode, b, s) term -> (mode, s) e
                     env =
                       Ext
                         {
-                          env = Emp (codmode, mn, displacement_env env);
+                          env = Emp (codmode, mn, Level.displacement_of level);
                           plus = D.plus_zero (D.plus_out k k_l);
                           filter;
                           values = `Ok doms;
@@ -486,7 +487,8 @@ and eval : type mode m b s. (mode, m, b) env -> (mode, b, s) term -> (mode, s) e
                (Canonical
                   {
                     mode = mode_env env;
-                    canonical = Pi { x = subx; filter = ufilter; doms = subdoms; cods = subcods };
+                    canonical =
+                      Pi { x = subx; filter = ufilter; doms = subdoms; cods = subcods; level };
                     tyargs = TubeOf.empty kl;
                     ins = ins_zero kl;
                     fields;
@@ -2054,7 +2056,7 @@ let rec eval_append : type mode a b c ac bc.
  fun ctx ac tel ->
   match (ac, tel) with
   | Zero, Emp -> ctx
-  | Suc ac, Ext (x, Modal (modality, al, ty), tel) ->
+  | Suc ac, Ext (x, Modal (modality, al, ty), _, tel) ->
       let lctx = Ctx.lock_to ctx modality al in
       let ty = eval_term (Ctx.env lctx) ty in
       eval_append (Ctx.ext ctx modality x ty) ac tel

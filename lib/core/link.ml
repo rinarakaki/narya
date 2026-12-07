@@ -16,13 +16,14 @@ let rec term : type mode a s. (File.t -> File.t) -> (mode, a, s) term -> (mode, 
   | UU (mode, n, level) -> UU (mode, n, level)
   | Inst (energy, tm, args) ->
       Inst (energy, term f tm, TubeOf.mmap { map = (fun _ [ x ] -> term f x) } [ args ])
-  | Pi { x; filter; doms = Modal (modality, al, doms); cods } ->
+  | Pi { x; filter; doms = Modal (modality, al, doms); cods; level } ->
       Pi
         {
           x;
           filter;
           doms = Modal (modality, al, CubeOf.mmap { map = (fun _ [ x ] -> term f x) } [ doms ]);
           cods = CodCube.mmap { map = (fun _ [ Cod (filt, x) ] -> Cod (filt, term f x)) } [ cods ];
+          level;
         }
   | App (energy, fn, m, filter, Modal (modality, al, args)) ->
       App

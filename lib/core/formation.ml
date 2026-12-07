@@ -26,6 +26,11 @@ let record (l : Level.t) : unit = record_level (Known l)
 (* Record that the level of a part of a type is unknown, because it is a hole or contains one. *)
 let record_unknown () : unit = record_level Unknown
 
+(* The level to record in a term for a type whose level we have collected.  A type that contains a hole has no level until the hole is solved, so we record the top level, the level of the sort of types, as for the type of the metavariable of a record type that contains a hole (see Check.kinetic_of_potential).  That can only happen in a file with holes, which is never compiled. *)
+let to_level : level -> Level.t = function
+  | Known l -> l
+  | Unknown -> Level.top
+
 (* Run a callback in a new frame, returning its result along with the level collected in that frame.  A type with no parts, such as an empty datatype, is at the level variable, the least level.  The level is not recorded in the enclosing frame: the caller decides whether what it checked is part of the type that the enclosing frame collects.  We pop the frame even if the callback raises, to keep the stack balanced. *)
 let collect : type a. (unit -> a) -> a * level =
  fun f ->

@@ -139,7 +139,7 @@ and equal_at : type mode a b.
     (* The type must be fully instantiated. *)
     match view_type ty "equal_at" with
     (* The only interesting thing here happens when the type is one with an eta-rule, such as a pi-type. *)
-    | Canonical (_, Pi { x = name; filter; doms; cods }, ins, tyargs) ->
+    | Canonical (_, Pi { x = name; filter; doms; cods; _ }, ins, tyargs) ->
         if equal_at_eta_spines ctx x y then Ok ()
         else
           let modality = Modality.filter_modality filter in
@@ -394,9 +394,9 @@ and equal_head : type mode a b.
       | _ -> None)
   | ( Pi
         (type xdom xmodality xk n)
-        ({ x = name; filter = filter1; doms = dom1s; cods = cod1s } :
+        ({ x = name; filter = filter1; doms = dom1s; cods = cod1s; _ } :
           (xdom, xmodality, mode, xk, n) pi_args),
-      Pi { x = _; filter = filter2; doms = dom2s; cods = cod2s } ) -> (
+      Pi { x = _; filter = filter2; doms = dom2s; cods = cod2s; _ } ) -> (
       (* If two pi-types have the same dimension, equal domains, and equal codomains, they are equal and have the same type (an instantiation of the universe of that dimension at pi-types formed from the lower-dimensional domains and codomains). *)
       let modality1, modality2 =
         (Modality.filter_modality filter1, Modality.filter_modality filter2) in
@@ -502,7 +502,7 @@ and equal_at_pi : type mode n b c d.
   | [], [], [] -> Ok ()
   | Modal (xfilter, x) :: xs, Modal (yfilter, y) :: ys, tyargs :: tyargs_rest -> (
       (* The constructor's function-type value must be a pi-type; we compare the arguments at its domain (instantiated at the corresponding arguments of the lower-dimensional constructors) and continue with the codomain applied to the argument cube. *)
-      let (Viewed_pi { x = _; filter; doms; cods }) = view_pi "equal_at_pi" n (Lazy.force fnty) in
+      let (Viewed_pi { x = _; filter; doms; cods; _ }) = view_pi "equal_at_pi" n (Lazy.force fnty) in
       let pimod = Modality.filter_modality filter in
       let xmodality = Modality.filter_modality xfilter in
       let ymodality = Modality.filter_modality yfilter in

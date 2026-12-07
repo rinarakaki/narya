@@ -78,15 +78,16 @@ let check_term (def : defined_const) : Constant.t =
             | None -> fatal (Non_mode_synthesizing "synthesizing def")) in
       (* If some of the parameters fail to typecheck, we go on to check the others, and then the term, in a context where the failed ones are variables of failed type.  As for a checking constant, they are then Failed in the type of the constant.  If the term fails to synthesize, it has no type, so both it and its type (after the parameters) are Failed, so that an application of the constant can still check its arguments. *)
       let (Checked_tel (cparams, ctx)) = check_tel (Ctx.empty mode) params in
-      let ctm, cty =
-        Reporter.mortalize ~fallback:(fun () -> (Term.Failed Potential, Term.Failed Kinetic))
+      let ctm, cty, level =
+        Reporter.mortalize ~fallback:(fun () ->
+            (Term.Failed Potential, Term.Failed Kinetic, Level.base))
         @@ fun () ->
         let ctm, ety =
           synth
             (Potential (Constant (const, Ctx.mode ctx, D.zero), Ctx.apps ctx, Ctx.lam ctx))
             ctx tm in
-        (ctm, readback_val ctx ety) in
-      let ty = Telescope.pis cparams cty in
+        (ctm, readback_val ctx ety, level_of_type ety) in
+      let ty = Telescope.pis cparams cty level in
       let tm = Ctx.lam ctx ctm in
       Global.add const (Definition { mode; ty; tm = `Defined tm });
       const
@@ -111,12 +112,13 @@ let check_terms (defs : defined_const list) : printable list =
         go defs defineds in
   go defs Emp
 
-(* The checked parameters and type of an axiom or a checking constant, with 'b the number of parameters. *)
+(* The checked parameters and type of an axiom or a checking constant, with 'b the number of parameters, and the level of a universe that the type belongs to. *)
 type 'b checked_type =
   | Checked_type : {
       mode : 'mode Mode.t;
       params : ('mode, 'mode emp, 'b, 'bc) Telescope.t;
       ty : ('mode, 'bc, kinetic) term;
+      level : Level.t;
     }
       -> 'b checked_type
 
@@ -134,20 +136,21 @@ let check_type_of : type b c.
         | None -> fatal (Non_mode_synthesizing which)) in
   (* If some of the parameters fail to typecheck, we go on to check the others, and the type in a context where the failed ones are variables of failed type, so as to report any other errors.  The failed parameters are then Failed in the type of the constant, so that an application of it can still check its other arguments, while checking an argument against a failed type fails silently.  Likewise, if the type fails to typecheck, it is Failed, so that an application of the constant can still check its arguments, while anything that needs to inspect its (eventual) type fails silently. *)
   let (Checked_tel (params, ctx)) = check_tel (Ctx.empty mode) params in
-  let ty =
-    Reporter.mortalize ~fallback:(fun () -> Term.Failed Kinetic) @@ fun () -> check_type ctx ty
-  in
-  Checked_type { mode; params; ty }
+  let ty, level =
+    Reporter.mortalize ~fallback:(fun () -> (Term.Failed Kinetic, Level.base)) @@ fun () ->
+    let ty, level = check_sort ctx ty in
+    (ty, Formation.to_level level) in
+  Checked_type { mode; params; ty; level }
 
 (* Check the parameters and type of one constant in a mutual "def", and define it as an axiom with that type. *)
 let check_type (const : Constant.t Lazy.t) (defconst : defconst) : Constant.t * defined_const =
   match defconst with
   | Def_check { params; ty; tm } ->
       let const = Lazy.force const in
-      let (Checked_type { mode; params = cparams; ty }) =
+      let (Checked_type { mode; params = cparams; ty; level }) =
         check_type_of "checking def" const params ty in
       (* We set the type now; the value will be added later. *)
-      Global.add const (Definition { mode; ty = Telescope.pis cparams ty; tm = `Axiom });
+      Global.add const (Definition { mode; ty = Telescope.pis cparams ty level; tm = `Axiom });
       ( const,
         Defined_check { const; bplus = Raw.bplus_of_tel params; mode; params = cparams; ty; tm } )
   | Def_synth { params; tm } ->
@@ -184,8 +187,8 @@ let execute : t -> int option * (int -> Reporter.Code.t option) = function
             fatal_diagnostic d)
       @@ fun () ->
         let (Axiom_type { params; ty }) = Lazy.force ty in
-        let (Checked_type { mode; params; ty }) = check_type_of "axiom" name params ty in
-        Global.add name (Definition { mode; ty = Telescope.pis params ty; tm = `Axiom }) );
+        let (Checked_type { mode; params; ty; level }) = check_type_of "axiom" name params ty in
+        Global.add name (Definition { mode; ty = Telescope.pis params ty level; tm = `Axiom }) );
       (None, fun holes -> Some (Constant_assumed { name = PConstant name; holes }))
   | Def defs ->
       let names = check_defs defs in
