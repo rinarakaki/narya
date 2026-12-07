@@ -83,11 +83,11 @@ let rec to_int (l : t) : int option =
   | Level (Shifted (l', s)) -> Option.map (fun n -> n + Shift.to_int s) (to_int l')
   | Level Top -> None
 
-(* The displacement that takes the level variable to a finite level.  The top level is not a displacement of the level variable, so we take no displacement for it. *)
+(* The displacement that takes the level variable to a finite level.  The top level is not a displacement of the level variable, and nothing is computed at it (see Norm.eval for pi-types), so it has none. *)
 let displacement_of (l : t) : shift =
   match to_int l with
   | Some n -> Shift.of_int n
-  | None -> no_shift
+  | None -> invalid_arg "Level.displacement_of: the top level is not a displacement"
 
 (* What follows "^" after a universe at this level: nothing for the level variable itself.  The top level is shown as "⊤", although it cannot be written. *)
 let shift_string (l : t) : string option =

@@ -120,7 +120,7 @@ Without `-universe-levels`, every universe belongs to itself (`Type : Type`), as
 | C1 a collected level is at least the level of each part | the frames of section 5; planned: an assertion against each part's own type | |
 | D1, D2 displacement | readback and evaluation of displacements | examples in `test/black/universe-levels.t` |
 | F1 coherence | the argument in section 8; planned: tests | |
-| F2 no fibrancy at unknown level | planned | |
+| F2 no fibrancy at unknown level | a function type at `⊤` and the sort of types have no fibrancy fields, and nothing is displaced to `⊤` (`Norm.eval`, `Value.universe`, `Level.displacement_of`) | |
 | The HOTT library behaves as without levels | separate bootstrap per mode | `test/black/hott.t` |
 
 ## 11. Limitations and open obligations

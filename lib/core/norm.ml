@@ -456,6 +456,8 @@ and eval : type mode m b s. (mode, m, b) env -> (mode, b, s) term -> (mode, s) e
         let fields : (mode * u * potential * no_eta) Value.StructfieldAbwd.t =
           match (is_id_sface fab, Fibrancy.PiValuesMap.find_opt modality !Fibrancy.pi) with
           | None, _ | _, None -> Bwd.Emp
+          (* A pi-type at the top level, whose level is unknown because it contains a hole, has no fibrancy fields: computing them would mean choosing a level. *)
+          | Some Eq, Some _ when Level.is_top level -> Bwd.Emp
           | Some Eq, Some fields ->
               (* For the top face, we compute its fibrancy fields by evaluating the generic "fibrancy fields of a pi" at the evaluated domains and codomains.  Those were checked for a pi-type at the level variable, so we displace them to the level of this one, as for the fibrancy fields of a universe. *)
               let values =
@@ -1134,11 +1136,12 @@ and tyof_field : type src f mode m s i.
       match is_id_ins codatains with
       | None -> fatal ~severity (No_such_field (`Degenerated_record eta, errfld))
       | Some mn -> tyof_field_giventype fm tm head eta env mn fields tyargs fld fldins)
-  (* The fibrancy fields of a type in a universe above the level variable are displaced to its level. *)
+  (* The fibrancy fields of a type in a universe above the level variable are displaced to its level.  A type reached through the sort of types has none, since its level is unknown. *)
   | Canonical (head, UU (srcmode, m, level), ins, tyargs) -> (
       let Eq = eq_of_ins_zero ins in
       let err = Code.No_such_field (`Type errtm, errfld) in
       match Fibrancy.FieldsMap.find_opt srcmode !Fibrancy.fields with
+      | _ when Level.is_top level -> fatal ~severity err
       | None -> fatal ~severity err
       | Some fields ->
           let values = `Ok (TubeOf.plus_cube (val_of_norm_tube tyargs) (CubeOf.singleton tm)) in
@@ -1208,6 +1211,8 @@ and tyof_field_withname : type src f mode a b.
       let Eq = eq_of_ins_zero ins in
       let err = Code.No_such_field (`Type errtm, errfld) in
       match Fibrancy.FieldsMap.find_opt srcmode !Fibrancy.fields with
+      (* A type reached through the sort of types has no fibrancy fields, since its level is unknown. *)
+      | _ when Level.is_top level -> fatal err
       | None -> fatal err
       | Some fields ->
           let values = `Ok (TubeOf.plus_cube (val_of_norm_tube tyargs) (CubeOf.singleton tm)) in

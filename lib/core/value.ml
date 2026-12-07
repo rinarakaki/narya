@@ -986,9 +986,10 @@ let rec universe : type mode n. level:Level.t -> mode Mode.t -> n D.t -> (mode, 
   match found with
   | Some v -> v
   | None ->
-      (* The fibrancy fields of a universe above the level variable are displaced to its level. *)
+      (* The fibrancy fields of a universe above the level variable are displaced to its level.  The sort of types, at the top level, has none. *)
       let fields =
         match Lazy.force (Fibrancy.universe mode) with
+        | _ when Level.is_top level -> Bwd.Emp
         | None -> Bwd.Emp
         | Some fields ->
             eval_structfield_abwd
