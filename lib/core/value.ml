@@ -1013,15 +1013,8 @@ let rec universe_at : type mode n. Level.t -> mode Mode.t -> n D.t -> (mode, kin
       universe_cache := Cached_universe (mode, n, level, v) :: !universe_cache;
       v
 
-(* The universe at the level of the definition being checked. *)
-and universe : type mode n. mode Mode.t -> n D.t -> (mode, kinetic) value =
- fun mode n -> universe_at Level.base mode n
-
 and universe_nf_at : type mode n. Level.t -> mode Mode.t -> n D.t -> mode normal =
  fun level mode n -> { tm = universe_at level mode n; ty = lazy (universe_ty_at level mode n) }
-
-and universe_nf : type mode n. mode Mode.t -> n D.t -> mode normal =
- fun mode n -> universe_nf_at Level.base mode n
 
 (* And this is the instantiation of itself, one level up, that it belongs to.  This is a type (i.e. an element of the 0-dimensional universe), so it must be fully instantiated.  *)
 and universe_ty_at : type mode n. Level.t -> mode Mode.t -> n D.t -> (mode, kinetic) value =
@@ -1064,9 +1057,6 @@ and universe_ty_at : type mode n. Level.t -> mode Mode.t -> n D.t -> (mode, kine
           ty = lazy (universe_at (Level.up (Level.up level)) mode D.zero);
         }
 
-and universe_ty : type mode n. mode Mode.t -> n D.t -> (mode, kinetic) value =
- fun mode n -> universe_ty_at Level.base mode n
-
 (* The zero-dimensional universe that contains every type, against which we check that something is a type. *)
 let universe_of_types : type mode. mode Mode.t -> (mode, kinetic) value =
  fun mode -> universe_at (Level.of_types ()) mode D.zero
@@ -1082,9 +1072,9 @@ let failed : type mode. mode Mode.t -> (mode, kinetic) value Lazy.t -> (mode, ki
       ty;
     }
 
-(* A failed type, i.e. a failed term whose type is the universe.  This is also the type of a failed term whose type is unknown. *)
+(* A failed type, i.e. a failed term whose type is the universe.  This is also the type of a failed term whose type is unknown.  Its level doesn't matter, since comparing a failed term with anything fails silently; we take the level variable, so that the internal top level is never the type of anything. *)
 let failed_type : type mode. mode Mode.t -> (mode, kinetic) value =
- fun mode -> failed mode (lazy (universe mode D.zero))
+ fun mode -> failed mode (lazy (universe_at Level.base mode D.zero))
 
 (* A failed term whose type is unknown, such as the value of a Failed term. *)
 let failed_untyped : type mode. mode Mode.t -> (mode, kinetic) value =

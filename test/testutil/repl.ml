@@ -23,7 +23,8 @@ let parse_term (tm : string) : N.zero check located =
 
 let check_type (rty : N.zero check located) : (_, test_mode emp, kinetic) term =
   Reporter.trace "when checking type" @@ fun () ->
-  check Kinetic (Ctx.empty test_mode) rty (universe test_mode D.zero)
+  (* As for the type of a constant, any type is allowed, whatever the level of its universe. *)
+  check Kinetic (Ctx.empty test_mode) rty (universe_of_types test_mode)
 
 let check_term (rtm : N.zero check located) (ety : (_, kinetic) value) :
     (_, test_mode emp, kinetic) term =

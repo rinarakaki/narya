@@ -2882,6 +2882,7 @@ and get_indices : type mode hmode1 hmode2 a b any1 any2.
 
 (* The common prefix of checking a codatatype or record type, which returns a (cube of) variables belonging to the up-until-now type so that later fields can refer to earlier ones.  It also dynamically binds the current constant or metavariable, if possible, to that value for recursive purposes.  Since this binding has to scope over the rest of the functions that are specific to codata or records, it uses CPS. *)
 and with_codata_so_far : type mode a b n c et.
+    level:Level.t ->
     (mode, b, potential) status ->
     (potential, et) eta ->
     (mode, a, b) Ctx.t ->
@@ -2893,18 +2894,20 @@ and with_codata_so_far : type mode a b n c et.
     (mode, n, n, b, et) Fibrancy.Codata.t ->
     ((mode, n) self_vars -> (mode, b, potential) term -> c) ->
     c =
- fun (Potential (h, args, hyp)) eta ctx opacity hints dim tyargs checked_fields (Fibrancy fibrancy)
-     cont ->
+ fun ~level (Potential (h, args, hyp)) eta ctx opacity hints dim tyargs checked_fields
+     (Fibrancy fibrancy) cont ->
   let mode = Ctx.mode ctx in
   let domvars =
     (* We can always create a constant with the (0,0,0) insertion, even if its dimension is actually higher. *)
     let head = Live (head_of_potential h) in
     let fibrancy_fields = Fibrancy.Codata.finish mode checked_fields fibrancy in
-    (* The types of the self variable and its boundary: the codatatype-so-far and the boundary of the type being checked against. *)
+    (* The types of the self variable and its boundary: the codatatype-so-far, which belongs to the universe at the level of the type being declared, and the boundary of the type being checked against. *)
     let selftys () =
       let value = eval_codata (Ctx.env ctx) eta opacity hints dim checked_fields fibrancy_fields in
       let prev_ety =
-        Neu { head; args; value = ready value; ty = lazy (inst (universe mode dim) tyargs) } in
+        Neu
+          { head; args; value = ready value; ty = lazy (inst (universe_at level mode dim) tyargs) }
+      in
       TubeOf.plus_cube
         (TubeOf.mmap { map = (fun _ [ nf ] -> nf.tm) } [ tyargs ])
         (CubeOf.singleton prev_ety) in
@@ -2952,10 +2955,10 @@ and check_codata : type mode a b n et.
   let dim = TubeOf.inst tyargs in
   match raw_fields with
   | [] ->
-      with_codata_so_far status eta ctx opacity hints dim tyargs checked_fields fibrancy
+      with_codata_so_far ~level status eta ctx opacity hints dim tyargs checked_fields fibrancy
       @@ fun _ codataterm -> codataterm
   | (Wrap fld, Codatafield (x, lock, self_ty, rty)) :: raw_fields -> (
-      with_codata_so_far status eta ctx opacity hints dim tyargs checked_fields fibrancy
+      with_codata_so_far ~level status eta ctx opacity hints dim tyargs checked_fields fibrancy
       @@ fun (Self_vars { self }) _ ->
       (* If a type was given for the self variable, it must be equal to the current codatatype with its parameters. *)
       (match self_ty with
@@ -3183,7 +3186,7 @@ and check_record_field : type mode a f1 f2 f af d acd b n.
     (mode, b, potential) term =
  fun ~level status dim ctx opacity hints tyargs vars ctx_fields fplus af checked_fields fibrancy
      name field_ty raw_fields ->
-  with_codata_so_far status Eta ctx opacity hints dim tyargs checked_fields fibrancy
+  with_codata_so_far ~level status Eta ctx opacity hints dim tyargs checked_fields fibrancy
   @@ fun (Self_vars { self }) _ ->
   let fld = Field.intern name D.zero in
   let add_field cty =

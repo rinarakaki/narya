@@ -436,8 +436,10 @@ and eval : type mode m b s. (mode, m, b) env -> (mode, b, s) term -> (mode, s) e
        fun fab ->
         let kl = dom_sface fab in
         let codmode = mode_env env in
+        (* The pi-type belongs to the universe at the maximum of the levels of its domains and codomain, which we don't know here, so we take the level variable.  This is wrong for a pi-type in a higher universe.  Typechecking doesn't use it: it computes the level of a pi-type when synthesizing it.  The universe of a type value is used to type the fields of the type, which only HOTT has, and the instantiations of the type, whose universes are used in the same way.  That is one reason -universe-levels is refused with HOTT for now. *)
         let ty =
-          inst (universe codmode kl)
+          inst
+            (universe_at Level.base codmode kl)
             (TubeOf.build D.zero (D.zero_plus kl)
                {
                  build =

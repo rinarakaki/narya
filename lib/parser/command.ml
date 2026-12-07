@@ -1165,7 +1165,8 @@ let execute ~(action_taken : unit -> unit) ~(get_file : string -> Scope.trie) (c
                           No.Interval.entire)) in
           let uty, uty_truncated =
             budgeted (Display.size ()) @@ fun () ->
-            let bty = readback_at Kinetic ctx ety (Value.universe (Ctx.mode ctx) D.zero) in
+            (* Reading back a type doesn't depend on the level of the universe it is read back at. *)
+            let bty = readback_at Kinetic ctx ety (Value.universe_of_types (Ctx.mode ctx)) in
             unparse names bty No.Interval.entire No.Interval.entire in
           if not (moribund ()) then
             !echo_output
