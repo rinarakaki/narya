@@ -80,7 +80,7 @@ let check_term (def : defined_const) : Constant.t =
       let (Checked_tel (cparams, ctx)) = check_tel (Ctx.empty mode) params in
       let ctm, cty, level =
         Reporter.mortalize ~fallback:(fun () ->
-            (Term.Failed Potential, Term.Failed Kinetic, Level.base))
+            (Term.Failed Potential, Term.Failed Kinetic, Level.Known Level.base))
         @@ fun () ->
         let ctm, ety =
           synth
@@ -118,7 +118,7 @@ type 'b checked_type =
       mode : 'mode Mode.t;
       params : ('mode, 'mode emp, 'b, 'bc) Telescope.t;
       ty : ('mode, 'bc, kinetic) term;
-      level : Level.t;
+      level : Level.universe_level;
     }
       -> 'b checked_type
 
@@ -137,9 +137,8 @@ let check_type_of : type b c.
   (* If some of the parameters fail to typecheck, we go on to check the others, and the type in a context where the failed ones are variables of failed type, so as to report any other errors.  The failed parameters are then Failed in the type of the constant, so that an application of it can still check its other arguments, while checking an argument against a failed type fails silently.  Likewise, if the type fails to typecheck, it is Failed, so that an application of the constant can still check its arguments, while anything that needs to inspect its (eventual) type fails silently. *)
   let (Checked_tel (params, ctx)) = check_tel (Ctx.empty mode) params in
   let ty, level =
-    Reporter.mortalize ~fallback:(fun () -> (Term.Failed Kinetic, Level.base)) @@ fun () ->
-    let ty, level = check_sort ctx ty in
-    (ty, Formation.to_level level) in
+    Reporter.mortalize ~fallback:(fun () -> (Term.Failed Kinetic, Level.Known Level.base))
+    @@ fun () -> check_sort ctx ty in
   Checked_type { mode; params; ty; level }
 
 (* Check the parameters and type of one constant in a mutual "def", and define it as an axiom with that type. *)

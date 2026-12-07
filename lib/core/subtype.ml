@@ -56,9 +56,9 @@ let subtype_of ctx subtype supertype =
                match equal_tyargs ctx subargs superargs with
                | Some (Ok ()) -> Some ()
                | _ -> None -> Ok ()
-  (* A universe is contained in every universe at a higher level, and so is each of its instantiations, at the same arguments.  Without universe levels, every universe is at the level variable. *)
-  | ( Some (Canonical (_, UU (_, subdim, sublevel), subins, subargs)),
-      Some (Canonical (_, UU (_, superdim, superlevel), superins, superargs)) )
+  (* A universe is contained in every universe at a higher level, and so is each of its instantiations, at the same arguments.  Without universe levels, every universe is at the level variable.  A universe of unknown level is neither contained in nor contains any universe, since its level could be any (see Level.universe_level). *)
+  | ( Some (Canonical (_, UU (_, subdim, Known sublevel), subins, subargs)),
+      Some (Canonical (_, UU (_, superdim, Known superlevel), superins, superargs)) )
     when Level.leq sublevel superlevel -> (
       let Eq = eq_of_ins_zero subins in
       let Eq = eq_of_ins_zero superins in

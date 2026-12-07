@@ -127,7 +127,7 @@ module rec Term : sig
     | Field :
         's energy * ('mode, 'f, 'a, 's) modal_term * 'i Field.t * ('n, 't, 'i) insertion
         -> ('mode, 'a, 's) term
-    | UU : 'mode Mode.t * 'n D.t * Level.t -> ('mode, 'a, kinetic) term
+    | UU : 'mode Mode.t * 'n D.t * Level.universe_level -> ('mode, 'a, kinetic) term
     | Inst :
         's energy * ('mode, 'a, 's) term * ('m, 'n, 'mn, ('mode, 'a, kinetic) term) TubeOf.t
         -> ('mode, 'a, 's) term
@@ -203,8 +203,8 @@ module rec Term : sig
     filter : ('dom, 'modality, 'mode, 'k, 'n) Modality.filter_dim;
     doms : ('k, 'dom, 'modality, 'mode, 'a, kinetic) modal_term_cube;
     cods : ('n, 'dom * 'modality * 'mode * 'a) CodCube.t;
-    (* The level of the universe that the pi-type belongs to, relative to the level variable, as determined when it was checked (see Check). *)
-    level : Level.t;
+    (* What is known of the level of the universe that the pi-type belongs to, relative to the level variable, as determined when it was checked (see Check). *)
+    level : Level.universe_level;
   }
 
   and ('mode, 'n, 'a, 's, 'et) struct_args = {
@@ -474,7 +474,7 @@ end = struct
     | Field :
         's energy * ('mode, 'f, 'a, 's) modal_term * 'i Field.t * ('n, 't, 'i) insertion
         -> ('mode, 'a, 's) term
-    | UU : 'mode Mode.t * 'n D.t * Level.t -> ('mode, 'a, kinetic) term
+    | UU : 'mode Mode.t * 'n D.t * Level.universe_level -> ('mode, 'a, kinetic) term
     (* Normally an instantiation can only be kinetic, but we permit potential ones to be the values of display-only readback of instantiated canonicals. *)
     | Inst :
         's energy * ('mode, 'a, 's) term * ('m, 'n, 'mn, ('mode, 'a, kinetic) term) TubeOf.t
@@ -566,8 +566,8 @@ end = struct
     filter : ('dom, 'modality, 'mode, 'k, 'n) Modality.filter_dim;
     doms : ('k, 'dom, 'modality, 'mode, 'a, kinetic) modal_term_cube;
     cods : ('n, 'dom * 'modality * 'mode * 'a) CodCube.t;
-    (* The level of the universe that the pi-type belongs to, relative to the level variable, as determined when it was checked (see Check). *)
-    level : Level.t;
+    (* What is known of the level of the universe that the pi-type belongs to, relative to the level variable, as determined when it was checked (see Check). *)
+    level : Level.universe_level;
   }
 
   and ('mode, 'n, 'a, 's, 'et) struct_args = {
@@ -788,7 +788,7 @@ let pi : type mode modality a.
     D.zero variables ->
     (mode, modality, a, kinetic) modal_term ->
     (mode, (a, (modality, D.zero) dim_entry) snoc, kinetic) term ->
-    Level.t ->
+    Level.universe_level ->
     (mode, a, kinetic) term =
  fun x (Modal (modality, plus, dom)) cod level ->
   let filter = Modality.filter_zero modality in
@@ -895,26 +895,30 @@ module Telescope = struct
     | Ext :
         string option
         * ('mode, 'modality, 'a, kinetic) modal_term
-        * Level.t
+        * Level.universe_level
         * ('mode, ('a, ('modality, D.zero) dim_entry) snoc, 'b, 'ab) t
         -> ('mode, 'a, 'b Fwn.suc, 'ab) t
 
   (* The iterated pi-type over a telescope, given a codomain and the level of a universe it belongs to.  Each pi-type belongs to the universe at the largest of the levels of its domain and of the rest. *)
   let pis : type mode a b ab.
-      (mode, a, b, ab) t -> (mode, ab, kinetic) term -> Level.t -> (mode, a, kinetic) term =
+      (mode, a, b, ab) t ->
+      (mode, ab, kinetic) term ->
+      Level.universe_level ->
+      (mode, a, kinetic) term =
    fun doms cod level ->
-    let rec go : type a b. (mode, a, b, ab) t -> (mode, a, kinetic) term * Level.t = function
+    let rec go : type a b. (mode, a, b, ab) t -> (mode, a, kinetic) term * Level.universe_level =
+      function
       | Emp -> (cod, level)
       | Ext (x, dom, domlevel, doms) ->
           let cod, codlevel = go doms in
-          let level = Level.max domlevel codlevel in
+          let level = Level.max_universe_level domlevel codlevel in
           (pi (singleton_variables D.zero (binder_name_of_option x)) dom cod level, level) in
     fst (go doms)
 
-  (* The largest of the levels of the types in a telescope. *)
-  let rec level : type mode a b ab. (mode, a, b, ab) t -> Level.t = function
-    | Emp -> Level.base
-    | Ext (_, _, l, doms) -> Level.max l (level doms)
+  (* The largest of the levels of the types in a telescope, or unknown if one of them is. *)
+  let rec level : type mode a b ab. (mode, a, b, ab) t -> Level.universe_level = function
+    | Emp -> Known Level.base
+    | Ext (_, _, l, doms) -> Level.max_universe_level l (level doms)
 
   (* Whether any of the types in a telescope failed to typecheck (see Check.check_tel). *)
   let rec has_failed : type mode a b ab. (mode, a, b, ab) t -> bool = function

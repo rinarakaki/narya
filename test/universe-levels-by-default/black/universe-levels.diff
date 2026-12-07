@@ -57,3 +57,48 @@
    $ narya -parametric -universe-levels motive_short.ny
     ￫ error[E1310]
     ￭ $TESTCASE_ROOT/motive_short.ny
+@@ -1090,14 +1088,14 @@
+    ￮ hole ?0:
+      
+      ----------------------------------------------------------------------
+-     Type
++     a type
+   
+    ￫ info[I3003]
+    ￮ hole ?1:
+      
+      x : sig #(gen) ( a : ?0 )
+      ----------------------------------------------------------------------
+-     Type
++     a type
+   
+    ￫ info[I3003]
+    ￮ hole ?2:
+@@ -1117,7 +1115,7 @@
+    ￮ hole solved
+   
+   r (a ≔ 0)
+-    : let only x ≔ ⋯ in (sig #(gen) ( b : ?1 ) : Type)
++    : let only x ≔ ⋯ in sig #(gen) ( b : ?1 )
+   
+    ￫ hint[H0403]
+    ￭ unknown_level.ny
+@@ -1133,7 +1131,7 @@
+      k : Nat
+      n ≔ 0 : Nat
+      ----------------------------------------------------------------------
+-     Type
++     a type
+   
+    ￫ info[I3003]
+    ￮ hole ?4:
+@@ -1148,8 +1146,7 @@
+   
+   m 0
+     : (n : Nat)
+-      → let only k, n ≔ ⋯ in
+-        (match #(gen) n [ suc. 𝑥 ↦ Nat | zero. ↦ ?3 ] : Type)
++      → let only k, n ≔ ⋯ in match #(gen) n [ suc. 𝑥 ↦ Nat | zero. ↦ ?3 ]
+   
+   $ narya -parametric -universe-levels -fake-interact unknown_level.ny
+    ￫ info[I0000]

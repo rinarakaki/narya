@@ -721,7 +721,9 @@ let rec unparse : type mode n lt ls rt rs s.
           (* A modal projection prints as "(inner :f| _) .fld", with the inner term unparsed in the context locked by the left adjoint. *)
           unparse_modal_field vars fm plus_lock itm (Field.to_string fld) (show_ins ins) li ri)
   | UU (mode, n, level) ->
-      unparse_universe vars mode n (Level.displace (Displacement.read ()) level) !universes li ri
+      unparse_universe vars mode n
+        (Level.displace_universe_level (Displacement.read ()) level)
+        !universes li ri
   | Inst (_, ty, tyargs) -> unparse_inst vars ty vars tyargs li ri
   | Pi { cods; _ } ->
       (* The relevant dimension of a pi-type for notation purposes is its outer (unfiltered) dimension, that of the codomains. *)
@@ -804,11 +806,15 @@ let rec unparse : type mode n lt ls rt rs s.
       let names_only = abbreviable && Display.lets () = `Names in
       (* The bound terms are unparsed in the ambient context, while the types and the body are unparsed in the context of only the bound variables. *)
       let binding, bodyvars = unparse_letonly_clauses ~names_only vars ctx tmenv in
-      (* The body must synthesize, so if it wouldn't after unparsing, we ascribe it with its stored type. *)
+      (* The body must synthesize, so if it wouldn't after unparsing, we ascribe it with its stored type.  But a type containing a hole for a type, such as a record type, has as its type a universe of unknown level, which is an incomplete representation that can't be written (see Level.universe_level), so we display such a type without an ascription. *)
+      let unknown_universe =
+        match ty with
+        | UU (_, _, Unknown) -> true
+        | _ -> false in
       let unparse_body : type rt rs. (rt, rs) No.iinterval -> (_, _, rt, rs) parse located =
        fun ri ->
         Displacement.inside (displacement_term_env tmenv) @@ fun () ->
-        if synths body then unparse bodyvars body (interval_right letonly) ri
+        if synths body || unknown_universe then unparse bodyvars body (interval_right letonly) ri
         else
           let first = unparse bodyvars body No.Interval.entire (interval_left asc) in
           let last = unparse bodyvars ty (interval_right asc) No.Interval.entire in
@@ -1741,7 +1747,7 @@ and unparse_universe : type mode n k lt ls rt rs.
     n Names.t ->
     mode Mode.t ->
     k D.t ->
-    Level.t ->
+    Level.universe_level ->
     (string * Mode.wrapped * (closed, No.plus_omega, closed) notation) list ->
     (lt, ls) No.iinterval ->
     (rt, rs) No.iinterval ->
@@ -1760,7 +1766,7 @@ and unparse_universe : type mode n k lt ls rt rs.
                      let uu () =
                        unlocated (outfix ~notn:universe ~inner:(Single (wstok (Ident [ name ]))))
                      in
-                     match Level.shift_string level with
+                     match Level.universe_shift_string level with
                      | None -> uu ()
                      | Some s -> unlocated (Level_shift (uu (), unlocated s, [])));
                })

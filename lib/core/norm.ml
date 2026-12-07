@@ -255,7 +255,10 @@ and eval : type mode m b s. (mode, m, b) env -> (mode, b, s) term -> (mode, s) e
       let m = dim_env env in
       let (Plus mn) = D.plus n in
       (* In the definition of a displaced constant, every universe is displaced too. *)
-      Val (universe ~level:(Level.displace (displacement_env env) level) mode (D.plus_out m mn))
+      Val
+        (universe
+           ~level:(Level.displace_universe_level (displacement_env env) level)
+           mode (D.plus_out m mn))
   | Inst (Potential, _, _) -> fatal (Evaluating_display_term "potential instantiation")
   | Inst (Kinetic, tm, args) -> (
       (* The arguments are an (n,k) tube, with k dimensions instantiated and n dimensions uninstantiated. *)
@@ -392,7 +395,7 @@ and eval : type mode m b s. (mode, m, b) env -> (mode, b, s) term -> (mode, s) e
       ({ x; filter = lfilter; doms; cods; level } : (l, n, dom, modality, mode, b) Term.pi_args) ->
       let (Term.Modal (modality, al, doms)) = doms in
       (* The level of the pi-type is relative to the level variable of the definition it occurs in, so it is displaced like the level of a universe. *)
-      let level = Level.displace (displacement_env env) level in
+      let level = Level.displace_universe_level (displacement_env env) level in
       (* We are starting with an n-dimensional pi-type and evaluating it in an m-dimensional environment, producing an (m+n)-dimensional result.  The domains of the given pi-type filter the dimension n to l. *)
       let l, n = (CubeOf.dim doms, CodCube.dim cods) in
       let m = dim_env env in
@@ -454,11 +457,11 @@ and eval : type mode m b s. (mode, m, b) env -> (mode, b, s) term -> (mode, s) e
           Pi { x = subx; filter = ufilter; doms = subdoms; cods = subcods; level } in
         (* We don't need fibrancy fields for all the boundary types, since once something "is a type" we don't need it to be in Fib any more. *)
         let fields : (mode * u * potential * no_eta) Value.StructfieldAbwd.t =
-          match (is_id_sface fab, Fibrancy.PiValuesMap.find_opt modality !Fibrancy.pi) with
-          | None, _ | _, None -> Bwd.Emp
-          (* A pi-type at the top level, whose level is unknown because it contains a hole, has no fibrancy fields: computing them would mean choosing a level. *)
-          | Some Eq, Some _ when Level.is_top level -> Bwd.Emp
-          | Some Eq, Some fields ->
+          match (is_id_sface fab, Fibrancy.PiValuesMap.find_opt modality !Fibrancy.pi, level) with
+          | None, _, _ | _, None, _ -> Bwd.Emp
+          (* A pi-type of unknown level, because it contains a hole for a type, has no fibrancy fields: computing them would mean choosing a level. *)
+          | Some Eq, Some _, Unknown -> Bwd.Emp
+          | Some Eq, Some fields, Known level ->
               (* For the top face, we compute its fibrancy fields by evaluating the generic "fibrancy fields of a pi" at the evaluated domains and codomains.  Those were checked for a pi-type at the level variable, so we displace them to the level of this one, as for the fibrancy fields of a universe. *)
               let values =
                 let build : type ij. (ij, mn) sface -> (mode, kinetic) value =
@@ -1136,14 +1139,13 @@ and tyof_field : type src f mode m s i.
       match is_id_ins codatains with
       | None -> fatal ~severity (No_such_field (`Degenerated_record eta, errfld))
       | Some mn -> tyof_field_giventype fm tm head eta env mn fields tyargs fld fldins)
-  (* The fibrancy fields of a type in a universe above the level variable are displaced to its level.  A type reached through the sort of types has none, since its level is unknown. *)
+  (* The fibrancy fields of a type in a universe above the level variable are displaced to its level.  A type reached through a universe of unknown level has none. *)
   | Canonical (head, UU (srcmode, m, level), ins, tyargs) -> (
       let Eq = eq_of_ins_zero ins in
       let err = Code.No_such_field (`Type errtm, errfld) in
-      match Fibrancy.FieldsMap.find_opt srcmode !Fibrancy.fields with
-      | _ when Level.is_top level -> fatal ~severity err
-      | None -> fatal ~severity err
-      | Some fields ->
+      match (level, Fibrancy.FieldsMap.find_opt srcmode !Fibrancy.fields) with
+      | Unknown, _ | _, None -> fatal ~severity err
+      | Known level, Some fields ->
           let values = `Ok (TubeOf.plus_cube (val_of_norm_tube tyargs) (CubeOf.singleton tm)) in
           let env =
             Value.Ext
@@ -1210,11 +1212,10 @@ and tyof_field_withname : type src f mode a b.
   | Canonical (_head, UU (srcmode, m, level), ins, tyargs) -> (
       let Eq = eq_of_ins_zero ins in
       let err = Code.No_such_field (`Type errtm, errfld) in
-      match Fibrancy.FieldsMap.find_opt srcmode !Fibrancy.fields with
-      (* A type reached through the sort of types has no fibrancy fields, since its level is unknown. *)
-      | _ when Level.is_top level -> fatal err
-      | None -> fatal err
-      | Some fields ->
+      match (level, Fibrancy.FieldsMap.find_opt srcmode !Fibrancy.fields) with
+      (* A type reached through a universe of unknown level has no fibrancy fields. *)
+      | Unknown, _ | _, None -> fatal err
+      | Known level, Some fields ->
           let values = `Ok (TubeOf.plus_cube (val_of_norm_tube tyargs) (CubeOf.singleton tm)) in
           let env =
             Value.Ext
@@ -1889,7 +1890,7 @@ and type_of_eval : type mode n b.
 (* Given a type belonging to the m+n dimensional universe instantiated at tyargs, compute the instantiation of the m-dimensional universe that its instantiation belongs to. *)
 and tyof_inst : type mode m n mn.
     mode Mode.t ->
-    Level.t ->
+    Level.universe_level ->
     (D.zero, mn, mn, mode normal) TubeOf.t ->
     (m, n, mn, mode normal) TubeOf.t ->
     (mode, kinetic) value =

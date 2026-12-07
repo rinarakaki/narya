@@ -1048,3 +1048,187 @@ as a type.
   g
     : (A : Type) (x : Type) → Type
   
+
+Types containing holes for types: reflexivity over a hole, and a record type,
+a datatype, a function type and a match containing one.  Their levels are
+unknown until the holes are solved, and they check in both modes, with the
+same results.
+
+  $ narya -parametric hole_types.ny > holes-plain.out
+   ￫ error[E3002]
+   ￮ file hole_types.ny contains open holes
+  
+  [1]
+  $ narya -parametric -universe-levels hole_types.ny | diff holes-plain.out -
+   ￫ error[E3002]
+   ￮ file hole_types.ny contains open holes
+  
+
+A record type or a match containing a hole for a type has as its type a
+universe of unknown level, which users cannot write, so where such a type is
+displayed with its type, it is displayed without one.  Without universe
+levels, its type is Type.
+
+  $ narya -parametric -fake-interact unknown_level.ny
+   ￫ info[I0000]
+   ￮ constant Nat defined
+  
+   ￫ hint[H0403]
+   ￭ unknown_level.ny
+   3 | def r (x : sig ( a : ? )) : sig ( b : ? ) ≔ ?
+     ^ sig encountered outside case tree, wrapping in implicit let-binding
+  
+   ￫ hint[H0403]
+   ￭ unknown_level.ny
+   3 | def r (x : sig ( a : ? )) : sig ( b : ? ) ≔ ?
+     ^ sig encountered outside case tree, wrapping in implicit let-binding
+  
+   ￫ info[I0000]
+   ￮ constant r defined, containing 3 holes
+  
+   ￫ info[I3003]
+   ￮ hole ?0:
+     
+     ----------------------------------------------------------------------
+     Type
+  
+   ￫ info[I3003]
+   ￮ hole ?1:
+     
+     x : sig #(gen) ( a : ?0 )
+     ----------------------------------------------------------------------
+     Type
+  
+   ￫ info[I3003]
+   ￮ hole ?2:
+     
+     x : sig #(gen) ( a : ?0 )
+     ----------------------------------------------------------------------
+     sig #(gen) (
+       b : ?1 )
+  
+   ￫ info[I0005]
+   ￮ hole solved
+  
+   ￫ info[I0005]
+   ￮ hole solved
+  
+   ￫ info[I0005]
+   ￮ hole solved
+  
+  r (a ≔ 0)
+    : let only x ≔ ⋯ in (sig #(gen) ( b : ?1 ) : Type)
+  
+   ￫ hint[H0403]
+   ￭ unknown_level.ny
+   13 | def m (k n : Nat) : match n [ zero. ↦ ? | suc. _ ↦ Nat ] ≔ ?
+      ^ match encountered outside case tree, wrapping in implicit let-binding
+  
+   ￫ info[I0000]
+   ￮ constant m defined, containing 2 holes
+  
+   ￫ info[I3003]
+   ￮ hole ?3:
+     
+     k : Nat
+     n ≔ 0 : Nat
+     ----------------------------------------------------------------------
+     Type
+  
+   ￫ info[I3003]
+   ￮ hole ?4:
+     
+     k : Nat
+     n : Nat
+     ----------------------------------------------------------------------
+     match #(gen) n [ suc. 𝑥 ↦ Nat | zero. ↦ ?3 ]
+  
+   ￫ info[I0005]
+   ￮ hole solved
+  
+  m 0
+    : (n : Nat)
+      → let only k, n ≔ ⋯ in
+        (match #(gen) n [ suc. 𝑥 ↦ Nat | zero. ↦ ?3 ] : Type)
+  
+  $ narya -parametric -universe-levels -fake-interact unknown_level.ny
+   ￫ info[I0000]
+   ￮ constant Nat defined
+  
+   ￫ hint[H0403]
+   ￭ unknown_level.ny
+   3 | def r (x : sig ( a : ? )) : sig ( b : ? ) ≔ ?
+     ^ sig encountered outside case tree, wrapping in implicit let-binding
+  
+   ￫ hint[H0403]
+   ￭ unknown_level.ny
+   3 | def r (x : sig ( a : ? )) : sig ( b : ? ) ≔ ?
+     ^ sig encountered outside case tree, wrapping in implicit let-binding
+  
+   ￫ info[I0000]
+   ￮ constant r defined, containing 3 holes
+  
+   ￫ info[I3003]
+   ￮ hole ?0:
+     
+     ----------------------------------------------------------------------
+     a type
+  
+   ￫ info[I3003]
+   ￮ hole ?1:
+     
+     x : sig #(gen) ( a : ?0 )
+     ----------------------------------------------------------------------
+     a type
+  
+   ￫ info[I3003]
+   ￮ hole ?2:
+     
+     x : sig #(gen) ( a : ?0 )
+     ----------------------------------------------------------------------
+     sig #(gen) (
+       b : ?1 )
+  
+   ￫ info[I0005]
+   ￮ hole solved
+  
+   ￫ info[I0005]
+   ￮ hole solved
+  
+   ￫ info[I0005]
+   ￮ hole solved
+  
+  r (a ≔ 0)
+    : let only x ≔ ⋯ in sig #(gen) ( b : ?1 )
+  
+   ￫ hint[H0403]
+   ￭ unknown_level.ny
+   13 | def m (k n : Nat) : match n [ zero. ↦ ? | suc. _ ↦ Nat ] ≔ ?
+      ^ match encountered outside case tree, wrapping in implicit let-binding
+  
+   ￫ info[I0000]
+   ￮ constant m defined, containing 2 holes
+  
+   ￫ info[I3003]
+   ￮ hole ?3:
+     
+     k : Nat
+     n ≔ 0 : Nat
+     ----------------------------------------------------------------------
+     a type
+  
+   ￫ info[I3003]
+   ￮ hole ?4:
+     
+     k : Nat
+     n : Nat
+     ----------------------------------------------------------------------
+     match #(gen) n [ suc. 𝑥 ↦ Nat | zero. ↦ ?3 ]
+  
+   ￫ info[I0005]
+   ￮ hole solved
+  
+  m 0
+    : (n : Nat)
+      → let only k, n ≔ ⋯ in match #(gen) n [ suc. 𝑥 ↦ Nat | zero. ↦ ?3 ]
+  

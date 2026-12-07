@@ -202,7 +202,7 @@ module F = struct
     | Meta { meta; env = e; ins } ->
         let (To p) = deg_of_ins ins in
         fprintf ppf "Meta (%s, %a, %s)" (Meta.name meta) env e (string_of_deg p)
-    | UU (_, n, level) -> fprintf ppf "UU %a%s" dim n (Level.to_suffix level)
+    | UU (_, n, level) -> fprintf ppf "UU %a%s" dim n (Level.universe_to_suffix level)
     | Pi { x; doms; cods; _ } ->
         let (BindFam b) = BindCube.find_top cods in
         fprintf ppf "Pi^%s (%s, %a, (... %a))"
@@ -268,7 +268,7 @@ module F = struct
     | Field (_, Modal (_, _, tm), fld, ins) ->
         fprintf ppf "Field (%a, %s%s(%s))" term tm (Field.to_string fld) (string_of_ins ins)
           (string_of_dim (dom_ins ins))
-    | UU (_, n, level) -> fprintf ppf "UU %a%s" dim n (Level.to_suffix level)
+    | UU (_, n, level) -> fprintf ppf "UU %a%s" dim n (Level.universe_to_suffix level)
     | Inst (_, tm, args) -> fprintf ppf "Inst (%a, %a)" term tm (tubeof term) args
     | Pi
         (type k n dom modality)

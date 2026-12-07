@@ -389,8 +389,9 @@ and equal_head : type mode a b.
       | _, Neq -> None)
   | UU (_, m, l1), UU (_, n, l2) -> (
       (* Two universes are equal precisely when they have the same dimension and the same level, in which case they also automatically have the same type (a standard instantiation of a (higher) universe of that same dimension).  Without universe levels, every universe is at the level variable, since levels are erased when parsed.  We don't need to compare the modes because the type of this function guarantees they are at the same mode. *)
-      match D.compare m n with
-      | Eq when Level.equal l1 l2 -> return ()
+      match (D.compare m n, l1, l2) with
+      | Eq, Known l1, Known l2 when Level.equal l1 l2 -> return ()
+      (* A universe of unknown level is an incomplete representation, whose level could be any (see Level.universe_level), so it is equal to no universe, not even one of unknown level. *)
       | _ -> None)
   | ( Pi
         (type xdom xmodality xk n)
