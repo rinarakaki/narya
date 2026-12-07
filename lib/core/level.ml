@@ -20,7 +20,7 @@ end
 
 module S = Mugen.Semantics.Free.Make (Param)
 
-(* A level.  Mugen also has a top level, above every other, which we never construct. *)
+(* A level.  Mugen also has a top level, above every other, which this module never constructs; since the type is abstract (see level.mli), nothing else can. *)
 type t = (shift, unit) Mugen.Syntax.free
 
 let enabled = ref false
