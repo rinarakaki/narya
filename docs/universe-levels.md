@@ -59,6 +59,8 @@ Requirement:
 
 - **C1.** The level collected for a type is at least the level of each of its parts.  A part whose level is missed would give the type too small a universe, so a missed part must be an error, not a smaller level.  Every way of checking a term against the sort of types either fails or records a level, so a type checked as a type of its own that records none is an internal error.  So is one whose collected level is below the level of the universe that its value belongs to, which for a type that synthesises is the same level computed a second time, by evaluation rather than by synthesis.
 
+These checks are not independent for every type former.  For a record type, datatype, codatatype or match, the universe that its value belongs to is the collected level itself, so the second check is circular there.  What is checked independently is that each type of a field or of a constructor argument is checked as a type of its own, with both checks.  The branches of a match that produces a type are covered only by the argument that every way of checking records a level.  A fully independent check would compute levels from checked terms in a separate pass, and there is none.
+
 ## 6. Displacement
 
 An evaluation environment carries a displacement `k`, a natural number.  Evaluating at displacement `k`:
@@ -101,7 +103,7 @@ Requirements:
 - **F1. Coherence.** The values and types of fibrancy fields may thus be computed at different levels.  Whenever a type is reached through a universe above its recorded level, by cumulativity, or two equal types are recorded at different levels, every field that can be observed, at every dimension, must agree definitionally.
   - The argument: `fib_pi` is defined once and is polymorphic in the level variable.  Displacing it changes only the levels and displaced constants inside the computation, and these are definitions that unfold.
   - What does differ is the hidden codatatype that the structure inhabits: `isFibrant^m A` rather than `isFibrant^n A`.  Copying the fields from one to the other preserves every observable field, coinductively through `id`.
-  - This is an argument, not a proof.
+  - This is an argument, not a proof.  A proof would have to cover neutral terms, on which the fields don't compute and are compared as stuck terms; arbitrary substitutions, under which the recorded level of a function type and the universe it is reached through can change independently; and the coinductive structure through `id` in every dimension, of which the tests check dimensions 1 to 3.
 - **F2.** A type of unknown level has no fibrancy fields, rather than fields computed at some level.
 
 ## 9. Without universe levels
@@ -117,7 +119,7 @@ Without `-universe-levels`, every universe belongs to itself (`Type : Type`), as
 | S2 the sort of types has no type | asking for its type is an internal error (`Value.universe_ty`), and the top level has no successor (`Level.up`) | |
 | S3 the sort of types is not compiled | holes prevent compilation; `solve` is interactive | |
 | L1 unknown is not taken for known | holes record unknown; a part that synthesises the sort of types records unknown; E0400 where a level is required | `test/black/universe-levels.t` |
-| C1 a collected level is at least the level of each part | the frames of section 5; a type checked as a type of its own that records no level, or less than its value's universe, is an internal error (`Check.check_sort`) | not in the suite; planting either bug makes the HOTT library fail to build with the internal error |
+| C1 a collected level is at least the level of each part | the frames of section 5; a type checked as a type of its own that records no level, or less than its value's universe, is an internal error (`Check.check_sort`); not independent for record types, datatypes, codatatypes and matches (section 5) | not in the suite; planting either bug makes the HOTT library fail to build with the internal error |
 | D1, D2 displacement | readback and evaluation of displacements; for a type that synthesises, the second check of C1 compares the level of its universe by synthesis with the level by evaluation | examples in `test/black/universe-levels.t` |
 | F1 coherence | the argument in section 8 | transport, lifting and identifications in dimensions 1 to 3, in `test/black/universe-levels.t` |
 | F2 no fibrancy at unknown level | a function type at `⊤` and the sort of types have no fibrancy fields, and nothing is displaced to `⊤` (`Norm.eval`, `Value.universe`, `Level.displacement_of`) | |
