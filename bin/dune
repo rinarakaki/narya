@@ -10,6 +10,18 @@
     (echo " on ")
     (system "date +'%Y-%m-%d'")))))
 
+; Whether universe levels are enforced without -universe-levels.  They are
+; not, unless Narya is built with NARYA_UNIVERSE_LEVELS_BY_DEFAULT=true, as
+; test/universe-levels-by-default.sh does to run the tests with them.
+
+(rule
+ (target build_config.ml)
+ (action
+  (with-stdout-to
+   %{target}
+   (echo
+    "let universe_levels_by_default = %{env:NARYA_UNIVERSE_LEVELS_BY_DEFAULT=false}\n"))))
+
 (executable
  (libraries core parser top hott react lwt lambda-term)
  (name narya)

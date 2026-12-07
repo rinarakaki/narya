@@ -404,6 +404,7 @@ let speclist =
 
 (* Parse the command-line arguments and ensure that we have something to do. *)
 let () =
+  Level.enabled := Build_config.universe_levels_by_default;
   Arg.parse speclist anon_arg usage_msg;
   if !show_version then (
     print_endline (String.trim [%blob "version.txt"]);

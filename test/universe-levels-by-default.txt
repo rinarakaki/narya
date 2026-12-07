@@ -1,0 +1,45 @@
+# The tests whose output changes when universe levels are enforced by default,
+# checked by universe-levels-by-default.sh, with the reason.  "Type : Type"
+# means that the test uses a universe as an element of a universe at the same
+# level, which universe levels reject, along with whatever depends on it.
+
+test/black/about.t                    Type : Type
+test/black/ambiflection.t/run.t       Type : Type
+test/black/ambiflector.t/run.t        Type : Type
+test/black/binding-notations.t/run.t  Type : Type
+test/black/bugs.t/run.t               Type : Type
+test/black/churchnat_uniqueness.t/run.t  Type : Type
+test/black/compile.t                  the flags shown when a file is recompiled
+test/black/constants.t/run.t          Type : Type
+test/black/cospatial.t/run.t          Type : Type
+test/black/depfunamb.t                Type → Type belongs to Type^1
+test/black/discrete.t/run.t           Type : Type
+test/black/display.t                  Type → Type belongs to Type^1
+test/black/displaysize.t              Type : Type
+test/black/dtt.t/run.t                Type : Type
+test/black/echo.t                     Type : Type
+test/black/errors.t/run.t             Type : Type
+test/black/gel.t/run.t                Type : Type
+test/black/hct-hott.t/run.t           Type : Type
+test/black/hct.t/run.t                Type : Type
+test/black/hdpi.t                     Type : Type
+test/black/higherpi.t/run.t           Type : Type
+test/black/holes.t/run.t              Type : Type
+test/black/hurkens.t/run.t            Type : Type, in Hurkens's paradox, as intended
+test/black/letin.t                    Type : Type
+test/black/letonly.t                  Type : Type
+test/black/letrec.t                   Type : Type
+test/black/list.t/run.t               Type : Type
+test/black/match.t/run.t              Type : Type
+test/black/modal.t/run.t              Type : Type
+test/black/multierror.t               Type : Type; an ascription that is not a type is reported as such
+test/black/mutual.t/run.t             Type : Type
+test/black/pibinders.t                Type : Type
+test/black/redef.t                    Type : Type
+test/black/solve.t/run.t              Type : Type
+test/black/undo.t                     Type : Type
+test/black/universe-levels.t/run.t    compares the results with and without universe levels
+test/black/vec.t/run.t                Type : Type
+test/black/veryslow.t/run.t           Type : Type
+test/black/windows.t/run.t            Type : Type
+test/parser/commands.t                Type : Type
