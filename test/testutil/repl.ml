@@ -110,6 +110,7 @@ let run f =
   Lexer.Specials.run @@ fun () ->
   Parser.Unparse.install ();
   Unparse.MetaDefs.run_empty @@ fun () ->
+  Unparse.Displacement.run_none @@ fun () ->
   Display.run ~init:Display.default @@ fun () ->
   Annotate.run @@ fun () ->
   Readback.Displaying.run ~env:false @@ fun () ->

@@ -91,6 +91,7 @@ let run_top ?use_ansi ?onechar_ops ?digit_vars ?ascii_symbols ?(interactive = tr
   Parser.Builtins.install ();
   Parser.Scope.Mod.run @@ fun () ->
   Unparse.MetaDefs.run_empty @@ fun () ->
+  Unparse.Displacement.run_none @@ fun () ->
   Display.run
     ~init:
       {

@@ -938,6 +938,13 @@ let rec dim_term_env : type mode a n b. (mode, a, n, b) env -> n D.t = function
   | Lock { env; _ } -> dim_term_env env
   | Prekey { env; _ } -> dim_term_env env
 
+(* The displacement of universe levels recorded by a term environment. *)
+let rec displacement_term_env : type mode a n b. (mode, a, n, b) env -> Level.shift = function
+  | Emp (_, _, shift) -> shift
+  | Ext { env; _ } -> displacement_term_env env
+  | Lock { env; _ } -> displacement_term_env env
+  | Prekey { env; _ } -> displacement_term_env env
+
 let dim_entry : type dom modality mode bb f n bm b.
     (dom, modality, mode, f, n, b, bb, bm) entry -> n D.t = function
   | { bindings; _ } -> CubeOf.dim bindings

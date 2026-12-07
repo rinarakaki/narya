@@ -383,8 +383,12 @@ argument belongs to the metavariable displaced by 1.
    ￮ constant BoxT defined
   
 
-After matching on b, the goal shows the type of x, read back and evaluated
-again with b replaced by true.: it is Type^1, not Type.
+After matching on b, the first goal shows the type of x, read back and
+evaluated again with b replaced by true.: it is Type^1, not Type.  Before
+matching on b, the type of x is the metavariable, displayed as its definition
+inside a let-only that records the displacement, so its universes are
+displayed displaced.  In the last goal, x and z belong to the same
+metavariable, at different displacements.
 
   $ narya -parametric -universe-levels -v goals.ny
    ￫ info[I0004]
@@ -402,17 +406,50 @@ again with b replaced by true.: it is Type^1, not Type.
      ----------------------------------------------------------------------
      Type^1
   
+   ￫ info[I0000]
+   ￮ constant goal_before defined, containing 1 hole
+  
+   ￫ info[I3003]
+   ￮ hole ?1:
+     
+     b : Bool^1
+     x : let only b ≔ ⋯ in
+         (match #(gen) b [ false. ↦ Type^1 | true. ↦ Type^1 ] : Type^2)
+     bx ≔ box. x : Box^1 b
+     ----------------------------------------------------------------------
+     Type^1
+  
+   ￫ info[I0000]
+   ￮ constant goal_T defined, containing 1 hole
+  
+   ￫ info[I3003]
+   ￮ hole ?2:
+     
+     x : match #(gen) b0^1 [ false. ↦ Type^1 | true. ↦ Type^1 ]
+     bx ≔ box. x : BoxT^1
+     z : match #(gen) b0 [ false. ↦ Type | true. ↦ Type ]
+     y ≔ box. z : BoxT
+     ----------------------------------------------------------------------
+     Type^1
+  
    ￫ error[E3002]
    ￮ file goals.ny contains open holes
   
   [1]
 
+The about command shows where a case tree is stuck, as a let-only.  For a
+displaced constant, its clauses and body are displayed with the displacement.
+
+  $ narya -parametric -universe-levels metas.ny -e 'axiom c : Bool^2' -e 'about R^1 c'
+  let only b : Bool^2 ≔ c in
+  (match b [ false. ↦ Type^2 | true. ↦ Type^2 ] : Type^3)
+    : Type^3
+  
+
 So the argument of box. in Box^1 true. cannot be returned as an element of
 Type, nor put in Box true., whether or not the metavariable depends on a
 variable.  A displaced metavariable is a different type from the undisplaced
-one, so unlike Box true., BoxT cannot be raised to BoxT^1 either.  For now the
-two types in the last two errors are displayed alike, because the display of a
-metavariable omits its displacement.
+one, so unlike Box true., BoxT cannot be raised to BoxT^1 either.
 
   $ narya -parametric -universe-levels metas.ny -e 'def lose (bx : Box^1 true.) : Type ≔ match bx [ box. x ↦ x ]'
    ￫ error[E0401]
@@ -449,11 +486,11 @@ metavariable omits its displacement.
    ￭ command-line exec string
    1 | def lower (bx : BoxT^1) : BoxT ≔ match bx [ box. x ↦ box. x ]
      ^ term synthesized type
-         match #(gen) b0 [ false. ↦ Type | true. ↦ Type ]
+         match #(gen) b0^1 [ false. ↦ Type^1 | true. ↦ Type^1 ]
        but is being checked against type
          match #(gen) b0 [ false. ↦ Type | true. ↦ Type ]
        unequal head terms:
-         match #(gen) b0 [ false. ↦ Type | true. ↦ Type ]
+         match #(gen) b0^1 [ false. ↦ Type^1 | true. ↦ Type^1 ]
        does not equal
          match #(gen) b0 [ false. ↦ Type | true. ↦ Type ]
   
@@ -466,11 +503,11 @@ metavariable omits its displacement.
      ^ term synthesized type
          match #(gen) b0 [ false. ↦ Type | true. ↦ Type ]
        but is being checked against type
-         match #(gen) b0 [ false. ↦ Type | true. ↦ Type ]
+         match #(gen) b0^1 [ false. ↦ Type^1 | true. ↦ Type^1 ]
        unequal head terms:
          match #(gen) b0 [ false. ↦ Type | true. ↦ Type ]
        does not equal
-         match #(gen) b0 [ false. ↦ Type | true. ↦ Type ]
+         match #(gen) b0^1 [ false. ↦ Type^1 | true. ↦ Type^1 ]
   
   [1]
 

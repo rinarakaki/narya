@@ -67,6 +67,25 @@ let no_peel : eta:bool -> binder_hint list -> (peeled list * unparser) option = 
 let unparser_of_fn ({ unparse } : unparse_fn) : unparser =
   { implicitness = `Explicit; unparse; peel = no_peel }
 
+(* The displacement of universe levels at which we are unparsing.  A let-only read back from a displaced metavariable or stuck match records a displacement in its environment, and the universes and constants in its body, and in the types of its variables, are displayed with that displacement, as they are evaluated. *)
+module Displacement = struct
+  include Algaeff.Reader.Make (struct
+    type t = Level.shift
+  end)
+
+  let run_none f = run ~env:Level.no_shift f
+
+  (* Unparse the body of a let-only whose environment records a displacement. *)
+  let inside (shift : Level.shift) f = scope (Level.compose_shift shift) f
+
+  (* The displacement with which to display a constant that is stored with a displacement. *)
+  let of_constant (shift : Level.shift) : Level.shift = Level.compose_shift shift (read ())
+end
+
+let () =
+  Displacement.register_printer (function `Read ->
+      Some "unhandled Unparse.Displacement.read effect")
+
 (* The notation with which to print a constant or constructor, if it has one and the user hasn't turned off the display of notations. *)
 let print_notation (key : Situation.PrintKey.t) : User.notation option =
   match Display.notations () with
@@ -79,7 +98,8 @@ let get_notation : type mode n s. [> `Term of (mode, n, s) term | `Constr of Con
   let open Monad.Ops (Monad.Maybe) in
   let* { keys = _; notn; pat_slots; val_args; inner_symbols } =
     match head with
-    | `Term (Const (c, shift)) when Level.is_no_shift shift -> print_notation (`Constant c)
+    | `Term (Const (c, shift)) when Level.is_no_shift (Displacement.of_constant shift) ->
+        print_notation (`Constant c)
     | `Constr c -> print_notation (`Constr (c, Bwd.length args))
     (* TODO: Can we associate notations to Fields too? *)
     | _ -> None in
@@ -670,7 +690,7 @@ let rec unparse : type mode n lt ls rt rs s.
   match tm with
   | Var x -> unlocated (Ident (Names.lookup vars x, []))
   | Const (c, shift) -> (
-      match (Level.shift_suffix shift, print_notation (`Constant c)) with
+      match (Level.shift_suffix (Displacement.of_constant shift), print_notation (`Constant c)) with
       | None, Some { keys = _; notn = Wrap notn; pat_slots = []; val_args = []; inner_symbols } ->
           unparse_notation notn [] inner_symbols li ri
       | None, _ -> unlocated (Ident (constant_name vars (Scope.name_of c), []))
@@ -700,7 +720,8 @@ let rec unparse : type mode n lt ls rt rs s.
       | Neq ->
           (* A modal projection prints as "(inner :f| _) .fld", with the inner term unparsed in the context locked by the left adjoint. *)
           unparse_modal_field vars fm plus_lock itm (Field.to_string fld) (show_ins ins) li ri)
-  | UU (mode, n, level) -> unparse_universe vars mode n level !universes li ri
+  | UU (mode, n, level) ->
+      unparse_universe vars mode n (Level.displace (Displacement.read ()) level) !universes li ri
   | Inst (_, ty, tyargs) -> unparse_inst vars ty vars tyargs li ri
   | Pi { cods; _ } ->
       (* The relevant dimension of a pi-type for notation purposes is its outer (unfiltered) dimension, that of the codomains. *)
@@ -786,6 +807,7 @@ let rec unparse : type mode n lt ls rt rs s.
       (* The body must synthesize, so if it wouldn't after unparsing, we ascribe it with its stored type. *)
       let unparse_body : type rt rs. (rt, rs) No.iinterval -> (_, _, rt, rs) parse located =
        fun ri ->
+        Displacement.inside (displacement_term_env tmenv) @@ fun () ->
         if synths body then unparse bodyvars body (interval_right letonly) ri
         else
           let first = unparse bodyvars body No.Interval.entire (interval_left asc) in
@@ -979,7 +1001,14 @@ and unparse_letonly_body : type mode n k b s lt ls rt rs.
     (rt, rs) No.iinterval ->
     (lt, ls, rt, rs) parse located =
  fun vars bodyvars body ty tmenv li ri ->
-  let body = unparser_of_fn { unparse = (fun li ri -> unparse bodyvars body li ri) } in
+  let body =
+    unparser_of_fn
+      {
+        unparse =
+          (fun li ri ->
+            Displacement.inside (displacement_term_env tmenv) @@ fun () ->
+            unparse bodyvars body li ri);
+      } in
   unparse_act ~sort:(sort_of_type_term ty, `Other) vars body (deg_zero (dim_term_env tmenv)) li ri
 
 (* Unparse the clauses of a let-only, walking its body context and its environment of bound terms together, and returning also the names of the body context.  The bound terms are unparsed in the ambient context, while each type is unparsed in the body context up to its variable.  The ambient context of the bound terms to the left of a lock or key is obtained by splitting off the locks it stripped, as for a key applied to a term. *)
@@ -1038,6 +1067,7 @@ and unparse_letonly_clauses_pending : type mode n i k b.
         (acc <: Term (unparse_var x), None, names)
       else
         let ty =
+          Displacement.inside (displacement_term_env env) @@ fun () ->
           unparse (Names.add_lock names plus_lock) (uninst_letonly_type n top.ty) No.Interval.entire
             No.Interval.entire in
         let tm =
