@@ -38,6 +38,12 @@ let is_top (l : t) : bool =
 let equal (l1 : t) (l2 : t) : bool = S.equal l1 l2
 let leq (l1 : t) (l2 : t) : bool = S.leq l1 l2
 
+(* The level of the universe that contains a universe at level [l]: one higher, when universe levels are enforced; otherwise every universe contains itself.  The top level contains itself too, but it is internal: users cannot write it, and nothing at that level is a member of a universe. *)
+let up (l : t) : t = if !enabled && not (is_top l) then succ l else l
+
+(* The level of the universe that contains every type, against which we check that something is a type. *)
+let of_types () : t = if !enabled then top else base
+
 (* With a single level variable, levels are totally ordered. *)
 let max (l1 : t) (l2 : t) : t = if leq l1 l2 then l2 else l1
 

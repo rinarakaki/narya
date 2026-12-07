@@ -170,7 +170,7 @@ let rec motive_of_family : type dom window mode a b.
         MT.fold_map_right
           { foldmap = (fun _ x y -> folder x y) }
           newdoms
-          (UU (Ctx.mode ctx, D.zero, Level.base)) in
+          (UU (Ctx.mode ctx, D.zero, Level.of_types ())) in
       motive
   | _ -> fatal (Anomaly "non-family in motive_of_family")
 
@@ -719,7 +719,7 @@ let rec check : type mode a b s.
                 | Error ((`Not_found _ | `Wrong_tgt _) as e) ->
                     modality_fatal "checking ascribed lambda" (e :> modality_error));
                 let (Locked (_, lctx)) = Ctx.lock ctx modality in
-                let cdom = check Kinetic lctx dom (universe (Modality.src modality) D.zero) in
+                let cdom = check Kinetic lctx dom (universe_of_types (Modality.src modality)) in
                 let edom = eval_term (Ctx.env lctx) cdom in
                 match subtype_of lctx (CubeOf.find_top doms) edom with
                 | Ok () -> ()
@@ -1180,7 +1180,7 @@ and check_ascription : type mode a b.
     a check located ->
     ((mode, b, kinetic) term, Reporter.pending Bwd.t) Result.t =
  fun ctx aty ->
-  match Control.speculate (fun () -> check Kinetic ctx aty (universe (Ctx.mode ctx) D.zero)) with
+  match Control.speculate (fun () -> check Kinetic ctx aty (universe_of_types (Ctx.mode ctx))) with
   | Ok (cty, ps) ->
       Reporter.release ps;
       Ok cty
@@ -1319,7 +1319,7 @@ and synth_or_check_let : type mode a b s p.
             match v.value with
             | Asc (vtm, rvty) ->
                 (* If the bound term is explicitly ascribed, then we can give the metavariable a type while checking its body.  This is probably mainly only useful with "let rec". *)
-                let vty = check Kinetic lctx rvty (universe (Ctx.mode lctx) D.zero) in
+                let vty = check Kinetic lctx rvty (universe_of_types (Ctx.mode lctx)) in
                 Global.add_meta ?local meta ~termctx ~tm:`Axiom ~ty:vty ~energy:Potential;
                 let evty = eval_term (Ctx.env lctx) vty in
                 let cv = check tmstatus lctx vtm evty in
@@ -1425,7 +1425,7 @@ and make_letrec_metas : type mode a b c ac v.
               let cty, ety =
                 Reporter.mortalize ~fallback:(fun () -> (Term.Failed Kinetic, failed_type mode))
                 @@ fun () ->
-                let cty = check Kinetic ctx rty (universe mode D.zero) in
+                let cty = check Kinetic ctx rty (universe_of_types mode) in
                 (cty, eval_term (Ctx.env ctx) cty) in
               (* We create the metavariable and define it temporarily as an axiom with this type. *)
               let local = Meta.local_name x in
@@ -1644,6 +1644,31 @@ and check_letonly_clause : type mode a b ea eb k.
       Checked_letonly_clauses (tmenv, venv, newbodyctx)
 
 (* Check the type of a let-only variable.  If it synthesizes, its type can be any fully instantiated universe, of some dimension n, in which case the variable will be an n-dimensional cube; otherwise it must check against the 0-dimensional universe. *)
+(* Check that a term is a zero-dimensional type, returning also the level of the universe it belongs to.  When universe levels are enforced, we synthesize the type of a synthesizing term, to find the least such level; any other term is checked against the universe of all types, so its level is the top level.  Otherwise there is only one level. *)
+and check_type_level : type mode a b.
+    (mode, a, b) Ctx.t -> a check located -> (mode, b, kinetic) term * Level.t =
+ fun ctx ty ->
+  let mode = Ctx.mode ctx in
+  match ty.value with
+  | Synth sty when !Level.enabled -> (
+      let cty, tyty = synth Kinetic ctx { value = sty; loc = ty.loc } in
+      with_loc ty.loc @@ fun () ->
+      let not_a_universe () =
+        let types = universe_of_types mode in
+        match subtype_of ctx tyty types with
+        | Ok () -> (cty, Level.top)
+        | Error why ->
+            fatal
+              (Unequal_synthesized_type
+                 { got = PVal (ctx, tyty); expected = PVal (ctx, types); which = None; why }) in
+      match view_type tyty "check_type_level" with
+      | Canonical (_, UU (_, n, level), _, _) -> (
+          match D.compare_zero n with
+          | Zero -> (cty, level)
+          | Pos _ -> not_a_universe ())
+      | _ -> not_a_universe ())
+  | _ -> (check Kinetic ctx ty (universe_of_types mode), Level.of_types ())
+
 and check_letonly_type : type mode a b.
     (mode, a, b) Ctx.t -> a check located -> (mode, b) letonly_type =
  fun ctx ty ->
@@ -1656,12 +1681,12 @@ and check_letonly_type : type mode a b.
           let Eq = eq_of_ins_zero ins in
           Letonly_type (cty, tyargs)
       | _ -> (
-          match subtype_of ctx tyty (universe mode D.zero) with
+          match subtype_of ctx tyty (universe_of_types mode) with
           | Ok () -> Letonly_type (cty, TubeOf.empty D.zero)
           | Error _ ->
               fatal ?loc:ty.loc (Universe_expected (`Synth, "let-only variable", PVal (ctx, tyty))))
       )
-  | _ -> Letonly_type (check Kinetic ctx ty (universe mode D.zero), TubeOf.empty D.zero)
+  | _ -> Letonly_type (check Kinetic ctx ty (universe_of_types mode), TubeOf.empty D.zero)
 
 (* Check the bound term of a let-only clause, which must belong to an instantiation of the given uninstantiated type of dimension mn, returning it along with the instantiation arguments, which form its boundary.  If mn is zero, there are no instantiation arguments and we can just check it; but otherwise it must synthesize, and we read the arguments off its synthesized type. *)
 and check_letonly_term : type mode a b mn.
@@ -2921,7 +2946,7 @@ and check_codata : type mode a b n et.
       (* If a type was given for the self variable, it must be equal to the current codatatype with its parameters. *)
       (match self_ty with
       | Some self_ty -> (
-          let cself_ty = check Kinetic ctx self_ty (universe (Ctx.mode ctx) D.zero) in
+          let cself_ty = check Kinetic ctx self_ty (universe_of_types (Ctx.mode ctx)) in
           let eself_ty = eval_term (Ctx.env ctx) cself_ty in
           let err : Code.t =
             Invalid_self_variable_type (fld, Left ("head must be current " ^ record_or_codata eta))
@@ -3800,12 +3825,15 @@ and synth : type mode a b s.
         | Ok (Wrap (type dom modality) (modality : (dom, modality, mode) Modality.t)) ->
             if not (Modality.tangible modality) then fatal (Intangible_modality modality);
             let (Locked (plus, lctx)) = Ctx.lock ctx modality in
+            (* The pi-type belongs to the universe at the maximum of the levels of its domain and codomain. *)
+            let level = ref Level.base in
             (* These user-level pi-types are always dimension zero, so the domain must be a zero-dimensional type.  It is shared by all the variables, so we check and evaluate it only once.  If it fails to typecheck, we record it as Failed and bind the variables at a failed type, as for a failed parameter (see check_tel), so as to go on and report any errors in the codomain. *)
             let cdom, edom =
               Reporter.mortalize
                 ~fallback:(fun () -> (Term.Failed Kinetic, failed_type (Modality.src modality)))
                 (fun () ->
-                  let cdom = check Kinetic lctx dom (universe (Modality.src modality) D.zero) in
+                  let cdom, domlevel = check_type_level lctx dom in
+                  level := Level.max !level domlevel;
                   (cdom, eval_term (Ctx.env lctx) cdom)) in
             (* Each variable is bound at the same evaluated domain, since values don't change under weakening.  The domain *term* of each variable after the first lives in the context extended by the earlier ones and locked by the modality, so it is the weakening of the previous one under that lock. *)
             let rec bind : type a b c ac bm.
@@ -3817,7 +3845,10 @@ and synth : type mode a b s.
                 (mode, b, kinetic) term =
              fun ctx plus_src cdom xs cod ->
               match xs with
-              | [] -> check Kinetic ctx cod (universe mode D.zero)
+              | [] ->
+                  let ccod, codlevel = check_type_level ctx cod in
+                  level := Level.max !level codlevel;
+                  ccod
               | x :: xs ->
                   let newctx = Ctx.ext ctx modality x.value edom in
                   let (Locked (newplus, _)) = Ctx.lock newctx modality in
@@ -3827,7 +3858,8 @@ and synth : type mode a b s.
                     (singleton_variables D.zero (View.hinted x.value edom))
                     (Modal (modality, plus_src, cdom))
                     (bind newctx newplus newcdom xs cod) in
-            (realize status (bind ctx plus cdom xs cod), universe mode D.zero))
+            let pi = realize status (bind ctx plus cdom xs cod) in
+            (pi, universe_at !level mode D.zero))
     | HigherPi (xs, modality, dom, cod), _ -> (
         match Modality.of_name_tgt mode modality.value with
         | Error e -> modality_fatal "synthesizing higher pi-type" (e :> modality_error)
@@ -3838,7 +3870,7 @@ and synth : type mode a b s.
             match view_type domty "higher pi domain" with
             | Canonical
                 (type hmode m k km)
-                ((_, UU (_dmode, k, _), ins, edoms) :
+                ((_, UU (_dmode, k, domlevel), ins, edoms) :
                   (hmode, kinetic) head
                   * (dom, k, m) canonical
                   * (km, k, m) insertion
@@ -3878,7 +3910,7 @@ and synth : type mode a b s.
                           match view_type codty "higher pi codomain" with
                           | Canonical
                               (type hmode n2 m2 nm2)
-                              ((_, UU (codmode, n, _), ins', ecodt) :
+                              ((_, UU (codmode, n, codlevel), ins', ecodt) :
                                 (hmode, kinetic) head
                                 * (mode, n2, m2) canonical
                                 * (nm2, n2, m2) insertion
@@ -3953,7 +3985,10 @@ and synth : type mode a b s.
                                                         (Tface_of
                                                            (tface_comp_sface t (sface_of_tface v))));
                                                 } in
-                                            let ty = inst (universe mode j) tyargs in
+                                            let ty =
+                                              inst
+                                                (universe_at (Level.max domlevel codlevel) mode j)
+                                                tyargs in
                                             let arg = { tm; ty = Lazy.from_val ty } in
                                             Hashtbl.add tyargstbl (Tface_of t) arg;
                                             arg);
@@ -3965,7 +4000,8 @@ and synth : type mode a b s.
                                         doms = Modal (modality, plus, cdoms);
                                         cods = ccods;
                                       },
-                                    inst (universe mode n) tyargs ))
+                                    inst (universe_at (Level.max domlevel codlevel) mode n) tyargs
+                                  ))
                           | _ -> fatal (Invalid_higher_function "invalid single codomain")) in
                     let tm, ty = bind ctx plus cdoms xs cod in
                     (realize status tm, ty))
@@ -3975,6 +4011,8 @@ and synth : type mode a b s.
           ((n', doms, extras, cod) :
             n D.pos * (a, nb, an) Raw.tel * (an, c, anc) Raw.Namevec.t * anc check located),
         _ ) -> (
+        (* The pi-type belongs to the universe at the maximum of the levels of its domains and codomain. *)
+        let level = ref Level.base in
         let modalities = Raw.mods_of_tel doms in
         let modality =
           List.fold_left
@@ -4037,8 +4075,9 @@ and synth : type mode a b s.
                   match tele with
                   | Emp -> fatal (Not_enough_domains k)
                   | Ext (x, _, dom, rest) ->
-                      (* We check the domains against universe 0, since they should be fully instantiated. *)
-                      let cdom = check Kinetic xctx dom (universe (Modality.src modality) D.zero) in
+                      (* We check that the domains are zero-dimensional types, since they should be fully instantiated. *)
+                      let cdom, domlevel = check_type_level xctx dom in
+                      level := Level.max !level domlevel;
                       Entry (x, eval_term (Ctx.env xctx) cdom, dom.loc, rest)
                   (* A domain that shares the type of the previous one, which was checked in the scope outside both of them, has the same evaluated type. *)
                   | Same (x, rest) -> (
@@ -4118,8 +4157,11 @@ and synth : type mode a b s.
                   let newctx = Ctx.vis ctx modality D.zero (D.zero_plus k) xs binds af in
                   let ccod =
                     match extras with
-                    (* We likewise check the codomain against universe 0. *)
-                    | [] -> check Kinetic newctx cod (universe mode D.zero)
+                    (* We likewise check that the codomain is a zero-dimensional type. *)
+                    | [] ->
+                        let ccod, codlevel = check_type_level newctx cod in
+                        level := Level.max !level codlevel;
+                        ccod
                     (* If there are more variables sharing the primary domain, the codomain is the pi-type whose only domain is that shared one.  There can't have been any boundary domains, since then those variables would need their own. *)
                     | { value = y; loc = yloc } :: extras -> (
                         match Raw.fwn_of_tel doms with
@@ -4204,7 +4246,8 @@ and synth : type mode a b s.
                              },
                            piargs )
                         : (mode, b, kinetic) term)) in
-            (realize status (group ctx doms None extras cod), universe mode D.zero))
+            let pi = realize status (group ctx doms None extras cod) in
+            (pi, universe_at !level mode D.zero))
     | App _, _ ->
         (* If there's at least one application, we slurp up all the applications and then iterate through them. *)
         let fn, args = spine { value = Synth tm.value; loc = tm.loc } in
@@ -4260,7 +4303,7 @@ and synth : type mode a b s.
         | Error e -> modality_fatal "synthesizing ascribed lambda" (e :> modality_error)
         | Ok (Wrap (type dom modality) (modality : (dom, modality, mode) Modality.t)) ->
             let (Locked (plus, lctx)) = Ctx.lock ctx modality in
-            let cdom = check Kinetic lctx dom (universe (Modality.src modality) D.zero) in
+            let cdom = check Kinetic lctx dom (universe_of_types (Modality.src modality)) in
             let edom = eval_term (Ctx.env lctx) cdom in
             let newctx = Ctx.ext ctx modality x edom in
             (* We get the normal corresponding to the new variable.  The modality must be the one we added it with, and the lock must be trivial since we just added it. *)
@@ -4892,7 +4935,7 @@ and synth_lam : type mode a b c d n.
       | Ok (Wrap (type dom modality) (modality : (dom, modality, mode) Modality.t)) ->
           let (Locked (plus, lctx)) = Ctx.lock ctx modality in
           (* As in synthesizing an AscLam, we check the supplied domain and extend the context. *)
-          let cdom = check Kinetic lctx dom (universe (Modality.src modality) D.zero) in
+          let cdom = check Kinetic lctx dom (universe_of_types (Modality.src modality)) in
           let edom = eval_term (Ctx.env lctx) cdom in
           let newctx = Ctx.ext ctx modality name.value edom in
           let xs = singleton_variables D.zero (View.hinted name.value edom) in
@@ -5061,7 +5104,7 @@ and check_tel : type mode a b c ac.
             Reporter.mortalize ~fallback:(fun () ->
                 (Term.Failed Kinetic, failed_type (Modality.src modality)))
             @@ fun () ->
-            let cty = check Kinetic lctx ty (universe (Modality.src modality) D.zero) in
+            let cty = check Kinetic lctx ty (universe_of_types (Modality.src modality)) in
             (cty, eval_term (Ctx.env lctx) cty) in
           check_tel_ext ctx (Tel_prev (modality, plus, cty, ety)) x tys)
   | Same (x, tys) -> (

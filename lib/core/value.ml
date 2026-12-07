@@ -941,7 +941,7 @@ let eval_structfield_abwd : type mode m n mn a status et.
       Value.StructfieldAbwd.Entry (f, eval_structfield env m m_n mn sf))
     [ fields ]
 
-(* The universe of any dimension belongs to an instantiation of itself.  Note that the result is not itself a type (i.e. in the 0-dimensional universe) unless n=0.  This is the universe itself as a term. *)
+(* The universe of any dimension belongs to an instantiation of itself, one level up (see Level.up).  Note that the result is not itself a type (i.e. in the 0-dimensional universe) unless n=0.  This is the universe itself as a term. *)
 (* Since the universe of a given mode, dimension and level depends on nothing else (Fibrancy.universe is fixed at startup), we memoize it. *)
 type cached_universe =
   | Cached_universe : 'mode Mode.t * 'n D.t * Level.t * ('mode, kinetic) value -> cached_universe
@@ -997,11 +997,11 @@ and universe_nf_at : type mode n. Level.t -> mode Mode.t -> n D.t -> mode normal
 and universe_nf : type mode n. mode Mode.t -> n D.t -> mode normal =
  fun mode n -> universe_nf_at Level.base mode n
 
-(* And this is the instantiation of itself that it belongs to.  This is a type (i.e. an element of the 0-dimensional universe), so it must be fully instantiated.  *)
+(* And this is the instantiation of itself, one level up, that it belongs to.  This is a type (i.e. an element of the 0-dimensional universe), so it must be fully instantiated.  *)
 and universe_ty_at : type mode n. Level.t -> mode Mode.t -> n D.t -> (mode, kinetic) value =
  fun level mode n ->
   match D.compare_zero n with
-  | Zero -> universe_at level mode D.zero
+  | Zero -> universe_at (Level.up level) mode D.zero
   | Pos n' ->
       let args =
         TubeOf.build D.zero (D.zero_plus n)
@@ -1021,7 +1021,7 @@ and universe_ty_at : type mode n. Level.t -> mode Mode.t -> n D.t -> (mode, kine
              (Canonical
                 {
                   mode;
-                  canonical = UU (mode, n, level);
+                  canonical = UU (mode, n, Level.up level);
                   tyargs = args;
                   ins = ins_zero n;
                   fields;
@@ -1029,14 +1029,18 @@ and universe_ty_at : type mode n. Level.t -> mode Mode.t -> n D.t -> (mode, kine
                 })) in
       Neu
         {
-          head = Live (UU (mode, n, level));
+          head = Live (UU (mode, n, Level.up level));
           args = Snoc (Emp, Inst (n', args));
           value;
-          ty = lazy (universe_at level mode D.zero);
+          ty = lazy (universe_at (Level.up (Level.up level)) mode D.zero);
         }
 
 and universe_ty : type mode n. mode Mode.t -> n D.t -> (mode, kinetic) value =
  fun mode n -> universe_ty_at Level.base mode n
+
+(* The zero-dimensional universe that contains every type, against which we check that something is a type. *)
+let universe_of_types : type mode. mode Mode.t -> (mode, kinetic) value =
+ fun mode -> universe_at (Level.of_types ()) mode D.zero
 
 (* A failed term with a given type (see Failed above).  Each call creates a new value. *)
 let failed : type mode. mode Mode.t -> (mode, kinetic) value Lazy.t -> (mode, kinetic) value =

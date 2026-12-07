@@ -43,3 +43,54 @@ inconsistent. Once universe levels are enforced, this file must fail.
    ￫ info[I0000]
    ￮ constant loop defined
   
+
+With -universe-levels it fails.  The rejected definitions are bot, P and U,
+each of which puts a universe inside a type that belongs to Type.  As after
+any error, Narya goes on checking the rest of the file with the failed
+definitions as placeholders, which is why it reports loop as defined; the run
+still fails.
+
+  $ narya -universe-levels -v hurkens.ny
+   ￫ error[E0401]
+   ￭ $TESTCASE_ROOT/hurkens.ny
+   1 | def bot : Type ≔ (A : Type) → A
+     ^ term synthesized type
+         Type^1
+       but is being checked against type
+         Type
+       unequal head terms:
+         Type^1
+       does not equal
+         Type
+  
+   ￫ info[I0000]
+   ￮ constant neg defined
+  
+   ￫ error[E0401]
+   ￭ $TESTCASE_ROOT/hurkens.ny
+   5 | def P (A : Type) : Type ≔ A → Type
+     ^ term synthesized type
+         Type^1
+       but is being checked against type
+         Type
+       unequal head terms:
+         Type^1
+       does not equal
+         Type
+  
+   ￫ error[E0401]
+   ￭ $TESTCASE_ROOT/hurkens.ny
+   7 | def U : Type ≔ (X : Type) → (P (P X) → X) → P (P X)
+     ^ term synthesized type
+         Type^1
+       but is being checked against type
+         Type
+       unequal head terms:
+         Type^1
+       does not equal
+         Type
+  
+   ￫ info[I0000]
+   ￮ constant loop defined
+  
+  [1]

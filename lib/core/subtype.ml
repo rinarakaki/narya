@@ -52,5 +52,17 @@ let subtype_of ctx subtype supertype =
             match equal_tyargs ctx subargs superargs with
             | Some (Ok ()) -> Some ()
             | _ -> None -> Ok ()
+  (* When universe levels are enforced, a universe is contained in every universe at a higher level, and so is each of its instantiations, at the same arguments. *)
+  | ( Some (Canonical (_, UU (_, subdim, sublevel), subins, subargs)),
+      Some (Canonical (_, UU (_, superdim, superlevel), superins, superargs)) )
+    when !Level.enabled && Level.leq sublevel superlevel -> (
+      let Eq = eq_of_ins_zero subins in
+      let Eq = eq_of_ins_zero superins in
+      match D.compare subdim superdim with
+      | Eq -> (
+          match equal_tyargs ctx subargs superargs with
+          | Some (Ok ()) -> Ok ()
+          | _ -> equal_val ctx subtype supertype)
+      | Neq -> equal_val ctx subtype supertype)
   (* If there is no subtyping relaton, we revert to checking type equality. *)
   | _ -> equal_val ctx subtype supertype
