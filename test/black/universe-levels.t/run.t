@@ -1067,7 +1067,9 @@ same results.
 A record type or a match containing a hole for a type has as its type a
 universe of unknown level, which users cannot write, so where such a type is
 displayed with its type, it is displayed without one.  Without universe
-levels, its type is Type.
+levels, its type is Type.  A constant whose type has an unknown level can be
+displaced, which leaves that level unknown, although the display doesn't show
+it.
 
   $ narya -parametric -fake-interact unknown_level.ny
    ￫ info[I0000]
@@ -1151,6 +1153,18 @@ levels, its type is Type.
       → let only k, n ≔ ⋯ in
         (match #(gen) n [ suc. 𝑥 ↦ Nat | zero. ↦ ?3 ] : Type)
   
+   ￫ info[I0000]
+   ￮ constant F defined, containing 1 hole
+  
+   ￫ info[I3003]
+   ￮ hole ?5:
+     
+     ----------------------------------------------------------------------
+     Type
+  
+  F
+    : (x : ?5) → Type
+  
   $ narya -parametric -universe-levels -fake-interact unknown_level.ny
    ￫ info[I0000]
    ￮ constant Nat defined
@@ -1231,4 +1245,16 @@ levels, its type is Type.
   m 0
     : (n : Nat)
       → let only k, n ≔ ⋯ in match #(gen) n [ suc. 𝑥 ↦ Nat | zero. ↦ ?3 ]
+  
+   ￫ info[I0000]
+   ￮ constant F defined, containing 1 hole
+  
+   ￫ info[I3003]
+   ￮ hole ?5:
+     
+     ----------------------------------------------------------------------
+     a type
+  
+  F^1
+    : (x : ?5) → Type^1
   

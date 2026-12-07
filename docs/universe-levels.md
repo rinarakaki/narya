@@ -6,58 +6,67 @@ The levels follow Conor McBride's "crude but effective stratification", as imple
 
 ## 1. Levels
 
-Each top-level definition is checked at a single implicit *level variable* `i`.  A *level* is `i + n` for a natural number `n`, ordered by `n`.  There is also an internal *top* level `⊤`, above every other level, which users cannot write (section 2).
+Each top-level definition is checked at a single implicit *level variable* `i`.  A *level* is `i + n` for a natural number `n`, ordered by `n` (`Level.t`).
 
 Users write levels relative to the level variable:
 
 - `Type^n` is the universe `U(i + n)`, and `Type` is `Type^0`.
 - `c^n` is the constant `c` *displaced* by `n`: every level in its definition raised by `n` (section 6).  So definitions are polymorphic in the level variable, but no definition can quantify over levels.
 
-## 2. Types and the sort of types
+A universe or a function type records what is known of its level (`Level.universe_level`): a level, or nothing yet, while it depends on a hole for a type (section 7).  An unknown level is not a level, and a universe of unknown level is not a universe of the theory.
 
-There are two judgements about types:
+## 2. Types
 
-- `Γ ⊢ A type`: `A` is a type of some level.  Its *level* is the least level `ℓ` such that `A : U(ℓ)`, or *unknown* if `A` contains an unsolved hole (section 7).
+There are three judgements about types:
+
+- `Γ ⊢ A type`: `A` is a type of some level.  Its *level* is the least level `ℓ` such that `A : U(ℓ)`, or *unknown* if `A` contains an unsolved hole for a type (section 7).
 - `Γ ⊢ a : A`, for a type `A`.
+- `Γ ⊢ (x₁ … xₙ ↦ B) type family over (x₁ : A₁) … (xₙ : Aₙ)`, which holds when `Γ, x₁ : A₁, …, xₙ : Aₙ ⊢ B type`.  This is how the motive of a match is checked (section 3).
 
-Narya checks `A type` by checking `A` against the *sort of types*, a value represented as a universe at the top level, `U(⊤)`, and recognised by its shape.  The sort of types is only an expectation to check against, not a type, and the implementation must keep it so:
+Narya checks a term with a *classification* of what it should be: a type, an element of a type, or a family of types (`Check.check_as`).  With universe levels, `A type` is a judgement of its own, not membership in a universe: there is no universe of all types, internal or otherwise.  A term checked as a type is:
 
-- **S1.** Users cannot write it.
-- **S2.** It has no type: asking for one is an internal error.
-- **S3.** It is never the type of a definition or term in a compiled file.
-- It can appear in memory only as the type of a hole where any type is allowed, whose goal is displayed as "a type"; as the codomain of the type of a match motive, which is only checked against; and as the recorded level `⊤` of a function type that contains such a hole (section 7).
+- a term that synthesises: it must synthesise a zero-dimensional universe `U(ℓ)`, of any level, and its level is `ℓ`;
+- a function type, record type, datatype, codatatype or match: its level is collected from its parts, each checked as a type in turn (sections 4 and 5);
+- a hole: a hole for a type, whose level is unknown (section 7);
+- a let-binding, or an application of an abstraction to arguments: its body is checked as a type.
 
-Error messages say "a type", never `Type^⊤`.
+Any other form, such as a tuple, a constructor or an abstraction, is not a type (E0406, "expected a type").
 
-## 3. Universes and cumulativity
+Without universe levels, a term is checked as a type by checking it as an element of `Type`, as before (section 9).
 
-- **Formation.** `U(ℓ) : U(ℓ + 1)` for every finite level `ℓ`.
+## 3. Universes, cumulativity and motives
+
+- **Formation.** `U(ℓ) : U(ℓ + 1)` for every level `ℓ`.
 - **Identity types.** The higher-dimensional universes are formed as without levels, at the same level: for `A B : U(ℓ)`, `Id U(ℓ) A B`, written `Type⁽ᵉ⁾ A B` when `ℓ = i`, belongs to `U(ℓ + 1)`, and the identity type of a type in `U(ℓ)` belongs to `U(ℓ)`.
 - **Cumulativity.** `U(ℓ)` is a subtype of `U(ℓ′)` when `ℓ ≤ ℓ′`, and so is each of its instantiations, at the same dimension and equal arguments: `Type⁽ᵉ⁾ A B` is a subtype of `Type^1⁽ᵉ⁾ A B`.  There is no subtyping under other type formers: `A → Type` is not a subtype of `A → Type^1`.
 - **Equality.** `U(ℓ) ≡ U(ℓ′)` if and only if `ℓ = ℓ′`.
+
+These rules are for known levels.  A universe of unknown level satisfies none of them (section 7).
+
+**Motives.** The explicit motive of a match, `return x₁ … xₙ ↦ B`, is checked as a family of types over the domains of the function type that the motive of the match must have: the indices of the discriminee's datatype and the discriminee, each a cube of variables if the match is higher-dimensional.  So `B` is checked as a type, and the motive must bind all `n` variables, or it is an error (E1310).  The function type's codomain, `Type`, plays no part.  Without universe levels, the motive is checked as an element of that function type, as before, so an η-short motive such as `return m ↦ Q m` is accepted there but not with universe levels (section 11).
 
 ## 4. Function types
 
 A function type `(x : A) → B` is formed in one of three ways.
 
-- **Checked against a universe `U(ℓ)`** with `ℓ` finite: `A` and `B` are checked against `U(ℓ)`, and the function type records the level `ℓ`.
-- **Checked against the sort of types:** `A` and `B` are checked against it, and the function type records the larger of their levels, or `⊤` if either is unknown.
-- **Synthesising**, as in `def T ≔ A → B` or `echo A → B`: as against the sort of types, but an unknown level is an error (E0400, "function type whose universe depends on a hole").  It synthesises `U(ℓ)`, where `ℓ` is its level.
+- **Checked against a universe `U(ℓ)`:** `A` and `B` are checked against `U(ℓ)`, and the function type records the level `ℓ`.
+- **Checked as a type:** `A` and `B` are checked as types, and the function type records the larger of their levels, or an unknown level if either is unknown.
+- **Synthesising**, as in `def T ≔ A → B` or `echo A → B`: as when checked as a type, but an unknown level is an error (E0400, "function type whose universe depends on a hole").  It synthesises `U(ℓ)`, where `ℓ` is its level.
 
-A function type with recorded level `ℓ` belongs to `U(ℓ)`.  The recorded level need not be the least one: `def G : Type^1 ≔ A → A` records `i + 1` although `A → A : Type`, and substituting a small type for a variable of type `Type^1` leaves the recorded level of a function type at `i + 1`.
+A function type with recorded level `ℓ` belongs to `U(ℓ)`, and one with an unknown level to the universe of unknown level.  The recorded level need not be the least one: `def G : Type^1 ≔ A → A` records `i + 1` although `A → A : Type`, and substituting a small type for a variable of type `Type^1` leaves the recorded level of a function type at `i + 1`.
 
 Two function types are equal when their domains and codomains are; their recorded levels are ignored, as cumulativity requires.  The higher-dimensional function types that identity types of function types compute to follow the same rules.
 
 ## 5. Other types
 
 - **Declared types.** A record type, datatype or codatatype declared at `Type^n`, or as a family ending in `Type^n`, has its field types, constructor argument types and indices checked against `U(i + n)`.
-- **Anonymous types.** A record type, datatype, codatatype or match checked where a type is expected is given the larger of the levels of its parts, each checked as a type.
+- **Anonymous types.** A record type, datatype, codatatype or match checked as a type has the larger of the levels of its parts, each checked as a type, or an unknown level if one of them has one.
 - **Parameters.** The parameters of a definition are checked as types, and the definition's type is the function type over them, at the larger of their levels and the level of its result type.
-- **Recording levels.** The levels of the parts of a type checked against the sort of types are collected while checking it, in a stack of frames (`lib/core/formation.ml`): each part records its level in the innermost frame, a part that synthesises a universe records that universe's level, and a hole records an unknown level.  The domains and codomain of a function type, the types of the fields of a record type or codatatype and the types of the arguments of a constructor are each checked as a type of their own, in a frame of their own, whose level is then recorded in the frame of the type they are part of.
+- **Recording levels.** The levels of the parts of a type checked as a type are collected while checking it, in a stack of frames (`lib/core/formation.ml`): each part records its level in the innermost frame, a part that synthesises a universe records that universe's level, and a hole records an unknown level.  The domains and codomain of a function type, the types of the fields of a record type or codatatype and the types of the arguments of a constructor are each checked as a type of their own, in a frame of their own, whose level is then recorded in the frame of the type they are part of.
 
 Requirement:
 
-- **C1.** The level collected for a type is at least the level of each of its parts.  A part whose level is missed would give the type too small a universe, so a missed part must be an error, not a smaller level.  Every way of checking a term against the sort of types either fails or records a level, so a type checked as a type of its own that records none is an internal error.  So is one whose collected level is below the level of the universe that its value belongs to, which for a type that synthesises is the same level computed a second time, by evaluation rather than by synthesis.
+- **C1.** The level collected for a type is at least the level of each of its parts.  A part whose level is missed would give the type too small a universe, so a missed part must be an error, not a smaller level.  Every way of checking a term as a type either fails or records a level, so a type checked as a type of its own that records none is an internal error.  So is one whose collected level is below the level of the universe that its value belongs to, which for a type that synthesises is the same level computed a second time, by evaluation rather than by synthesis.
 
 These checks are not independent for every type former.  For a record type, datatype, codatatype or match, the universe that its value belongs to is the collected level itself, so the second check is circular there.  What is checked independently is that each type of a field or of a constructor argument is checked as a type of its own, with both checks.  The branches of a match that produces a type are covered only by the argument that every way of checking records a level.  A fully independent check would compute levels from checked terms in a separate pass, and there is none.
 
@@ -67,7 +76,7 @@ An evaluation environment carries a displacement `k`, a natural number.  Evaluat
 
 - `Type^n` gives `U(i + n + k)`;
 - a reference to `c^n` gives `c` displaced by `n + k`;
-- a function type recorded at `ℓ` is recorded at `ℓ + k`, and `⊤` stays `⊤`.
+- a function type recorded at `ℓ` is recorded at `ℓ + k`, and an unknown level stays unknown.
 
 The value of `c^k` for a definition `c` is its body evaluated at displacement `k`.  An axiom, datatype or codatatype `c` displaced by `k` is a different head from `c` displaced by `m` when `k ≠ m`, so `Nat^1 ≢ Nat`.  Metavariables carry the displacement of the environment that they are evaluated in, including through readback.
 
@@ -76,17 +85,28 @@ Requirements:
 - **D1.** Reading a value back and evaluating the result gives the same value, displacements included.
 - **D2.** Evaluating a term at displacement `k` agrees with raising every level in it by `k`.
 
-## 7. Holes and metavariables
+## 7. Holes and unknown levels
 
 - A hole checked against a universe `U(ℓ)` is a metavariable of type `U(ℓ)`, whose level is known.
-- A hole checked against the sort of types, such as `?` in a parameter `(x : ?)`, is a metavariable whose type is the sort of types.  Its level is unknown, and so is the level of any type containing it.
-- A type of unknown level is allowed only where the sort of types is expected, and a function type of unknown level records `⊤`.  Where a level is required, as for a synthesising type, it is an error (E0400).
+- A hole checked as a type, such as `?` in a parameter `(x : ?)` or in a motive `return _ ↦ ?`, is a *hole for a type*.  Its goal is displayed as "a type", and its solution is checked as a type, of any level.  Until it is solved, its level is unknown: it is a metavariable whose type is the universe of unknown level, and the level of any type containing it is unknown.
+- A type of unknown level is allowed only where a term is checked as a type.  Where a level is required, as for a synthesising function type, it is an error (E0400).
 - A term whose type is an unsolved hole is not a type until the hole is solved (E0406).
-- Files with holes are not compiled, and `solve` works only interactively (in a file it is an internal error, upstream too), so `⊤` never reaches a compiled file (S3).  Solving a hole does not revisit levels recorded as `⊤`.
+- Solving a hole does not revisit the levels recorded as unknown while it was open.
 
-Requirement:
+An unknown level is an incomplete representation, not a level of the theory, and the universe of unknown level is an incomplete representation of the universe that a type containing a hole belongs to, not an additional universe.  The same representation stands for the levels of different holes, so it must never establish anything.  It is only ever the type of a hole for a type; of a function type, record type, datatype, codatatype or match containing one; and, while a record type, datatype, codatatype or match checked as a type is being checked, of the metavariable that holds it and of the references to it in its own definition, such as the self variable of a codatatype, since its level is not known until all its parts have been checked.
 
-- **L1.** An unknown level is never treated as a known one.  In particular, a part of a type that synthesises the sort of types records an unknown level, not the least one.
+Requirements:
+
+- **L1.** An unknown level is never treated as a known one.  In particular, a part of a type that synthesises a universe of unknown level records an unknown level, not the least one.
+- **U1. Writing.** Users cannot write an unknown level.
+- **U2. Successor.** An unknown level has no successor, so the universe of unknown level has no type: asking for one is an internal error.
+- **U3. Displacement.** A displacement leaves an unknown level unknown.
+- **U4. Equality.** Two universes of unknown level are not equal, not even to each other.  Unknown levels alone establish no equality.  This does not stop a term from being equal to itself, as in `refl x` for `x : ?`, which doesn't compare levels.
+- **U5. Cumulativity.** No universe is a subtype of the universe of unknown level, and it is a subtype of none.
+- **U6. Higher dimensions.** The higher-dimensional universes and their instantiations are formed at an unknown level as at a known one, so `refl x` for `x : ?` has a type.
+- **U7. Fibrancy.** A type of unknown level has no fibrancy fields (F2, section 8).
+- **U8. Compilation.** A compiled file contains no unknown levels.  A file with holes is not compiled, and holes are solved only interactively, when nothing is compiled (`solve` in a file is an internal error, upstream too), but the levels recorded as unknown are not revisited, so this is checked: before a file is compiled, and when a compiled file is loaded, an unknown level in it is an internal error.
+- **U9. Display.** Error messages and goals don't show the universe of unknown level.  The goal of a hole for a type is displayed as "a type", and a type of unknown level is displayed without its type where it would otherwise be ascribed with it.  Elsewhere, the universe of unknown level is displayed as `Type^?`, which users cannot write; no test displays it.
 
 ## 8. Fibrancy
 
@@ -104,25 +124,31 @@ Requirements:
   - The argument: `fib_pi` is defined once and is polymorphic in the level variable.  Displacing it changes only the levels and displaced constants inside the computation, and these are definitions that unfold.
   - What does differ is the hidden codatatype that the structure inhabits: `isFibrant^m A` rather than `isFibrant^n A`.  Copying the fields from one to the other preserves every observable field, coinductively through `id`.
   - This is an argument, not a proof.  A proof would have to cover neutral terms, on which the fields don't compute and are compared as stuck terms; arbitrary substitutions, under which the recorded level of a function type and the universe it is reached through can change independently; and the coinductive structure through `id` in every dimension, of which the tests check dimensions 1 to 3.
-- **F2.** A type of unknown level has no fibrancy fields, rather than fields computed at some level.
+- **F2.** A type of unknown level has no fibrancy fields, rather than fields computed at some level: neither a function type nor a universe of unknown level has any, and neither has a type reached through the universe of unknown level.
 
 ## 9. Without universe levels
 
-Without `-universe-levels`, every universe belongs to itself (`Type : Type`), as before.  The shifts `Type^n` and `c^n` are parsed and validated in both modes, and erased without universe levels, so a file written for universe levels checks in both modes.  Reformatting keeps them.  Compiled files record whether they were compiled with universe levels, and are recompiled in the other mode.
+Without `-universe-levels`, every universe belongs to itself (`Type : Type`), as before.  A term is checked as a type by checking it against `Type`, a hole for a type is a hole of type `Type`, and the motive of a match is checked against its function type.  The shifts `Type^n` and `c^n` are parsed and validated in both modes, and erased without universe levels, so a file written for universe levels checks in both modes.  Reformatting keeps them.  Compiled files record whether they were compiled with universe levels, and are recompiled in the other mode.
 
 ## 10. Invariants and their enforcement
 
 | Requirement | Enforced by | Tested in |
 | --- | --- | --- |
 | Hurkens's paradox, and the known routes to it, fail | the rules above | `test/black/hurkens.t` |
-| S1 users cannot write the sort of types | the parser has no syntax for `⊤` | |
-| S2 the sort of types has no type | asking for its type is an internal error (`Value.universe_ty`), and the top level has no successor (`Level.up`) | |
-| S3 the sort of types is not compiled | holes prevent compilation; `solve` is interactive | |
-| L1 unknown is not taken for known | holes record unknown; a part that synthesises the sort of types records unknown; E0400 where a level is required | `test/black/universe-levels.t` |
+| Types are checked as types, motives as families of types | classifications (`Check.check_as`); E1310 for a motive that doesn't bind all its variables | `motives.ny`, `motive_short.ny` and `motive_hole.ny` in `test/black/universe-levels.t`, in both modes |
 | C1 a collected level is at least the level of each part | the frames of section 5; a type checked as a type of its own that records no level, or less than its value's universe, is an internal error (`Check.check_sort`); not independent for record types, datatypes, codatatypes and matches (section 5) | not in the suite; planting either bug makes the HOTT library fail to build with the internal error |
 | D1, D2 displacement | readback and evaluation of displacements; for a type that synthesises, the second check of C1 compares the level of its universe by synthesis with the level by evaluation | examples in `test/black/universe-levels.t` |
+| L1 unknown is not taken for known | holes for types record unknown; a part that synthesises the universe of unknown level records unknown; E0400 where a level is required | `test/black/universe-levels.t` |
+| U1 unknown levels can't be written | the parser has no syntax for them | |
+| U2 no successor | `Level.up` takes only known levels; asking for the type of the universe of unknown level is an internal error (`Value.universe_ty`) | |
+| U3 displacement keeps unknown | `Level.displace_universe_level` | `unknown_level.ny` in `test/black/universe-levels.t` displaces a constant whose type has an unknown level, although the display doesn't show the level |
+| U4 no equality from unknown | the universe case of `Equal`; the cache of universes doesn't share universes of unknown level, since equality short-cuts on physically equal values (`Value.universe`) | no test compares two universes of unknown level |
+| U5 no cumulativity from unknown | the universe case of `Subtype` | |
+| U6 higher dimensions at unknown | formed as at known levels | `hole_types.ny` in `test/black/universe-levels.t` |
+| U7, F2 no fibrancy at unknown level | function types and universes of unknown level have no fibrancy fields, and nor has a type reached through the universe of unknown level (`Norm.eval`, `Value.universe`, `Norm.tyof_field`) | |
+| U8 unknown levels are not compiled | holes prevent compilation; before compiling, a file is linked to itself, and linking refuses unknown levels (`Global.to_channel_origin`, `Link`) | not in the suite; planting a bug that stores an unknown level in a function type makes the HOTT library fail to build with the internal error, without universe levels (with them, C1 catches it first) |
+| U9 the universe of unknown level isn't displayed | goals of holes for types are "a type"; a let-only doesn't ascribe a type of unknown level (`Unparse`) | `solve_type.ny`, `unknown_level.ny` in `test/black/universe-levels.t` |
 | F1 coherence | the argument in section 8 | transport, lifting and identifications in dimensions 1 to 3, in `test/black/universe-levels.t` |
-| F2 no fibrancy at unknown level | a function type at `⊤` and the sort of types have no fibrancy fields, and nothing is displaced to `⊤` (`Norm.eval`, `Value.universe`, `Level.displacement_of`) | |
 | The HOTT library behaves as without levels | separate bootstrap per mode | `test/black/hott.t` |
 
 ## 11. Limitations and open obligations
@@ -131,5 +157,7 @@ Without `-universe-levels`, every universe belongs to itself (`Type : Type`), as
 - There is no cumulativity under type formers (section 3).
 - Displaced datatypes and codatatypes are distinct from each other.  So, for instance, `glue^1` needs a relation into `Type^1`, since there is no cumulativity under type formers, and a bisimulation in `isBisim^1`, so a glue type at the level variable can be used in `Id Type^1` by cumulativity but not rebuilt there with `glue^1`.
 - There is one level variable per definition, and no quantification over levels.
+- With universe levels, the explicit motive of a match must bind all its variables, since its body is checked as a type: an η-short motive such as `return m ↦ Q m`, over the indices of a datatype, is refused (E1310), where without universe levels it is accepted (section 3).
 - An internal form of implicit type argument is refused with universe levels (E0100).  No syntax produces it today.
-- The levels of types containing holes are not inferred (section 7).
+- The levels of types containing holes are not inferred, and are not revisited when the holes are solved (section 7).
+- Some requirements on unknown levels (U2, U4, U5, U7) are enforced by construction but not tested, since nothing a user can write reaches them.
