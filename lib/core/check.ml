@@ -29,13 +29,13 @@ end
 
 module Oracle = Query.Make (OracleData)
 
-(* Check that a given value is a zero-dimensional non-modal type family (something where an indexed datatype could live) and return the length of its domain telescope (the number of indices).  Unfortunately I don't see an easy way to do this without essentially going through all the same steps of extending the context that we would do to check something at that type family.  *)
-let rec typefam : type mode a b. (mode, a, b) Ctx.t -> (mode, kinetic) value -> int =
+(* Check that a given value is a zero-dimensional non-modal type family (something where an indexed datatype could live) and return the length of its domain telescope, and the level of the universe it ends in (the number of indices).  Unfortunately I don't see an easy way to do this without essentially going through all the same steps of extending the context that we would do to check something at that type family.  *)
+let rec typefam : type mode a b. (mode, a, b) Ctx.t -> (mode, kinetic) value -> int * Level.t =
  fun ctx ty ->
   match view_type ~severity:Asai.Diagnostic.Error ty "typefam" with
-  | Canonical (_, UU (_, n, _), _, _) -> (
+  | Canonical (_, UU (_, n, level), _, _) -> (
       match D.compare n D.zero with
-      | Eq -> 0
+      | Eq -> (0, level)
       | Neq -> fatal (Unimplemented "higher-dimensional datatypes"))
   | Canonical (_, Pi { x; filter; doms; cods }, _, tyargs) -> (
       let modality = Modality.filter_modality filter in
@@ -45,7 +45,8 @@ let rec typefam : type mode a b. (mode, a, b) Ctx.t -> (mode, kinetic) value -> 
           let newargs, newnfs = dom_vars ctx modality doms in
           let output = tyof_app cods tyargs filter newargs in
           let (Any_ctx newctx) = Ctx.variables_vis ctx modality x newnfs in
-          typefam newctx output + 1
+          let n, level = typefam newctx output in
+          (n + 1, level)
       | Neq, _ -> fatal (Dimension_mismatch ("typefam", TubeOf.inst tyargs, CubeOf.dim doms))
       | _, Neq ->
           fatal
@@ -895,20 +896,20 @@ let rec check : type mode a b s.
     (* Now we go through the canonical types. *)
     | Codata (fields, hints), Potential (head, apps, _) -> (
         match view_type ~severity ty "typechecking codata" with
-        | Canonical (_, UU (_mode, dim, _), ins, tyargs) -> (
+        | Canonical (_, UU (_mode, dim, level), ins, tyargs) -> (
             match (D.compare_zero dim, Endpoints.hott (), !gel_ok) with
             | Pos _, Some _, false ->
                 fatal (Unimplemented "general higher-dimensional types in HOTT: use glue")
             | _ ->
                 let Eq = eq_of_ins_zero ins in
-                check_codata status ctx `Opaque Noeta hints tyargs Emp
+                check_codata ~level status ctx `Opaque Noeta hints tyargs Emp
                   (Fibrancy.Codata.empty dim dim (Ctx.tctx ctx) Noeta
                      (readback_neu ctx (head_of_potential head) apps))
                   (Bwd.to_list fields))
         | _ -> fatal (Universe_expected (`Check, "codatatype", PVal (ctx, ty))))
     | SelfRecord (fields, opacity, hints), Potential (head, apps, _) -> (
         match view_type ~severity ty "typechecking self-record" with
-        | Canonical (_, UU (_mode, dim, _), ins, tyargs) -> (
+        | Canonical (_, UU (_mode, dim, level), ins, tyargs) -> (
             match (D.compare_zero dim, Endpoints.hott (), !gel_ok) with
             | Pos _, Some _, false ->
                 fatal (Unimplemented "general higher-dimensional types in HOTT: use glue")
@@ -927,14 +928,14 @@ let rec check : type mode a b s.
                 match has_higher_fields with
                 | Some () -> fatal (Unimplemented "higher fields in record types: use codata")
                 | None ->
-                    check_codata status ctx opacity Eta hints tyargs Emp
+                    check_codata ~level status ctx opacity Eta hints tyargs Emp
                       (Fibrancy.Codata.empty dim dim (Ctx.tctx ctx) Eta
                          (readback_neu ctx (head_of_potential head) apps))
                       (Bwd.to_list fields)))
         | _ -> fatal (Universe_expected (`Check, "codatatype", PVal (ctx, ty))))
     | Record (xs, fields, opacity, hints), Potential (head, apps, _) -> (
         match view_type ~severity ty "typechecking record" with
-        | Canonical (_, UU (_mode, dim, _), ins, tyargs) -> (
+        | Canonical (_, UU (_mode, dim, level), ins, tyargs) -> (
             match (D.compare_zero dim, Endpoints.hott (), !gel_ok) with
             | Pos _, Some _, false ->
                 fatal (Unimplemented "general higher-dimensional types in HOTT: use glue")
@@ -942,19 +943,19 @@ let rec check : type mode a b s.
                 let Eq = eq_of_ins_zero ins in
                 let (Vars (af, vars)) =
                   vars_of_names (fun j -> Wrong_boundary_of_record j) xs.loc dim xs.value in
-                check_record status dim ctx opacity hints tyargs vars Emp Zero af Emp
+                check_record ~level status dim ctx opacity hints tyargs vars Emp Zero af Emp
                   (Fibrancy.Codata.empty dim dim (Ctx.tctx ctx) Eta
                      (readback_neu ctx (head_of_potential head) apps))
                   None fields)
         | _ -> fatal (Universe_expected (`Check, "record type", PVal (ctx, ty))))
     | Data (constrs, hints), Potential (head, apps, _) ->
         (* For a datatype, the type to check against might not be a universe, it could include indices. *)
-        let n = typefam ctx ty in
+        let n, level = typefam ctx ty in
         let (Wrap num_indices) = Fwn.of_int n in
         (* Read back the datatype's type family: the head applied to the parameters it has been given so far, e.g. "Vec A".  This is stored in the checked term so that at evaluation time the value-level tyfam can be filled in directly. *)
         let tyfam = readback_neu ctx (head_of_potential head) apps in
-        check_data ~recursive:`Nonrecursive ~hints ~tyfam status ctx ty num_indices Abwd.empty
-          (Bwd.to_list constrs)
+        check_data ~recursive:`Nonrecursive ~level ~hints ~tyfam status ctx ty num_indices
+          Abwd.empty (Bwd.to_list constrs)
     (* If we have a term that's not valid outside a case tree, we bind it to a global metavariable. *)
     | Struct (Noeta, _), Kinetic -> kinetic_of_potential ctx tm ty "comatch"
     | Synth (Match _), Kinetic -> kinetic_of_potential ctx tm ty "match"
@@ -2680,6 +2681,7 @@ and empty_witness_cube : type mode dom modality k a c.
 
 and check_data : type mode a b i.
     recursive:Positivity.recursion ->
+    level:Level.t ->
     hints:hints ->
     tyfam:(mode, b, kinetic) term ->
     (mode, b, potential) status ->
@@ -2689,7 +2691,7 @@ and check_data : type mode a b i.
     (Constr.t, (mode, b, kinetic) term) Abwd.t ->
     (Constr.t * a Raw.dataconstr located) list ->
     (mode, b, potential) term =
- fun ~recursive ~hints ~tyfam status ctx ty num_indices checked_constrs raw_constrs ->
+ fun ~recursive ~level ~hints ~tyfam status ctx ty num_indices checked_constrs raw_constrs ->
   match (raw_constrs, status) with
   | [], Potential _ ->
       Canonical
@@ -2724,7 +2726,8 @@ and check_data : type mode a b i.
       | Some _, _ ->
           (* A duplicate constructor doesn't prevent us from going on with the first one of that name. *)
           mortal (Duplicate_constructor_in_data c);
-          check_data ~recursive ~hints ~tyfam status ctx ty num_indices checked_constrs raw_constrs
+          check_data ~recursive ~level ~hints ~tyfam status ctx ty num_indices checked_constrs
+            raw_constrs
       | None, Some output ->
           let crec, (checked_constrs : (Constr.t, (mode, b, kinetic) term) Abwd.t) =
             Reporter.mortalize ~fallback:(fun () ->
@@ -2732,9 +2735,9 @@ and check_data : type mode a b i.
             @@ fun () ->
             (* If some of the argument types fail, we go on to check the others and the output type, and then the constructor fails. *)
             let Checked_tel (args, newctx), crec =
-              Positivity.scope @@ fun () -> check_tel ctx args in
+              Positivity.scope @@ fun () -> check_tel ~level ctx args in
             (* Note the type of each field is checked *kinetically*: it's not part of the case tree. *)
-            let coutput = check Kinetic newctx output (universe (Ctx.mode ctx) D.zero) in
+            let coutput = check Kinetic newctx output (universe_at level (Ctx.mode ctx) D.zero) in
             if Telescope.has_failed args then fatal (Dependent "failed constructor argument");
             let err = Code.Invalid_constructor_type (c, Left "head must be current datatype") in
             match eval_term (Ctx.env newctx) coutput with
@@ -2759,7 +2762,7 @@ and check_data : type mode a b i.
                         ))
                 | _ -> fatal ?loc:output.loc err)
             | _ -> fatal ?loc:output.loc err in
-          check_data ~recursive:(Positivity.merge recursive crec) ~hints ~tyfam status ctx ty
+          check_data ~recursive:(Positivity.merge recursive crec) ~level ~hints ~tyfam status ctx ty
             num_indices checked_constrs raw_constrs
       | None, None -> (
           (* If the output wasn't supplied, there can't be any indices. *)
@@ -2770,18 +2773,18 @@ and check_data : type mode a b i.
                     (`Recursive, checked_constrs |> Abwd.add c (Term.Failed Kinetic)))
                 @@ fun () ->
                 let Checked_tel (args, newctx), crec =
-                  Positivity.scope @@ fun () -> check_tel ctx args in
+                  Positivity.scope @@ fun () -> check_tel ~level ctx args in
                 if Telescope.has_failed args then fatal (Dependent "failed constructor argument");
                 (* In this case, the output of the constructor is the datatype itself. *)
                 let output =
                   readback_neu ~canonical:`Canonical newctx (head_of_potential head) current_apps
                 in
                 (crec, checked_constrs |> Abwd.add c (Telescope.pis args output)) in
-              check_data ~recursive:(Positivity.merge recursive crec) ~hints ~tyfam status ctx ty
-                Fwn.zero checked_constrs raw_constrs
+              check_data ~recursive:(Positivity.merge recursive crec) ~level ~hints ~tyfam status
+                ctx ty Fwn.zero checked_constrs raw_constrs
           | Suc _ ->
               mortal (Missing_constructor_type c);
-              check_data ~recursive:`Recursive ~hints ~tyfam status ctx ty num_indices
+              check_data ~recursive:`Recursive ~level ~hints ~tyfam status ctx ty num_indices
                 (checked_constrs |> Abwd.add c (Term.Failed Kinetic))
                 raw_constrs))
 
@@ -2924,6 +2927,7 @@ and with_codata_so_far : type mode a b n c et.
   run_with_definition h (hyp codataterm) @@ fun () -> cont domvars codataterm
 
 and check_codata : type mode a b n et.
+    level:Level.t ->
     (mode, b, potential) status ->
     (mode, a, b) Ctx.t ->
     opacity ->
@@ -2934,7 +2938,7 @@ and check_codata : type mode a b n et.
     (mode, n, n, b, et) Fibrancy.Codata.t ->
     (Field.wrapped * a Raw.codatafield) list ->
     (mode, b, potential) term =
- fun status ctx opacity eta hints tyargs checked_fields fibrancy raw_fields ->
+ fun ~level status ctx opacity eta hints tyargs checked_fields fibrancy raw_fields ->
   let dim = TubeOf.inst tyargs in
   match raw_fields with
   | [] ->
@@ -3023,13 +3027,15 @@ and check_codata : type mode a b n et.
                   | Some Eq ->
                       let newctx = Ctx.cube_vis lctx left x (self adj) in
                       (* Note the type of each field is checked *kinetically*: it's not part of the case tree. *)
-                      let cty = check Kinetic newctx rty (universe (Modality.src right) D.zero) in
+                      let cty =
+                        check Kinetic newctx rty (universe_at level (Modality.src right) D.zero)
+                      in
                       let entry =
                         CodatafieldAbwd.Entry (fld, Codatafield (x, adj, plus_lock, Lower cty))
                       in
                       ( Snoc (checked_fields, entry),
                         Fibrancy.Codata.add_field (Ctx.mode ctx) fibrancy entry )) in
-          check_codata status ctx opacity eta hints tyargs checked_fields fibrancy raw_fields
+          check_codata ~level status ctx opacity eta hints tyargs checked_fields fibrancy raw_fields
       | Pos _, Zero, Noeta ->
           (* Higher-dimensional field, currently requires a zero-dimensional codatatype (non-Gel). *)
           (* If the field fails to typecheck, we record its type as Failed. *)
@@ -3073,7 +3079,9 @@ and check_codata : type mode a b n et.
                       let fldtermctx = readback_ctx lctx in
                       (* Only then do we degenerate the whole thing by the field's intrinsic dimension, which makes the self variable into an i-dimensional cube along with the rest of the context. *)
                       let (Degctx (plusmap, degctx, _)) = degctx newctx i in
-                      let cty = check Kinetic degctx rty (universe (Modality.src right) D.zero) in
+                      let cty =
+                        check Kinetic degctx rty (universe_at level (Modality.src right) D.zero)
+                      in
                       (* Since the codatatype has evaluation dimension zero, that declared type is the field's only instance. *)
                       let entry =
                         CodatafieldAbwd.Entry
@@ -3084,11 +3092,12 @@ and check_codata : type mode a b n et.
                                 plus_lock,
                                 Higher (fldtermctx, singleton_fieldtype i plusmap cty) ) ) in
                       Snoc (checked_fields, entry)) in
-          check_codata status ctx opacity eta hints tyargs checked_fields fibrancy raw_fields
+          check_codata ~level status ctx opacity eta hints tyargs checked_fields fibrancy raw_fields
       | Pos _, Zero, Eta -> fatal (Unimplemented "higher fields in record types")
       | Pos _, Pos _, _ -> fatal (Unimplemented "higher fields in higher-dimensional codatatypes"))
 
 and check_record : type mode a f1 f2 f af d acd b n.
+    level:Level.t ->
     (mode, b, potential) status ->
     n D.t ->
     (mode, a, b) Ctx.t ->
@@ -3105,8 +3114,8 @@ and check_record : type mode a f1 f2 f af d acd b n.
     (mode, (b, (mode id, n) dim_entry) snoc, kinetic) term option ->
     (af, d, acd) Raw.tel ->
     (mode, b, potential) term =
- fun status dim ctx opacity hints tyargs vars ctx_fields fplus af checked_fields fibrancy prev
-     raw_fields ->
+ fun ~level status dim ctx opacity hints tyargs vars ctx_fields fplus af checked_fields fibrancy
+     prev raw_fields ->
   match raw_fields with
   | Emp ->
       let fields, Fibrancy fibrancy = (checked_fields, fibrancy) in
@@ -3125,25 +3134,26 @@ and check_record : type mode a f1 f2 f af d acd b n.
            })
   | Ext (None, _, _, _) | Same (None, _) -> fatal (Anomaly "unnamed field in check_record")
   | Ext (Some name, modality, rty, raw_fields) ->
-      check_record_field status dim ctx opacity hints tyargs vars ctx_fields fplus af checked_fields
-        fibrancy name
+      check_record_field ~level status dim ctx opacity hints tyargs vars ctx_fields fplus af
+        checked_fields fibrancy name
         (fun newctx ->
           match Modality.of_name_tgt (Ctx.mode ctx) modality.value with
           | Error e -> modality_fatal "field annotation" (e :> modality_error)
           | Ok (Wrap modality) -> (
               match Modality.compare_id modality with
               | Neq -> fatal (Unimplemented "modal record fields in telescope syntax")
-              | Eq -> check Kinetic newctx rty (universe (Ctx.mode ctx) D.zero)))
+              | Eq -> check Kinetic newctx rty (universe_at level (Ctx.mode ctx) D.zero)))
         raw_fields
   (* A field sharing the type of the previous one, such as snd in "sig (fst snd : A)".  The field variables are projections of the self variable, so all the fields are checked in the same context, and we can reuse the checked type of the previous field.  If that failed to typecheck, it is Failed, its error has already been reported, and this field is Failed too. *)
   | Same (Some name, raw_fields) ->
-      check_record_field status dim ctx opacity hints tyargs vars ctx_fields fplus af checked_fields
-        fibrancy name
+      check_record_field ~level status dim ctx opacity hints tyargs vars ctx_fields fplus af
+        checked_fields fibrancy name
         (fun _ -> prev <|> Anomaly "shared type at the start of a record")
         raw_fields
 
 (* Add one field to a record type, whose type is computed from the context in which it is checked. *)
 and check_record_field : type mode a f1 f2 f af d acd b n.
+    level:Level.t ->
     (mode, b, potential) status ->
     n D.t ->
     (mode, a, b) Ctx.t ->
@@ -3161,8 +3171,8 @@ and check_record_field : type mode a f1 f2 f af d acd b n.
     (mode, (b, (mode id, n) dim_entry) snoc, kinetic) term) ->
     (af N.suc, d, acd) Raw.tel ->
     (mode, b, potential) term =
- fun status dim ctx opacity hints tyargs vars ctx_fields fplus af checked_fields fibrancy name
-     field_ty raw_fields ->
+ fun ~level status dim ctx opacity hints tyargs vars ctx_fields fplus af checked_fields fibrancy
+     name field_ty raw_fields ->
   with_codata_so_far status Eta ctx opacity hints dim tyargs checked_fields fibrancy
   @@ fun (Self_vars { self }) _ ->
   let fld = Field.intern name D.zero in
@@ -3181,7 +3191,7 @@ and check_record_field : type mode a f1 f2 f af d acd b n.
     let selfvars = self (Modalcell.id_adjunction (Ctx.mode ctx)) in
     let newctx = Ctx.vis_fields ctx vars selfvars ctx_fields fplus af in
     add_field (field_ty newctx) in
-  check_record status dim ctx opacity hints tyargs vars
+  check_record ~level status dim ctx opacity hints tyargs vars
     (Bwv.Snoc (ctx_fields, (fld, name, ())))
     (Suc fplus) (Suc af) checked_fields fibrancy (Some cty) raw_fields
 
@@ -5086,11 +5096,12 @@ and check_at_pi : type mode n a c e.
 
 (* Given a context and a raw telescope, we can check it to produce a checked telescope, a new context extended by that telescope, and a function for extending other contexts by that telescope.  The previous entry is given in case the first one shares its type.  A type in the telescope that fails to typecheck is recorded as Failed, and its variable is bound in the context as a free variable whose type is a failed type, so that later types in the telescope that need to inspect it fail silently while the others can still be checked.  Since its failed variables are still free variables, the resulting context can also be used for checking terms that are to be abstracted over the telescope. *)
 and check_tel : type mode a b c ac.
+    ?level:Level.t ->
     (mode, a, b) Ctx.t ->
     ?prev:(mode, b) tel_prev ->
     (a, c, ac) Raw.tel ->
     (mode, a, b, c, ac) checked_tel =
- fun ctx ?prev tel ->
+ fun ?level ctx ?prev tel ->
   match tel with
   | Emp -> Checked_tel (Emp, ctx)
   | Ext (x, modality, ty, tys) -> (
@@ -5104,22 +5115,28 @@ and check_tel : type mode a b c ac.
             Reporter.mortalize ~fallback:(fun () ->
                 (Term.Failed Kinetic, failed_type (Modality.src modality)))
             @@ fun () ->
-            let cty = check Kinetic lctx ty (universe_of_types (Modality.src modality)) in
+            (* The types of the arguments of a constructor must belong to the universe of its datatype; otherwise they can be at any level. *)
+            let universe =
+              match level with
+              | Some level -> universe_at level (Modality.src modality) D.zero
+              | None -> universe_of_types (Modality.src modality) in
+            let cty = check Kinetic lctx ty universe in
             (cty, eval_term (Ctx.env lctx) cty) in
-          check_tel_ext ctx (Tel_prev (modality, plus, cty, ety)) x tys)
+          check_tel_ext ?level ctx (Tel_prev (modality, plus, cty, ety)) x tys)
   | Same (x, tys) -> (
       match prev with
-      | Some prev -> check_tel_ext ctx prev x tys
+      | Some prev -> check_tel_ext ?level ctx prev x tys
       | None -> fatal (Anomaly "Same at the start of a telescope"))
 
 (* Extend the context by a variable of an already-checked type, and go on checking the rest of the telescope.  If the next entry shares that type, its checked type is the weakening of this one behind the lock, while its evaluated type is the same.  If the type failed, the variable has a failed type, which any later ones that share it share too. *)
 and check_tel_ext : type mode a b c ac.
+    ?level:Level.t ->
     (mode, a, b) Ctx.t ->
     (mode, b) tel_prev ->
     string option ->
     (a N.suc, c, ac) Raw.tel ->
     (mode, a, b, c Fwn.suc, ac) checked_tel =
- fun ctx (Tel_prev (modality, plus, cty, ety)) x tys ->
+ fun ?level ctx (Tel_prev (modality, plus, cty, ety)) x tys ->
   let _, newnfs = dom_vars ctx modality (CubeOf.singleton ety) in
   let newctx = Ctx.cube_vis ctx modality x newnfs in
   let next =
@@ -5129,7 +5146,7 @@ and check_tel_ext : type mode a b c ac.
         let plus_tgt = plus_with_locks_of_dim_plus_lock D.zero modality newplus in
         Some (Tel_prev (modality, newplus, weaken_gen plus cty plus_tgt, ety))
     | _ -> None in
-  let (Checked_tel (ctys, ctx)) = check_tel newctx ?prev:next tys in
+  let (Checked_tel (ctys, ctx)) = check_tel ?level newctx ?prev:next tys in
   Checked_tel (Ext (x, Modal (modality, plus, cty), ctys), ctx)
 
 (* We also need to be able to synthesize a mode for a definition.  In theory we could incorporate this into 'synth' to avoid multiple traversals, but the attempt proved very complicated, and not much of the term should need to be traversed to find its mode.  You might think we should do this in a "context" of raw variables with possibly-known modes so we can look up the modes of variables, but in practice that's not useful: whenever a variable is introduced, if we *know* its mode, then we can immediately deduce the mode of the whole term anyway. *)

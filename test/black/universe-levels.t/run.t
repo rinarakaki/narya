@@ -150,6 +150,92 @@ A universe does not belong to itself, nor does anything that contains it.
   
   [1]
 
+The fields of a datatype, record type or codatatype, and the arguments of its
+constructors, must belong to the universe the type is declared in.
+
+  $ narya -universe-levels -v fields.ny
+   ￫ info[I0000]
+   ￮ constant Nat defined
+  
+   ￫ info[I0000]
+   ￮ constant Box1 defined
+  
+   ￫ info[I0000]
+   ￮ constant S1 defined
+  
+   ￫ info[I0000]
+   ￮ constant C1 defined
+  
+   ￫ info[I0000]
+   ￮ constant Vec defined
+  
+   ￫ info[I0000]
+   ￮ constant BigVec defined
+  
+   ￫ info[I0000]
+   ￮ constant pt defined
+  
+
+  $ narya -universe-levels -e 'def Box : Type ≔ data [ box. (X : Type) ]'
+   ￫ error[E0401]
+   ￭ command-line exec string
+   1 | def Box : Type ≔ data [ box. (X : Type) ]
+     ^ term synthesized type
+         Type^1
+       but is being checked against type
+         Type
+       unequal head terms:
+         Type^1
+       does not equal
+         Type
+  
+  [1]
+
+  $ narya -universe-levels -e 'def S : Type ≔ sig (X : Type)'
+   ￫ error[E0401]
+   ￭ command-line exec string
+   1 | def S : Type ≔ sig (X : Type)
+     ^ term synthesized type
+         Type^1
+       but is being checked against type
+         Type
+       unequal head terms:
+         Type^1
+       does not equal
+         Type
+  
+  [1]
+
+  $ narya -universe-levels -e 'def C : Type ≔ codata [ x .out : Type ]'
+   ￫ error[E0401]
+   ￭ command-line exec string
+   1 | def C : Type ≔ codata [ x .out : Type ]
+     ^ term synthesized type
+         Type^1
+       but is being checked against type
+         Type
+       unequal head terms:
+         Type^1
+       does not equal
+         Type
+  
+  [1]
+
+  $ narya -universe-levels -e 'def Nat : Type ≔ data [ zero. | suc. (_ : Nat) ]' -e 'def V : Nat → Type ≔ data [ v. (X : Type) : V zero. ]'
+   ￫ error[E0401]
+   ￭ command-line exec string
+   1 | def V : Nat → Type ≔ data [ v. (X : Type) : V zero. ]
+     ^ term synthesized type
+         Type^1
+       but is being checked against type
+         Type
+       unequal head terms:
+         Type^1
+       does not equal
+         Type
+  
+  [1]
+
 Something that is not a type is reported as not belonging to the universe at
 the internal top level, which contains every universe and cannot be written.
 
