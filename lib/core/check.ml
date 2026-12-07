@@ -576,8 +576,9 @@ and head_has_synth : type a. a check -> bool = function
 (* With universe levels, the universe at the internal top level is the sort of types: checking a term against it checks that the term is a type, of any level.  Users cannot write that universe, so when a term turns out not to be a type, we say that a type was expected rather than display it.  Without universe levels, the sort of types is the universe Type, which is displayed as usual. *)
 let is_sort_of_types : type mode. (mode, kinetic) value -> bool =
  fun ty ->
-  match view_type ty "is_sort_of_types" with
-  | Canonical (_, UU (_, n, level), _, _) -> (
+  (* The sort of types is only ever built as a universe value, so we recognize it without viewing the type, which might be a failed one whose viewing would fail. *)
+  match ty with
+  | Neu { head = Live (UU (_, n, level)); args = Emp; _ } -> (
       match D.compare_zero n with
       | Zero -> Level.is_top level
       | Pos _ -> false)
