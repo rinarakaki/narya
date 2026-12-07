@@ -178,7 +178,7 @@ and codatafield : type mode a m n i et.
 and env : type mode a n b. (File.t -> File.t) -> (mode, a, n, b) env -> (mode, a, n, b) env =
  fun f e ->
   match e with
-  | Emp (mode, n) -> Emp (mode, n)
+  | Emp (mode, n, shift) -> Emp (mode, n, shift)
   | Ext ({ env = e; values = Modal (modality, al, xs); _ } as ext) ->
       Ext
         {

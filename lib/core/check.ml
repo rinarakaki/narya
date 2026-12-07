@@ -1540,7 +1540,8 @@ and check_letonly_clauses : type mode a b k e.
   match clauses with
   | No_clauses ->
       let mode = Ctx.mode ctx in
-      Checked_letonly_clauses (Emp (mode, k), Emp (mode, k, Level.no_shift), Ctx.empty mode)
+      Checked_letonly_clauses
+        (Emp (mode, k, Level.no_shift), Emp (mode, k, Level.no_shift), Ctx.empty mode)
   | Clause (clauses, x, modality, rty, tm) ->
       let (Checked_letonly_clauses (tmenv, venv, bodyctx)) = check_letonly_clauses ctx k clauses in
       check_letonly_clause ctx bodyctx venv tmenv x modality rty tm

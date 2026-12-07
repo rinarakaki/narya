@@ -163,8 +163,9 @@ file again instead, and rejects it.
 A displaced constant must stay displaced when its value is read back and
 evaluated again, as matching does.  Here a match inside the argument type of a
 constructor becomes a metavariable, and the displacement of that metavariable
-is lost when matching on a displaced instance of the datatype.  This route
-still succeeds; a following commit closes it.
+was lost when matching on a displaced instance of the datatype.  Now it is
+kept, so lower is rejected in both branches.  None of the definitions that use
+TT as a universe is accepted, and contradiction is not defined.
 
   $ narya -parametric -universe-levels -v smuggle.ny
    ￫ info[I0000]
@@ -181,54 +182,34 @@ still succeeds; a following commit closes it.
    ￫ info[I0000]
    ￮ constant R defined
   
-   ￫ info[I0000]
-   ￮ constant lower defined
+   ￫ error[E0401]
+   ￭ $TESTCASE_ROOT/smuggle.ny
+   11 | | box. x ↦ match b [ true. ↦ x | false. ↦ x ]]
+      ^ term synthesized type
+          Type^1
+        but is being checked against type
+          Type
+        unequal head terms:
+          Type^1
+        does not equal
+          Type
+  
+   ￫ error[E0401]
+   ￭ $TESTCASE_ROOT/smuggle.ny
+   11 | | box. x ↦ match b [ true. ↦ x | false. ↦ x ]]
+      ^ term synthesized type
+          Type^1
+        but is being checked against type
+          Type
+        unequal head terms:
+          Type^1
+        does not equal
+          Type
   
    ￫ info[I0000]
    ￮ constant TT defined
   
    ￫ info[I0000]
-   ￮ constant bot defined
-  
-   ￫ info[I0000]
-   ￮ constant neg defined
-  
-   ￫ info[I0000]
-   ￮ constant P defined
-  
-   ￫ info[I0000]
-   ￮ constant U defined
-  
-   ￫ info[I0000]
-   ￮ constant tau defined
-  
-   ￫ info[I0000]
-   ￮ constant sigma defined
-  
-   ￫ info[I0000]
-   ￮ constant Delta defined
-  
-   ￫ info[I0000]
-   ￮ constant Omega defined
-  
-   ￫ info[I0000]
-   ￮ constant D defined
-  
-   ￫ info[I0000]
-   ￮ constant lem1 defined
-  
-   ￫ info[I0000]
-   ￮ constant lem2 defined
-  
-   ￫ info[I0000]
-   ￮ constant lem3 defined
-  
-   ￫ info[I0000]
-   ￮ constant loop defined
-  
-   ￫ info[I0000]
    ￮ constant Empty defined
   
-   ￫ info[I0000]
-   ￮ constant contradiction defined
-  
+  [1]

@@ -192,7 +192,8 @@ let rec is_identity_ordered_env : type mode a b c d.
   | _, Weaken (envctx, _) -> is_identity_ordered_env ctx env envctx
   | Snoc (ctx, { vars = Alias; _ }, _), _ -> is_identity_ordered_env ctx env envctx
   | _, Ext (envctx, { vars = Alias; _ }, _) -> is_identity_ordered_env ctx env envctx
-  | Emp _, Emp _ -> Some Eq
+  (* An environment that displaces universe levels is not an identity: omitting it would lose its displacement. *)
+  | Emp _, Emp _ -> if Level.is_no_shift (displacement_env env) then Some Eq else None
   (* Locks we test for equality and then remove from both contexts and the environment. *)
   | Lock (ctx, g), Lock (envctx, g') -> (
       match Modality.Gen.compare g g' with
@@ -1120,12 +1121,12 @@ and readback_head : type mode s c z.
       | Some tm -> with_perm tm
       | None -> (
           let (Permute (_, octx)) = termctx in
-          match no_checked_vars octx with
-          (* If the context of the metavariable has no variables, an environment for it of positive dimension carries no information, so the metavariable is just degenerated, possibly with a permutation. *)
-          | Some Eq -> (
+          match (no_checked_vars octx, Level.is_no_shift (displacement_env env)) with
+          (* If the context of the metavariable has no variables, an environment for it of positive dimension carries no information, so the metavariable is just degenerated, possibly with a permutation.  But a displacement of universe levels is information, which only an environment can record. *)
+          | Some Eq, true -> (
               match
                 readback_at_idenv ctx
-                  (Emp (Ctx.mode ctx, D.zero, displacement_env env))
+                  (Emp (Ctx.mode ctx, D.zero, Level.no_shift))
                   termctx (Meta_subject meta)
               with
               | Some tm -> (
@@ -1135,8 +1136,8 @@ and readback_head : type mode s c z.
                   | Some _ -> tm
                   | None -> Act (Kinetic, tm, deg, (`Other, canonical)))
               | None -> with_perm (letonly ()))
-          (* Otherwise, we bind the variables of the metavariable's context with a let-only. *)
-          | None -> with_perm (letonly ())))
+          (* Otherwise, we bind the variables of the metavariable's context with a let-only, whose environment also records any displacement of universe levels. *)
+          | _ -> with_perm (letonly ())))
   | UU (mode, n, level) -> UU (mode, n, level)
   | Pi args -> readback_pi ctx args
   (* Read back a case tree stuck on a match, as a let-only binding the variables of that match's context to the values they had when it got stuck, around the match itself (ascribed with its type).  The let-only is abbreviable by the display settings if it appears inside a term (as the value of a metavariable), but not if it is what the "about" command was asked to display. *)
@@ -1223,7 +1224,7 @@ and readback_ordered_env : type mode n a b c d.
     (mode, b, n, d) Term.env =
  fun ctx env envctx ->
   match envctx with
-  | Emp mode -> Emp (mode, dim_env env)
+  | Emp mode -> Emp (mode, dim_env env, displacement_env env)
   (* Weakening and alias entries contribute nothing to the environment, so we skip them. *)
   | Weaken (envctx, _) -> readback_ordered_env ctx env envctx
   | Ext (envctx, { vars = Alias; _ }, _) -> readback_ordered_env ctx env envctx

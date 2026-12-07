@@ -1414,7 +1414,8 @@ and eval_env : type mode a q n qn b.
   let qn = D.plus_out q q_n in
   let n = D.plus_right q_n in
   match tmenv with
-  | Emp (mode, _) -> Emp (mode, qn, displacement_env env)
+  (* A term environment read back from a displaced value records its displacement, which adds to that of the environment it is evaluated in. *)
+  | Emp (mode, _, shift) -> Emp (mode, qn, Level.compose_shift shift (displacement_env env))
   (* another dimension here *)
   | Ext { env = tmenv; plus = m_k; values = Modal (modality, al, xss); filter = filt_m_n } ->
       let evalled_env : (mode, qn, _) Value.env = eval_env env q_n tmenv in

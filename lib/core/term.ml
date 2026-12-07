@@ -268,7 +268,7 @@ module rec Term : sig
   }
 
   and (_, _, _, _) env =
-    | Emp : 'mode Mode.t * 'n D.t -> ('mode, 'a, 'n, 'mode emp) env
+    | Emp : 'mode Mode.t * 'n D.t * Level.shift -> ('mode, 'a, 'n, 'mode emp) env
     | Ext : {
         env : ('mode, 'a, 'n, 'b) env;
         filter : ('dom, 'modality, 'mode, 'm, 'n) Modality.filter_dim;
@@ -652,7 +652,8 @@ end = struct
 
   (* A version of an environment that involves terms rather than values.  Used mainly when reading back metavariables.  The first argument is the mode, the second is the checked-length of the context *in* which the environment is defined (its domain, as a context morphism), the third is its dimension, and the fourth is the checked-length of the context of types of the values in the environment (its codomain, as a context morphism).  *)
   and (_, _, _, _) env =
-    | Emp : 'mode Mode.t * 'n D.t -> ('mode, 'a, 'n, 'mode emp) env
+    (* As in a value environment, the empty environment records a displacement of universe levels: a term read back from a displaced metavariable needs it. *)
+    | Emp : 'mode Mode.t * 'n D.t * Level.shift -> ('mode, 'a, 'n, 'mode emp) env
     | Ext : {
         env : ('mode, 'a, 'n, 'b) env;
         filter : ('dom, 'modality, 'mode, 'm, 'n) Modality.filter_dim;
@@ -932,7 +933,7 @@ let rec pi_names : type mode a. (mode, a, kinetic) term -> string option list = 
   | _ -> []
 
 let rec dim_term_env : type mode a n b. (mode, a, n, b) env -> n D.t = function
-  | Emp (_, n) -> n
+  | Emp (_, n, _) -> n
   | Ext { env; _ } -> dim_term_env env
   | Lock { env; _ } -> dim_term_env env
   | Prekey { env; _ } -> dim_term_env env

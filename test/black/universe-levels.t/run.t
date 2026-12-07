@@ -345,6 +345,135 @@ universe.
   
   [1]
 
+A displaced constant stays displaced when its value is read back and evaluated
+again, as matching does.  In metas.ny, the type of the argument of box. is a
+match outside a case tree, which becomes a metavariable: in Box^1 b, that
+argument belongs to the metavariable displaced by 1.
+
+  $ narya -parametric -universe-levels -v metas.ny
+   ￫ info[I0000]
+   ￮ constant Bool defined
+  
+   ￫ hint[H0403]
+   ￭ $TESTCASE_ROOT/metas.ny
+   5 | | box. (x : match b [ true. ↦ Type | false. ↦ Type ]) ]
+     ^ match encountered outside case tree, wrapping in implicit let-binding
+  
+   ￫ info[I0000]
+   ￮ constant Box defined
+  
+   ￫ info[I0000]
+   ￮ constant R defined
+  
+   ￫ info[I0000]
+   ￮ constant keep defined
+  
+   ￫ info[I0000]
+   ￮ constant raise defined
+  
+   ￫ info[I0001]
+   ￮ axiom b0 assumed
+  
+   ￫ hint[H0403]
+   ￭ $TESTCASE_ROOT/metas.ny
+   19 | | box. (x : match b0 [ true. ↦ Type | false. ↦ Type ]) ]
+      ^ match encountered outside case tree, wrapping in implicit let-binding
+  
+   ￫ info[I0000]
+   ￮ constant BoxT defined
+  
+
+After matching on b, the goal shows the type of x, read back and evaluated
+again with b replaced by true.: it is Type^1, not Type.
+
+  $ narya -parametric -universe-levels -v goals.ny
+   ￫ info[I0004]
+   ￮ file loaded: $TESTCASE_ROOT/metas.ny (compiled)
+  
+   ￫ info[I0000]
+   ￮ constant goal defined, containing 1 hole
+  
+   ￫ info[I3003]
+   ￮ hole ?0:
+     
+     b ≔ true. : Bool^1
+     x : Type^1
+     bx ≔ box. x : Box^1 true.
+     ----------------------------------------------------------------------
+     Type^1
+  
+   ￫ error[E3002]
+   ￮ file goals.ny contains open holes
+  
+  [1]
+
+So the argument of box. in Box^1 true. cannot be returned as an element of
+Type, nor put in Box true., whether or not the metavariable depends on a
+variable.  A displaced metavariable is a different type from the undisplaced
+one, so unlike Box true., BoxT cannot be raised to BoxT^1 either.  For now the
+two types in the last two errors are displayed alike, because the display of a
+metavariable omits its displacement.
+
+  $ narya -parametric -universe-levels metas.ny -e 'def lose (bx : Box^1 true.) : Type ≔ match bx [ box. x ↦ x ]'
+   ￫ error[E0401]
+   ￭ command-line exec string
+   1 | def lose (bx : Box^1 true.) : Type ≔ match bx [ box. x ↦ x ]
+     ^ term synthesized type
+         Type^1
+       but is being checked against type
+         Type
+       unequal head terms:
+         Type^1
+       does not equal
+         Type
+  
+  [1]
+
+  $ narya -parametric -universe-levels metas.ny -e 'def lower (bx : Box^1 true.) : Box true. ≔ match bx [ box. x ↦ box. x ]'
+   ￫ error[E0401]
+   ￭ command-line exec string
+   1 | def lower (bx : Box^1 true.) : Box true. ≔ match bx [ box. x ↦ box. x ]
+     ^ term synthesized type
+         Type^1
+       but is being checked against type
+         Type
+       unequal head terms:
+         Type^1
+       does not equal
+         Type
+  
+  [1]
+
+  $ narya -parametric -universe-levels metas.ny -e 'def lower (bx : BoxT^1) : BoxT ≔ match bx [ box. x ↦ box. x ]'
+   ￫ error[E0401]
+   ￭ command-line exec string
+   1 | def lower (bx : BoxT^1) : BoxT ≔ match bx [ box. x ↦ box. x ]
+     ^ term synthesized type
+         match #(gen) b0 [ false. ↦ Type | true. ↦ Type ]
+       but is being checked against type
+         match #(gen) b0 [ false. ↦ Type | true. ↦ Type ]
+       unequal head terms:
+         match #(gen) b0 [ false. ↦ Type | true. ↦ Type ]
+       does not equal
+         match #(gen) b0 [ false. ↦ Type | true. ↦ Type ]
+  
+  [1]
+
+  $ narya -parametric -universe-levels metas.ny -e 'def raise (bx : BoxT) : BoxT^1 ≔ match bx [ box. x ↦ box. x ]'
+   ￫ error[E0401]
+   ￭ command-line exec string
+   1 | def raise (bx : BoxT) : BoxT^1 ≔ match bx [ box. x ↦ box. x ]
+     ^ term synthesized type
+         match #(gen) b0 [ false. ↦ Type | true. ↦ Type ]
+       but is being checked against type
+         match #(gen) b0 [ false. ↦ Type | true. ↦ Type ]
+       unequal head terms:
+         match #(gen) b0 [ false. ↦ Type | true. ↦ Type ]
+       does not equal
+         match #(gen) b0 [ false. ↦ Type | true. ↦ Type ]
+  
+  [1]
+
 Only a universe or a constant can be displaced.
 
   $ narya -parametric -universe-levels -e 'def bad (A : Type) : Type ≔ A^1'
