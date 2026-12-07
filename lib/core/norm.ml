@@ -247,10 +247,10 @@ and eval : type mode m b s. (mode, m, b) env -> (mode, b, s) term -> (mode, s) e
           Val
             (Neu { head; args = Emp; value = ready (Unrealized None); ty = lazy (make_ty meta ty) })
       )
-  | UU (mode, n) ->
+  | UU (mode, n, level) ->
       let m = dim_env env in
       let (Plus mn) = D.plus n in
-      Val (universe mode (D.plus_out m mn))
+      Val (universe_at level mode (D.plus_out m mn))
   | Inst (Potential, _, _) -> fatal (Evaluating_display_term "potential instantiation")
   | Inst (Kinetic, tm, args) -> (
       (* The arguments are an (n,k) tube, with k dimensions instantiated and n dimensions uninstantiated. *)
@@ -1125,7 +1125,7 @@ and tyof_field : type src f mode m s i.
       match is_id_ins codatains with
       | None -> fatal ~severity (No_such_field (`Degenerated_record eta, errfld))
       | Some mn -> tyof_field_giventype fm tm head eta env mn fields tyargs fld fldins)
-  | Canonical (head, UU (srcmode, m), ins, tyargs) -> (
+  | Canonical (head, UU (srcmode, m, _), ins, tyargs) -> (
       let Eq = eq_of_ins_zero ins in
       let err = Code.No_such_field (`Type errtm, errfld) in
       match Fibrancy.FieldsMap.find_opt srcmode !Fibrancy.fields with
@@ -1194,7 +1194,7 @@ and tyof_field_withname : type src f mode a b.
       | Some mn ->
           let err = Code.No_such_field (`Record (eta, phead head), errfld) in
           tyof_field_withname_giventype fm ctx tm ty eta env mn fields tyargs infld err)
-  | Canonical (_head, UU (srcmode, m), ins, tyargs) -> (
+  | Canonical (_head, UU (srcmode, m, _), ins, tyargs) -> (
       let Eq = eq_of_ins_zero ins in
       let err = Code.No_such_field (`Type errtm, errfld) in
       match Fibrancy.FieldsMap.find_opt srcmode !Fibrancy.fields with
@@ -1692,10 +1692,10 @@ and inst : type mode m n mn s.
       | Neu { head = Failed mode; args = Emp; value = _; ty } ->
           failed_elim mode ty (fun ty ->
               match view_type ty "inst" with
-              | Canonical (_, UU (mode, m), ins, tys1) -> (
+              | Canonical (_, UU (mode, m, level), ins, tys1) -> (
                   let Eq = eq_of_ins_zero ins in
                   match D.compare m (TubeOf.out args2) with
-                  | Eq -> tyof_inst mode tys1 args2
+                  | Eq -> tyof_inst mode level tys1 args2
                   | Neq ->
                       fatal
                         (Dimension_mismatch ("instantiating a failed type", m, TubeOf.out args2)))
@@ -1719,13 +1719,13 @@ and inst : type mode m n mn s.
               let ty =
                 lazy
                   (match Lazy.force viewed_ty with
-                  | Canonical (_, UU (mode, m), ins, tys1) -> (
+                  | Canonical (_, UU (mode, m, level), ins, tys1) -> (
                       let Eq = eq_of_ins_zero ins in
                       match D.compare m (TubeOf.uninst args1) with
                       | Neq ->
                           fatal
                             (Dimension_mismatch ("instantiating a type 2", m, TubeOf.uninst args1))
-                      | Eq -> tyof_inst mode tys1 args2)
+                      | Eq -> tyof_inst mode level tys1 args2)
                   | _ -> fatal (Anomaly "can't instantiate non-type")) in
               Neu { head; args; value; ty })
       | Canonical { mode; canonical = c; tyargs = args1; ins; fields; inst_fields = _ } -> (
@@ -1873,10 +1873,11 @@ and type_of_eval : type mode n b.
 (* Given a type belonging to the m+n dimensional universe instantiated at tyargs, compute the instantiation of the m-dimensional universe that its instantiation belongs to. *)
 and tyof_inst : type mode m n mn.
     mode Mode.t ->
+    Level.t ->
     (D.zero, mn, mn, mode normal) TubeOf.t ->
     (m, n, mn, mode normal) TubeOf.t ->
     (mode, kinetic) value =
- fun mode tyargs eargs ->
+ fun mode level tyargs eargs ->
   let m = TubeOf.uninst eargs in
   let n = TubeOf.inst eargs in
   let mn = TubeOf.plus eargs in
@@ -1913,10 +1914,10 @@ and tyof_inst : type mode m n mn.
                       Hashtbl.find tyargtbl (SFace_of (comp_sface fb (sface_of_tface fa))));
                 } in
             let tm = inst (TubeOf.find tyargs (tface_plus fe mn mn jn)).tm jnargs in
-            let ty = lazy (tyof_inst mode jntyargs jnargs) in
+            let ty = lazy (tyof_inst mode level jntyargs jnargs) in
             { tm; ty });
       } in
-  inst (universe mode m) margs
+  inst (universe_at level mode m) margs
 
 (* Apply a function to all the values in a cube one by one as 0-dimensional applications, rather than as one n-dimensional application. *)
 let apply_singletons : type dom modality mode n.

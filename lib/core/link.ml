@@ -13,7 +13,7 @@ let rec term : type mode a s. (File.t -> File.t) -> (mode, a, s) term -> (mode, 
   | Meta (m, s) -> Meta (Meta.remake f m, s)
   | Field (e, Modal (modality, al, tm), fld, fldins) ->
       Field (e, Modal (modality, al, term f tm), fld, fldins)
-  | UU (mode, n) -> UU (mode, n)
+  | UU (mode, n, level) -> UU (mode, n, level)
   | Inst (energy, tm, args) ->
       Inst (energy, term f tm, TubeOf.mmap { map = (fun _ [ x ] -> term f x) } [ args ])
   | Pi { x; filter; doms = Modal (modality, al, doms); cods } ->

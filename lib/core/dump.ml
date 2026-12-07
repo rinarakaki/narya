@@ -200,7 +200,7 @@ module F = struct
     | Meta { meta; env = e; ins } ->
         let (To p) = deg_of_ins ins in
         fprintf ppf "Meta (%s, %a, %s)" (Meta.name meta) env e (string_of_deg p)
-    | UU (_, n) -> fprintf ppf "UU %a" dim n
+    | UU (_, n, level) -> fprintf ppf "UU %a%s" dim n (Level.to_suffix level)
     | Pi { x; doms; cods; _ } ->
         let (BindFam b) = BindCube.find_top cods in
         fprintf ppf "Pi^%s (%s, %a, (... %a))"
@@ -265,7 +265,7 @@ module F = struct
     | Field (_, Modal (_, _, tm), fld, ins) ->
         fprintf ppf "Field (%a, %s%s(%s))" term tm (Field.to_string fld) (string_of_ins ins)
           (string_of_dim (dom_ins ins))
-    | UU (_, n) -> fprintf ppf "UU %a" dim n
+    | UU (_, n, level) -> fprintf ppf "UU %a%s" dim n (Level.to_suffix level)
     | Inst (_, tm, args) -> fprintf ppf "Inst (%a, %a)" term tm (tubeof term) args
     | Pi
         (type k n dom modality)
@@ -431,7 +431,7 @@ module F = struct
     | Act (_, _, _) -> fprintf ppf "Act(?)"
     | Match { tm; window = _; sort = _; branches = br; refutables = _; highers = _ } ->
         fprintf ppf "Match (%a, (%a))" synth tm.value branches br
-    | UU mode -> fprintf ppf "%s" (Mode.name mode)
+    | UU (mode, level) -> fprintf ppf "%s%s" (Mode.name mode) (Level.to_suffix level)
     | Fail _ -> fprintf ppf "Error"
     | ImplicitSApp (fn, _, arg) -> fprintf ppf "ImplicitSApp(%a, %a)" synth fn.value synth arg.value
     | SFirst (tms, arg) ->

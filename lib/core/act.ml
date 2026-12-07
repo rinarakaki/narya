@@ -396,7 +396,7 @@ module Act = struct
    fun tm fa cell ->
     (* Unlike degeneracy actions, modal key actions do not change the *identity* of a canonical type, only the *arguments* it is applied to.  Therefore, the modal cell is ignored when acting on a universe, it only acts on the domains and codomains of a pi-type, and on the indices of a datatype and their types (tyfam). *)
     match tm with
-    | UU (mode, _) -> UU (mode, dom_deg fa)
+    | UU (mode, _, level) -> UU (mode, dom_deg fa, level)
     | Pi { x; filter; doms; cods } ->
         let (Act_pi (fb, filter, doms, cods)) = act_pi filter doms cods fa cell in
         Pi { x = act_variables x fb; filter; doms; cods }
@@ -599,9 +599,9 @@ module Act = struct
         let (Insfact_comp_ext (deg, ins, _, _)) = insfact_comp_ext ins s in
         let env = act_env_deg env deg c in
         Meta { meta; env; ins }
-    | UU (mode, nk) ->
+    | UU (mode, nk, level) ->
         let (Of fa) = deg_plus_to s nk ~on:"universe head" in
-        UU (mode, dom_deg fa)
+        UU (mode, dom_deg fa, level)
     | Pi { x; filter; doms; cods } ->
         let (Of fa) = deg_plus_to s (BindCube.dim cods) ~on:"pi-type head" in
         let (Act_pi (fb, filter, doms, cods)) = act_pi filter doms cods fa c in

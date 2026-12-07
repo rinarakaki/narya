@@ -127,7 +127,7 @@ module rec Term : sig
     | Field :
         's energy * ('mode, 'f, 'a, 's) modal_term * 'i Field.t * ('n, 't, 'i) insertion
         -> ('mode, 'a, 's) term
-    | UU : 'mode Mode.t * 'n D.t -> ('mode, 'a, kinetic) term
+    | UU : 'mode Mode.t * 'n D.t * Level.t -> ('mode, 'a, kinetic) term
     | Inst :
         's energy * ('mode, 'a, 's) term * ('m, 'n, 'mn, ('mode, 'a, kinetic) term) TubeOf.t
         -> ('mode, 'a, 's) term
@@ -472,7 +472,7 @@ end = struct
     | Field :
         's energy * ('mode, 'f, 'a, 's) modal_term * 'i Field.t * ('n, 't, 'i) insertion
         -> ('mode, 'a, 's) term
-    | UU : 'mode Mode.t * 'n D.t -> ('mode, 'a, kinetic) term
+    | UU : 'mode Mode.t * 'n D.t * Level.t -> ('mode, 'a, kinetic) term
     (* Normally an instantiation can only be kinetic, but we permit potential ones to be the values of display-only readback of instantiated canonicals. *)
     | Inst :
         's energy * ('mode, 'a, 's) term * ('m, 'n, 'mn, ('mode, 'a, kinetic) term) TubeOf.t

@@ -121,7 +121,7 @@ module rec Value : sig
         ins : ('mn, 'm, 'n) insertion;
       }
         -> ('mode, kinetic) head
-    | UU : 'mode Mode.t * 'n D.t -> ('mode, kinetic) head
+    | UU : 'mode Mode.t * 'n D.t * Level.t -> ('mode, kinetic) head
     | Pi : ('dom, 'modality, 'mode, 'n, 'm) pi_args -> ('mode, kinetic) head
     | Stuck : {
         env : ('mode, 'n, 'a) env;
@@ -221,7 +221,7 @@ module rec Value : sig
         -> ('mode, potential) evaluation
 
   and (_, _, _) canonical =
-    | UU : 'mode Mode.t * 'm D.t -> ('mode, 'm, D.zero) canonical
+    | UU : 'mode Mode.t * 'm D.t * Level.t -> ('mode, 'm, D.zero) canonical
     | Pi : ('dom, 'modality, 'mode, 'n, 'm) pi_args -> ('mode, 'm, D.zero) canonical
     | Data : ('mode, 'm, 'j, 'ij) data_args -> ('mode, 'm, D.zero) canonical
     | Codata : ('mode, 'm, 'n, 'a, 'et) codata_args -> ('mode, 'm, 'n) canonical
@@ -430,8 +430,8 @@ end = struct
         ins : ('mn, 'm, 'n) insertion;
       }
         -> ('mode, kinetic) head
-    (* Universes are parametrized by a mode and a dimension. *)
-    | UU : 'mode Mode.t * 'n D.t -> ('mode, kinetic) head
+    (* Universes are parametrized by a mode, a dimension and a level. *)
+    | UU : 'mode Mode.t * 'n D.t * Level.t -> ('mode, kinetic) head
     (* Pis must store not just the domain type but all its boundary types.  These domain and boundary types are not fully instantiated.  Note the codomains are stored in a cube of binders. *)
     | Pi : ('dom, 'modality, 'mode, 'n, 'm) pi_args -> ('mode, kinetic) head
     (* A case tree that is stuck on a match can remember the match term and the environment it was stuck in, along with the stored display data of that match, so that "about" can display it as a let-only around the match. *)
@@ -556,7 +556,7 @@ end = struct
   (* A canonical type value is either a universe, a function-type, a datatype, or a codatatype/record.  It is parametrized by its dimension as a type, which might be larger than its evaluation dimension if it has an intrinsic dimension (e.g. Gel), and by that intrinsic dimension. *)
   and (_, _, _) canonical =
     (* At present, we never produce these except as the values of their corresponding heads.  But in principle, we could allow universes and pi-types as potential terms, so that constants could be defined to "behave like" universes or pi-types without reducing to them. *)
-    | UU : 'mode Mode.t * 'm D.t -> ('mode, 'm, D.zero) canonical
+    | UU : 'mode Mode.t * 'm D.t * Level.t -> ('mode, 'm, D.zero) canonical
     | Pi : ('dom, 'modality, 'mode, 'n, 'm) pi_args -> ('mode, 'm, D.zero) canonical
     (* We define a named record type to encapsulate the arguments of Data and Codata, rather than using an inline one, so that we can bind their existential variables (https://discuss.ocaml.org/t/annotating-by-an-existential-type/14721).  See the definitions of these records below. *)
     | Data : ('mode, 'm, 'j, 'ij) data_args -> ('mode, 'm, D.zero) canonical
@@ -942,19 +942,19 @@ let eval_structfield_abwd : type mode m n mn a status et.
     [ fields ]
 
 (* The universe of any dimension belongs to an instantiation of itself.  Note that the result is not itself a type (i.e. in the 0-dimensional universe) unless n=0.  This is the universe itself as a term. *)
-(* Since the universe of a given mode and dimension depends on nothing else (Fibrancy.universe is fixed at startup), we memoize it. *)
+(* Since the universe of a given mode, dimension and level depends on nothing else (Fibrancy.universe is fixed at startup), we memoize it. *)
 type cached_universe =
-  | Cached_universe : 'mode Mode.t * 'n D.t * ('mode, kinetic) value -> cached_universe
+  | Cached_universe : 'mode Mode.t * 'n D.t * Level.t * ('mode, kinetic) value -> cached_universe
 
 let universe_cache : cached_universe list ref = ref []
 
-let rec universe : type mode n. mode Mode.t -> n D.t -> (mode, kinetic) value =
- fun mode n ->
+let rec universe_at : type mode n. Level.t -> mode Mode.t -> n D.t -> (mode, kinetic) value =
+ fun level mode n ->
   let found =
     List.find_map
-      (fun (Cached_universe (mode', n', v)) ->
+      (fun (Cached_universe (mode', n', level', v)) ->
         match (Mode.compare mode' mode, D.compare n' n) with
-        | Eq, Eq -> Some (v : (mode, kinetic) value)
+        | Eq, Eq when Level.equal level' level -> Some (v : (mode, kinetic) value)
         | _ -> None)
       !universe_cache in
   match found with
@@ -970,25 +970,38 @@ let rec universe : type mode n. mode Mode.t -> n D.t -> (mode, kinetic) value =
              (Canonical
                 {
                   mode;
-                  canonical = UU (mode, n);
+                  canonical = UU (mode, n, level);
                   tyargs = TubeOf.empty n;
                   ins = ins_zero n;
                   fields;
                   inst_fields = Some fields;
                 })) in
       let v =
-        Neu { head = Live (UU (mode, n)); args = Emp; value; ty = lazy (universe_ty mode n) } in
-      universe_cache := Cached_universe (mode, n, v) :: !universe_cache;
+        Neu
+          {
+            head = Live (UU (mode, n, level));
+            args = Emp;
+            value;
+            ty = lazy (universe_ty_at level mode n);
+          } in
+      universe_cache := Cached_universe (mode, n, level, v) :: !universe_cache;
       v
 
+(* The universe at the level of the definition being checked. *)
+and universe : type mode n. mode Mode.t -> n D.t -> (mode, kinetic) value =
+ fun mode n -> universe_at Level.base mode n
+
+and universe_nf_at : type mode n. Level.t -> mode Mode.t -> n D.t -> mode normal =
+ fun level mode n -> { tm = universe_at level mode n; ty = lazy (universe_ty_at level mode n) }
+
 and universe_nf : type mode n. mode Mode.t -> n D.t -> mode normal =
- fun mode n -> { tm = universe mode n; ty = lazy (universe_ty mode n) }
+ fun mode n -> universe_nf_at Level.base mode n
 
 (* And this is the instantiation of itself that it belongs to.  This is a type (i.e. an element of the 0-dimensional universe), so it must be fully instantiated.  *)
-and universe_ty : type mode n. mode Mode.t -> n D.t -> (mode, kinetic) value =
- fun mode n ->
+and universe_ty_at : type mode n. Level.t -> mode Mode.t -> n D.t -> (mode, kinetic) value =
+ fun level mode n ->
   match D.compare_zero n with
-  | Zero -> universe mode D.zero
+  | Zero -> universe_at level mode D.zero
   | Pos n' ->
       let args =
         TubeOf.build D.zero (D.zero_plus n)
@@ -996,7 +1009,7 @@ and universe_ty : type mode n. mode Mode.t -> n D.t -> (mode, kinetic) value =
             build =
               (fun fa ->
                 let m = dom_tface fa in
-                universe_nf mode m);
+                universe_nf_at level mode m);
           } in
       let fields =
         match Lazy.force (Fibrancy.universe mode) with
@@ -1008,7 +1021,7 @@ and universe_ty : type mode n. mode Mode.t -> n D.t -> (mode, kinetic) value =
              (Canonical
                 {
                   mode;
-                  canonical = UU (mode, n);
+                  canonical = UU (mode, n, level);
                   tyargs = args;
                   ins = ins_zero n;
                   fields;
@@ -1016,11 +1029,14 @@ and universe_ty : type mode n. mode Mode.t -> n D.t -> (mode, kinetic) value =
                 })) in
       Neu
         {
-          head = Live (UU (mode, n));
+          head = Live (UU (mode, n, level));
           args = Snoc (Emp, Inst (n', args));
           value;
-          ty = lazy (universe mode D.zero);
+          ty = lazy (universe_at level mode D.zero);
         }
+
+and universe_ty : type mode n. mode Mode.t -> n D.t -> (mode, kinetic) value =
+ fun mode n -> universe_ty_at Level.base mode n
 
 (* A failed term with a given type (see Failed above).  Each call creates a new value. *)
 let failed : type mode. mode Mode.t -> (mode, kinetic) value Lazy.t -> (mode, kinetic) value =

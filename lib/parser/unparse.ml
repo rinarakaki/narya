@@ -695,7 +695,7 @@ let rec unparse : type mode n lt ls rt rs s.
       | Neq ->
           (* A modal projection prints as "(inner :f| _) .fld", with the inner term unparsed in the context locked by the left adjoint. *)
           unparse_modal_field vars fm plus_lock itm (Field.to_string fld) (show_ins ins) li ri)
-  | UU (mode, n) -> unparse_universe vars mode n !universes li ri
+  | UU (mode, n, _) -> unparse_universe vars mode n !universes li ri
   | Inst (_, ty, tyargs) -> unparse_inst vars ty vars tyargs li ri
   | Pi { cods; _ } ->
       (* The relevant dimension of a pi-type for notation purposes is its outer (unfiltered) dimension, that of the codomains. *)

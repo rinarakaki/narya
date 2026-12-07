@@ -3565,7 +3565,7 @@ let install () =
               (fun _ obs loc ->
                 match obs with
                 | [ Token (Ident [ uname ], _) ] when uname = name ->
-                    { value = Synth (UU mode); loc }
+                    { value = Synth (UU (mode, Level.base)); loc }
                 | _ -> invalid ?loc "universe");
             pattern = (fun _ loc -> fatal ?loc (Invalid_notation_pattern "universe"));
             (* Universes are never part of case trees. *)

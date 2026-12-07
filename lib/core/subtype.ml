@@ -17,7 +17,7 @@ let () =
 
 let add subtype supertype =
   match (Global.find_const subtype, Global.find_const supertype) with
-  | Definition { ty = UU (_, subdim); _ }, Definition { ty = UU (_, superdim); _ } -> (
+  | Definition { ty = UU (_, subdim, _); _ }, Definition { ty = UU (_, superdim, _); _ } -> (
       match (D.compare_zero subdim, D.compare_zero superdim) with
       | Zero, Zero ->
           S.modify

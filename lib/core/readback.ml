@@ -872,7 +872,7 @@ and readback_at_type : type mode a z s.
   (* Reading back canonical types themselves (data, codata, record), *at* a universe, happens only for potential terms. *)
   | ( Canonical
         (type hmode m n mn)
-        ((_, UU (_, mk), ins0, boundary) :
+        ((_, UU (_, mk, _), ins0, boundary) :
           (hmode, kinetic) head
           * (mode, m, n) canonical
           * (mn, m, n) insertion
@@ -1135,7 +1135,7 @@ and readback_head : type mode s c z.
               | None -> with_perm (letonly ()))
           (* Otherwise, we bind the variables of the metavariable's context with a let-only. *)
           | None -> with_perm (letonly ())))
-  | UU (mode, n) -> UU (mode, n)
+  | UU (mode, n, level) -> UU (mode, n, level)
   | Pi args -> readback_pi ctx args
   (* Read back a case tree stuck on a match, as a let-only binding the variables of that match's context to the values they had when it got stuck, around the match itself (ascribed with its type).  The let-only is abbreviable by the display settings if it appears inside a term (as the value of a metavariable), but not if it is what the "about" command was asked to display. *)
   | Stuck { env; tm; display = termctx, ty } -> (
@@ -1673,7 +1673,7 @@ and readback_permuted_codata : type mode a b m k mk e n.
           (* We basically go back to the Canonical case of readback_at. *)
           match (force_eval value, view_type (Lazy.force pty) "readback_permuted_codata") with
           | ( Val (Canonical { canonical = Codata pargs; ins = pins; tyargs = ptyargs; _ }),
-              Canonical (_, UU (_, pmk), pins0, pboundary) ) -> (
+              Canonical (_, UU (_, pmk, _), pins0, pboundary) ) -> (
               let Eq = eq_of_ins_zero pins0 in
               match (D.compare (TubeOf.uninst ptyargs) pmk, is_id_ins pins) with
               | Eq, Some cm_cn ->
@@ -1697,7 +1697,7 @@ and uninstantiate : type mode. mode Mode.t -> (mode, kinetic) value -> mode norm
   match view_term ty with
   | Neu { head; args = Snoc (base_args, Inst (_, insargs)); value; ty = instty } -> (
       match view_type (Lazy.force instty) "uninstantiate" with
-      | Canonical (_, UU (_, umk), uins, uargs) -> (
+      | Canonical (_, UU (_, umk, level), uins, uargs) -> (
           let Eq = eq_of_ins_zero uins in
           (* The universe the instantiated type belongs to has exactly its uninstantiated dimensions. *)
           match D.compare umk (TubeOf.uninst insargs) with
@@ -1710,7 +1710,7 @@ and uninstantiate : type mode. mode Mode.t -> (mode, kinetic) value -> mode norm
               let inner =
                 TubeOf.mmap { map = (fun _ [ nf ] -> uninstantiate mode nf.tm) } [ uargs ] in
               let boundary = TubeOf.plus_tube (TubeOf.plus insargs) outer inner in
-              let uty = lazy (inst (universe mode (TubeOf.out insargs)) boundary) in
+              let uty = lazy (inst (universe_at level mode (TubeOf.out insargs)) boundary) in
               {
                 tm = Neu { head; args = base_args; value = uninstantiate_value value; ty = uty };
                 ty = uty;

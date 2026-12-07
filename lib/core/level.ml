@@ -58,3 +58,10 @@ let rec to_int (l : t) : int option =
   | Var () -> Some 0
   | Level (Shifted (l', s)) -> Option.map (fun n -> n + Shift.to_int s) (to_int l')
   | Level Top -> None
+
+(* How debugging output shows the level of a universe: nothing for the level variable itself. *)
+let to_suffix (l : t) : string =
+  match to_int l with
+  | Some 0 -> ""
+  | Some n -> "^" ^ string_of_int n
+  | None -> "^⊤"

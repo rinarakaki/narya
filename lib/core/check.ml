@@ -33,7 +33,7 @@ module Oracle = Query.Make (OracleData)
 let rec typefam : type mode a b. (mode, a, b) Ctx.t -> (mode, kinetic) value -> int =
  fun ctx ty ->
   match view_type ~severity:Asai.Diagnostic.Error ty "typefam" with
-  | Canonical (_, UU (_, n), _, _) -> (
+  | Canonical (_, UU (_, n, _), _, _) -> (
       match D.compare n D.zero with
       | Eq -> 0
       | Neq -> fatal (Unimplemented "higher-dimensional datatypes"))
@@ -170,7 +170,7 @@ let rec motive_of_family : type dom window mode a b.
         MT.fold_map_right
           { foldmap = (fun _ x y -> folder x y) }
           newdoms
-          (UU (Ctx.mode ctx, D.zero)) in
+          (UU (Ctx.mode ctx, D.zero, Level.base)) in
       motive
   | _ -> fatal (Anomaly "non-family in motive_of_family")
 
@@ -895,7 +895,7 @@ let rec check : type mode a b s.
     (* Now we go through the canonical types. *)
     | Codata (fields, hints), Potential (head, apps, _) -> (
         match view_type ~severity ty "typechecking codata" with
-        | Canonical (_, UU (_mode, dim), ins, tyargs) -> (
+        | Canonical (_, UU (_mode, dim, _), ins, tyargs) -> (
             match (D.compare_zero dim, Endpoints.hott (), !gel_ok) with
             | Pos _, Some _, false ->
                 fatal (Unimplemented "general higher-dimensional types in HOTT: use glue")
@@ -908,7 +908,7 @@ let rec check : type mode a b s.
         | _ -> fatal (Universe_expected (`Check, "codatatype", PVal (ctx, ty))))
     | SelfRecord (fields, opacity, hints), Potential (head, apps, _) -> (
         match view_type ~severity ty "typechecking self-record" with
-        | Canonical (_, UU (_mode, dim), ins, tyargs) -> (
+        | Canonical (_, UU (_mode, dim, _), ins, tyargs) -> (
             match (D.compare_zero dim, Endpoints.hott (), !gel_ok) with
             | Pos _, Some _, false ->
                 fatal (Unimplemented "general higher-dimensional types in HOTT: use glue")
@@ -934,7 +934,7 @@ let rec check : type mode a b s.
         | _ -> fatal (Universe_expected (`Check, "codatatype", PVal (ctx, ty))))
     | Record (xs, fields, opacity, hints), Potential (head, apps, _) -> (
         match view_type ~severity ty "typechecking record" with
-        | Canonical (_, UU (_mode, dim), ins, tyargs) -> (
+        | Canonical (_, UU (_mode, dim, _), ins, tyargs) -> (
             match (D.compare_zero dim, Endpoints.hott (), !gel_ok) with
             | Pos _, Some _, false ->
                 fatal (Unimplemented "general higher-dimensional types in HOTT: use glue")
@@ -2133,7 +2133,7 @@ and check_var_match : type dom modality mode a b bm.
             match D.compare dim (TubeOf.inst tyfam_args) with
             | Neq -> fatal (Dimension_mismatch ("check_var_match", dim, TubeOf.inst tyfam_args))
             | Eq -> tyfam_args)
-        | Canonical (_, UU (_mode, n), ins, tyfam_args) -> (
+        | Canonical (_, UU (_mode, n, _), ins, tyfam_args) -> (
             let Eq = eq_of_ins_zero ins in
             match D.compare dim n with
             | Neq -> fatal (Dimension_mismatch ("check_var_match", dim, n))
@@ -3790,9 +3790,9 @@ and synth : type mode a b s.
                 let (Wrap ctx_lock) = Ctx.total_locks ctx in
                 fatal ?loc:keyname.loc (Key_mismatch (cell, ctx_lock)))
         | Error e -> modalcell_fatal "checking key" (e :> modality_error))
-    | UU umode, _ -> (
+    | UU (umode, level), _ -> (
         match Modal.Mode.compare umode mode with
-        | Eq -> (realize status (Term.UU (mode, D.zero)), universe mode D.zero)
+        | Eq -> (realize status (Term.UU (mode, D.zero, level)), universe_ty_at level mode D.zero)
         | Neq -> fatal (Mode_mismatch (`User, "synthesizing universe", umode, None, mode)))
     | Pi (xs, modality, dom, cod), _ -> (
         match Modality.of_name_tgt mode modality.value with
@@ -3838,7 +3838,7 @@ and synth : type mode a b s.
             match view_type domty "higher pi domain" with
             | Canonical
                 (type hmode m k km)
-                ((_, UU (_dmode, k), ins, edoms) :
+                ((_, UU (_dmode, k, _), ins, edoms) :
                   (hmode, kinetic) head
                   * (dom, k, m) canonical
                   * (km, k, m) insertion
@@ -3878,7 +3878,7 @@ and synth : type mode a b s.
                           match view_type codty "higher pi codomain" with
                           | Canonical
                               (type hmode n2 m2 nm2)
-                              ((_, UU (codmode, n), ins', ecodt) :
+                              ((_, UU (codmode, n, _), ins', ecodt) :
                                 (hmode, kinetic) head
                                 * (mode, n2, m2) canonical
                                 * (nm2, n2, m2) insertion
@@ -4585,7 +4585,7 @@ and synth_apps : type mode a b.
         let Eq = eq_of_ins_zero ins in
         synth_app ctx filter sfn doms cods tyargs fn args
     (* We can also "apply" a higher-dimensional *type*, leading to a (further) instantiation of it.  Here the number of arguments must exactly match *some* integral instantiation. *)
-    | Canonical (_, UU _, _, tyargs) -> synth_inst ctx sfn tyargs fn args
+    | Canonical (_, UU (_, _, level), _, tyargs) -> synth_inst ctx sfn level tyargs fn args
     (* Something that synthesizes a type that isn't a pi-type or a universe cannot be applied to anything, but this is a user error, not a bug. *)
     | _ ->
         fatal ?loc:sfn.loc (Applying_nonfunction_nontype (PTerm (ctx, sfn.value), PVal (ctx, sty)))
@@ -4758,6 +4758,7 @@ and synth_app : type dom modality mode a b k n.
 and synth_inst : type mode a b n.
     (mode, a, b) Ctx.t ->
     (mode, b, kinetic) term located ->
+    Level.t ->
     (D.zero, n, n, mode normal) TubeOf.t ->
     a check located ->
     (Asai.Range.t option * a check option located * [ `Implicit | `Explicit ] located) list ->
@@ -4765,7 +4766,7 @@ and synth_inst : type mode a b n.
     * (mode, kinetic) value
     * a check located
     * (Asai.Range.t option * a check option located * [ `Implicit | `Explicit ] located) list =
- fun ctx sfn tyargs fn args ->
+ fun ctx sfn level tyargs fn args ->
   let n = TubeOf.inst tyargs in
   match D.compare_zero n with
   | Zero -> fatal (Instantiating_zero_dimensional_type (PTerm (ctx, sfn.value)))
@@ -4810,7 +4811,7 @@ and synth_inst : type mode a b n.
       let cargs = TubeOf.of_cube_bwv m k msuc l cargs in
       let nargs = TubeOf.of_cube_bwv m k msuc l nargs in
       ( { value = Term.Inst (Kinetic, sfn.value, cargs); loc = newloc },
-        tyof_inst (Ctx.mode ctx) tyargs nargs,
+        tyof_inst (Ctx.mode ctx) level tyargs nargs,
         newfn,
         rest )
 
@@ -5180,7 +5181,7 @@ let rec synth_mode : type a. a check located -> Modal.Mode.wrapped option =
                   | Ok (Wrap modality) -> Some (Wrap (Modality.tgt modality))
                   | Error _ -> None)
               | None -> None))
-      | Synth (UU mode) -> Some (Wrap mode)
+      | Synth (UU (mode, _)) -> Some (Wrap mode)
       | Synth (Let (_, _, _, body)) -> synth_mode body
       | Synth (Letrec (_, _, body)) -> synth_mode body
       | Synth (Letonly (_, _, body)) -> synth_mode (locate_opt body.loc (Synth body.value))

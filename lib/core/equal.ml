@@ -384,10 +384,10 @@ and equal_head : type mode a b.
           Some (equal_env ctx env1 env2 (Global.find_meta meta1).termctx)
       | Neq, _ -> Some (Error (Metas (meta1, meta2)))
       | _, Neq -> None)
-  | UU (_, m), UU (_, n) -> (
-      (* Two universes are equal precisely when they have the same dimension, in which case they also automatically have the same type (a standard instantiation of a (higher) universe of that same dimension).  We don't need to compare the modes because the type of this function guarantees they are at the same mode. *)
+  | UU (_, m, l1), UU (_, n, l2) -> (
+      (* Two universes are equal precisely when they have the same dimension and, if universe levels are enforced, the same level, in which case they also automatically have the same type (a standard instantiation of a (higher) universe of that same dimension).  We don't need to compare the modes because the type of this function guarantees they are at the same mode. *)
       match D.compare m n with
-      | Eq -> return ()
+      | Eq when (not !Level.enabled) || Level.equal l1 l2 -> return ()
       | _ -> None)
   | ( Pi
         (type xdom xmodality xk n)
