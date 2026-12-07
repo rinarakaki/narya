@@ -119,7 +119,7 @@ Without `-universe-levels`, every universe belongs to itself (`Type : Type`), as
 | L1 unknown is not taken for known | holes record unknown; a part that synthesises the sort of types records unknown; E0400 where a level is required | `test/black/universe-levels.t` |
 | C1 a collected level is at least the level of each part | the frames of section 5; a type checked as a type of its own that records no level, or less than its value's universe, is an internal error (`Check.check_sort`) | not in the suite; planting either bug makes the HOTT library fail to build with the internal error |
 | D1, D2 displacement | readback and evaluation of displacements | examples in `test/black/universe-levels.t` |
-| F1 coherence | the argument in section 8; planned: tests | |
+| F1 coherence | the argument in section 8 | transport, lifting and identifications in dimensions 1 to 3, in `test/black/universe-levels.t` |
 | F2 no fibrancy at unknown level | a function type at `⊤` and the sort of types have no fibrancy fields, and nothing is displaced to `⊤` (`Norm.eval`, `Value.universe`, `Level.displacement_of`) | |
 | The HOTT library behaves as without levels | separate bootstrap per mode | `test/black/hott.t` |
 
@@ -127,7 +127,7 @@ Without `-universe-levels`, every universe belongs to itself (`Type : Type`), as
 
 - No consistency proof or model is given for the theory with universe levels, with or without higher observational type theory.
 - There is no cumulativity under type formers (section 3).
-- Displaced datatypes and codatatypes are distinct from each other, so, for instance, `glue^1` needs a bisimulation displaced by 1.
+- Displaced datatypes and codatatypes are distinct from each other.  So, for instance, `glue^1` needs a relation into `Type^1`, since there is no cumulativity under type formers, and a bisimulation in `isBisim^1`, so a glue type at the level variable can be used in `Id Type^1` by cumulativity but not rebuilt there with `glue^1`.
 - There is one level variable per definition, and no quantification over levels.
 - An internal form of implicit type argument is refused with universe levels (E0100).  No syntax produces it today.
 - The levels of types containing holes are not inferred (section 7).

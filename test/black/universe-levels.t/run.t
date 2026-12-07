@@ -48,6 +48,88 @@ their identity types, computes as it does without universe levels.
   >   : Type^1
   [1]
 
+A function type's fibrancy fields are computed at its own level, but their
+types at the level of the universe that it is reached through, so the two can
+differ.  Transport and lifting agree all the same, whether the function types
+of a family are at the level of their parts (F), at a higher level (G), or
+reached through a definition at a higher level (H and L), and so do
+identifications between those types.  A glue type belongs to Id Type^1 as well
+as to Id Type.  See requirement F1 in docs/universe-levels.md.
+
+  $ narya -universe-levels coherence.ny
+  a1 ↦ A2 .trr (f0 (A2 .trl a1))
+    : A1 → A1
+  
+  a1 ↦ A2 .trr (f0 (A2 .trl a1))
+    : A1 → A1
+  
+  a1 ↦ A2 .trr (f0 (A2 .trl a1))
+    : A1 → A1
+  
+  a1 ↦ A2 .trr (f0 (A2 .trl a1))
+    : A1 → A1
+  
+
+There is no cumulativity under type formers, though, so glue^1, which expects a
+relation into Type^1, doesn't accept one into Type.
+
+  $ narya -universe-levels -e 'axiom A0 : Type' -e 'axiom A1 : Type' -e 'axiom R : A0 → A1 → Type' -e 'axiom Rb : isBisim A0 A1 R' -e 'def g2 : Id Type^1 A0 A1 ≔ glue^1 A0 A1 R Rb'
+   ￫ error[E0401]
+   ￭ command-line exec string
+   1 | def g2 : Id Type^1 A0 A1 ≔ glue^1 A0 A1 R Rb
+     ^ term synthesized type
+         A0 → A1 → Type
+       but is being checked against type
+         A0 → A1 → Type^1
+       unequal head head head terms:
+         Type
+       does not equal
+         Type^1
+  
+  [1]
+
+In two and three dimensions, transport in a function type goes through the
+field id of the fibrancy of the lower-dimensional one, which can't be used
+directly.  It agrees as well.
+
+  $ narya -universe-levels coherence2.ny
+  B22 (A22 (A02 .liftl a01) (A12 .liftl a11) .liftl a21)
+      (f02 (A02 .liftl a01)) (f12 (A12 .liftl a11))
+    .trr (f20 (A22 (A02 .liftl a01) (A12 .liftl a11) .trl a21))
+    : B21 a21 (f01 a01) (f11 a11)
+  
+  B22 (A22 (A02 .liftl a01) (A12 .liftl a11) .liftl a21)
+      (f02 (A02 .liftl a01)) (f12 (A12 .liftl a11))
+    .trr (f20 (A22 (A02 .liftl a01) (A12 .liftl a11) .trl a21))
+    : B21 a21 (f01 a01) (f11 a11)
+  
+  B22 (A22 (A02 .liftl a01) (A12 .liftl a11) .liftl a21)
+      (f02 (A02 .liftl a01)) (f12 (A12 .liftl a11))
+    .trr (f20 (A22 (A02 .liftl a01) (A12 .liftl a11) .trl a21))
+    : B21 a21 (f01 a01) (f11 a11)
+  
+
+  $ narya -universe-levels coherence3.ny
+  B222
+      (A222 (A022 (A002 .liftl a001) (A012 .liftl a011) .liftl a021)
+           (A122 (A102 .liftl a101) (A112 .liftl a111) .liftl a121)
+           (A202 (A002 .liftl a001) (A102 .liftl a101) .liftl a201)
+           (A212 (A012 .liftl a011) (A112 .liftl a111) .liftl a211)
+       .liftl a221)
+      (f022 (A022 (A002 .liftl a001) (A012 .liftl a011) .liftl a021))
+      (f122 (A122 (A102 .liftl a101) (A112 .liftl a111) .liftl a121))
+      (f202 (A202 (A002 .liftl a001) (A102 .liftl a101) .liftl a201))
+      (f212 (A212 (A012 .liftl a011) (A112 .liftl a111) .liftl a211))
+    .trr
+      (f220
+         (A222 (A022 (A002 .liftl a001) (A012 .liftl a011) .liftl a021)
+              (A122 (A102 .liftl a101) (A112 .liftl a111) .liftl a121)
+              (A202 (A002 .liftl a001) (A102 .liftl a101) .liftl a201)
+              (A212 (A012 .liftl a011) (A112 .liftl a111) .liftl a211)
+          .trl a221))
+    : B221 a221 (f021 a021) (f121 a121) (f201 a201) (f211 a211)
+  
+
 Most of the tests below use -parametric, where there are no fibrancy fields.
 
 With the flag, a caret followed immediately by a numeral raises the universe
