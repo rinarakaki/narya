@@ -100,7 +100,7 @@ module Ordered = struct
         Degctx
           ( Suc (Zero (Eq Unit), Inject (Plus_proj mode), Suc (Zero, Proj mode)),
             Emp mode,
-            Emp (mode, l) )
+            Emp (mode, l, Level.no_shift) )
     | Snoc (ctx', entry, ax) -> (
         let (Degctx (kb, newctx', env)) = degenerate ctx' l in
         let mn = Ctx.dim_entry entry in

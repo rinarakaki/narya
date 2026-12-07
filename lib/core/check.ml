@@ -1014,7 +1014,7 @@ let rec check : type mode a b s.
                       | _ ->
                           let pfn =
                             match fn.value with
-                            | Const c -> PConstant c
+                            | Const (c, s) when Level.is_no_shift s -> PConstant c
                             | _ -> PTerm (ctx, sfn) in
                           fatal ?loc:fn.loc (No_implicit_goal_arg (pfn, PVal (ctx, ty)))) in
                 (* We build the implicit application term and its type. *)
@@ -1540,7 +1540,7 @@ and check_letonly_clauses : type mode a b k e.
   match clauses with
   | No_clauses ->
       let mode = Ctx.mode ctx in
-      Checked_letonly_clauses (Emp (mode, k), Emp (mode, k), Ctx.empty mode)
+      Checked_letonly_clauses (Emp (mode, k), Emp (mode, k, Level.no_shift), Ctx.empty mode)
   | Clause (clauses, x, modality, rty, tm) ->
       let (Checked_letonly_clauses (tmenv, venv, bodyctx)) = check_letonly_clauses ctx k clauses in
       check_letonly_clause ctx bodyctx venv tmenv x modality rty tm
@@ -2742,10 +2742,16 @@ and check_data : type mode a b i.
             let err = Code.Invalid_constructor_type (c, Left "head must be current datatype") in
             match eval_term (Ctx.env newctx) coutput with
             | Neu
-                { head = Live (Const { name = out_head; ins }); args = out_apps; value = _; ty = _ }
-              -> (
+                {
+                  head = Live (Const { name = out_head; ins; shift });
+                  args = out_apps;
+                  value = _;
+                  ty = _;
+                } -> (
                 match head with
-                | Constant (cc, _, n) when cc = out_head && Option.is_some (is_id_ins ins) -> (
+                | Constant (cc, _, n)
+                  when cc = out_head && Level.is_no_shift shift && Option.is_some (is_id_ins ins)
+                  -> (
                     match D.compare_zero n with
                     | Pos _ ->
                         fatal ?loc:output.loc
@@ -2957,9 +2963,9 @@ and check_codata : type mode a b n et.
           in
           with_loc self_ty.loc @@ fun () ->
           match (eself_ty, status) with
-          | ( Neu { head = Live (Const { name; ins = _ }); args; value = _; ty = _ },
+          | ( Neu { head = Live (Const { name; ins = _; shift }); args; value = _; ty = _ },
               Potential (Constant (pname, _, _), pargs, _) ) ->
-              if name = pname then
+              if name = pname && Level.is_no_shift shift then
                 match equal_apps ctx args pargs with
                 | None -> fatal (Invalid_self_variable_type (fld, Left "unequal parameters"))
                 | Some (Error why) -> fatal (Invalid_self_variable_type (fld, Right why))
@@ -3787,12 +3793,13 @@ and synth : type mode a b s.
             | Neq, None ->
                 (* If the modalities are not equal, and the key is not unique, then the user should have given an explicit key. *)
                 fatal (Missing_key (modality, lock))))
-    | Const name, _ -> (
+    | Const (name, shift), _ -> (
         (* If this is one of the constants currently being defined, record the occurrence for any active occurrence-analysis scope (e.g. the argument telescope of a datatype constructor, or the value of a let binding). *)
         Positivity.record_const name;
         let (Definition { mode; ty; _ }) = Global.find_const name in
         match Modal.Mode.compare mode (Ctx.mode ctx) with
-        | Eq -> (realize status (Const name), eval_term (Emp (mode, D.zero)) ty)
+        (* The type of a displaced constant is displaced too. *)
+        | Eq -> (realize status (Const (name, shift)), eval_term (Emp (mode, D.zero, shift)) ty)
         | Neq -> fatal (Mode_mismatch (`User, "synthesizing constant", mode, None, Ctx.mode ctx)))
     | Field (tm, fld, lock), _ -> (
         (* To take a field of something, the type of the something must be a record-type that contains such a field, possibly substituted to a higher dimension and instantiated.  For a modal field the term is synthesized in a context locked by the left adjoint of the field's adjunction, which the user must specify (since we don't yet know the field's adjunction, different types could reuse the field name).  An unannotated projection uses the identity modality. *)
@@ -5187,7 +5194,7 @@ let rec synth_mode : type a. a check located -> Modal.Mode.wrapped option =
       | Weaken (x, Eq) -> synth_mode (locate_opt tm.loc x)
       | Synth (Var (_, _)) -> None
       (* Each constant stores its mode. *)
-      | Synth (Const name) ->
+      | Synth (Const (name, _)) ->
           let (Definition { mode; _ }) = Global.find_const name in
           Some (Wrap mode)
       (* A field projection's mode is the mode of the term being projected, unless there is a modal locking annotation, in which case it is the target of that modality (the annotation names the left adjoint, whose source is the term's mode and whose target is the projection's mode). *)

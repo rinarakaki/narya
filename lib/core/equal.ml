@@ -368,14 +368,15 @@ and equal_head : type mode a b.
       else
         Some
           (Error (Variables (PTerm (ctx, readback_head ctx x), PTerm (ctx, readback_head ctx y))))
-  | Const { name = c1; ins = i1 }, Const { name = c2; ins = i2 } -> (
+  | Const { name = c1; ins = i1; shift = s1 }, Const { name = c2; ins = i2; shift = s2 } -> (
       let* () = Some (guard (c1 = c2) (Unequal.Constants (c1, c2))) in
+      (* Different displacements of a constant are different constants, which are reported as the terms they read back to. *)
       match D.compare (cod_left_ins i1) (cod_left_ins i2) with
-      | Eq ->
+      | Eq when Level.equal_shift s1 s2 ->
           let To d1, To d2 = (deg_of_ins i1, deg_of_ins i2) in
           let* () = ErrOpt.of_opt (deg_equiv d1 d2) in
           return ()
-      | Neq -> None)
+      | _ -> None)
   | Meta { meta = meta1; env = env1; ins = i1 }, Meta { meta = meta2; env = env2; ins = i2 } -> (
       match (Meta.compare meta1 meta2, D.compare (cod_left_ins i1) (cod_left_ins i2)) with
       | Eq, Eq ->

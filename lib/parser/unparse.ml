@@ -79,7 +79,7 @@ let get_notation : type mode n s. [> `Term of (mode, n, s) term | `Constr of Con
   let open Monad.Ops (Monad.Maybe) in
   let* { keys = _; notn; pat_slots; val_args; inner_symbols } =
     match head with
-    | `Term (Const c) -> print_notation (`Constant c)
+    | `Term (Const (c, shift)) when Level.is_no_shift shift -> print_notation (`Constant c)
     | `Constr c -> print_notation (`Constr (c, Bwd.length args))
     (* TODO: Can we associate notations to Fields too? *)
     | _ -> None in
@@ -669,11 +669,16 @@ let rec unparse : type mode n lt ls rt rs s.
  fun vars tm li ri ->
   match tm with
   | Var x -> unlocated (Ident (Names.lookup vars x, []))
-  | Const c -> (
-      match print_notation (`Constant c) with
-      | Some { keys = _; notn = Wrap notn; pat_slots = []; val_args = []; inner_symbols } ->
+  | Const (c, shift) -> (
+      match (Level.shift_suffix shift, print_notation (`Constant c)) with
+      | None, Some { keys = _; notn = Wrap notn; pat_slots = []; val_args = []; inner_symbols } ->
           unparse_notation notn [] inner_symbols li ri
-      | _ -> unlocated (Ident (constant_name vars (Scope.name_of c), [])))
+      | None, _ -> unlocated (Ident (constant_name vars (Scope.name_of c), []))
+      (* A displaced constant is shown by its name and its displacement, even if it has a notation. *)
+      | Some n, _ ->
+          unlocated
+            (Level_shift
+               (unlocated (Ident (constant_name vars (Scope.name_of c), [])), unlocated n, [])))
   | Meta (v, _) -> (
       (* A metavariable to which an alias in scope refers, such as the metavariable of a let-rec variable in a hole in the definition of one of its siblings, is displayed as the name of that alias, just as a variable let-bound to it would be. *)
       match Names.alias_name vars v with

@@ -9,7 +9,7 @@ let rec term : type mode a s. (File.t -> File.t) -> (mode, a, s) term -> (mode, 
  fun f tm ->
   match tm with
   | Var i -> Var i
-  | Const c -> Const (Constant.remake f c)
+  | Const (c, shift) -> Const (Constant.remake f c, shift)
   | Meta (m, s) -> Meta (Meta.remake f m, s)
   | Field (e, Modal (modality, al, tm), fld, fldins) ->
       Field (e, Modal (modality, al, term f tm), fld, fldins)

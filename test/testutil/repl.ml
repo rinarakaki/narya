@@ -52,7 +52,7 @@ let def (name : string) (ty : string) (tm : string) : unit =
       let rty = parse_term ty in
       let rtm = parse_term tm in
       let cty = check_type rty in
-      let ety = eval_term (Emp (test_mode, D.zero)) cty in
+      let ety = eval_term (Emp (test_mode, D.zero, Level.no_shift)) cty in
       Reporter.trace "when checking case tree" @@ fun () ->
       Global.add const (Definition { mode = test_mode; tm = `Axiom; ty = cty });
       let tree =
@@ -68,11 +68,11 @@ let equal_at (tm1 : string) (tm2 : string) (ty : string) : unit =
   let rtm1 = parse_term tm1 in
   let rtm2 = parse_term tm2 in
   let cty = check_type rty in
-  let ety = eval_term (Emp (test_mode, D.zero)) cty in
+  let ety = eval_term (Emp (test_mode, D.zero, Level.no_shift)) cty in
   let ctm1 = check_term rtm1 ety in
   let ctm2 = check_term rtm2 ety in
-  let etm1 = eval_term (Emp (test_mode, D.zero)) ctm1 in
-  let etm2 = eval_term (Emp (test_mode, D.zero)) ctm2 in
+  let etm1 = eval_term (Emp (test_mode, D.zero, Level.no_shift)) ctm1 in
+  let etm2 = eval_term (Emp (test_mode, D.zero, Level.no_shift)) ctm2 in
   match Equal.equal_at (Ctx.empty test_mode) etm1 etm2 ety with
   | Error _ -> raise (Failure "Unequal terms")
   | Ok () -> ()
@@ -83,11 +83,11 @@ let unequal_at (tm1 : string) (tm2 : string) (ty : string) : unit =
   let rtm1 = parse_term tm1 in
   let rtm2 = parse_term tm2 in
   let cty = check_type rty in
-  let ety = eval_term (Emp (test_mode, D.zero)) cty in
+  let ety = eval_term (Emp (test_mode, D.zero, Level.no_shift)) cty in
   let ctm1 = check_term rtm1 ety in
   let ctm2 = check_term rtm2 ety in
-  let etm1 = eval_term (Emp (test_mode, D.zero)) ctm1 in
-  let etm2 = eval_term (Emp (test_mode, D.zero)) ctm2 in
+  let etm1 = eval_term (Emp (test_mode, D.zero, Level.no_shift)) ctm1 in
+  let etm2 = eval_term (Emp (test_mode, D.zero, Level.no_shift)) ctm2 in
   match Equal.equal_at (Ctx.empty test_mode) etm1 etm2 ety with
   | Error _ -> ()
   | Ok () -> raise (Failure "Equal terms")
@@ -98,7 +98,7 @@ let print (tm : string) : unit =
   match rtm with
   | { value = Synth rtm; loc } ->
       let ctm, ety = synth Kinetic (Ctx.empty test_mode) { value = rtm; loc } in
-      let etm = eval_term (Emp (test_mode, D.zero)) ctm in
+      let etm = eval_term (Emp (test_mode, D.zero, Level.no_shift)) ctm in
       Readback.Displaying.run ~env:true @@ fun () ->
       let btm = readback_at Kinetic (Ctx.empty test_mode) etm ety in
       let utm = unparse Names.empty btm No.Interval.entire No.Interval.entire in

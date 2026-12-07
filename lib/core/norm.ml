@@ -12,8 +12,9 @@ open Act
 open Printable
 open View
 
-(* The result of evaluating a constant depends only on its name, the dimension of the environment, its mode, and the global state.  Since constants are evaluated over and over (and evaluating one at dimension n recursively evaluates it at all lower dimensions to instantiate its type), we cache the results.  This is especially important for glued evaluation, where the neutral for a constant survives instead of being realized away, so that its lazy type and lazy value are forced (expensively) whenever some occurrence of it is applied or acted on; the cache shares those forcings among all occurrences.  The cache is stored per-origin in a Versioned so that undo and rewind discard it appropriately, and it is cleared by Global whenever the meaning of any constant or metavariable changes, since cached values may incorporate evaluations of other constants and metavariables. *)
-type cached_const = Cached_const : 'mode Mode.t * 'm D.t * ('mode, kinetic) value -> cached_const
+(* The result of evaluating a constant depends only on its name, its displacement, the dimension of the environment, its mode, and the global state.  Since constants are evaluated over and over (and evaluating one at dimension n recursively evaluates it at all lower dimensions to instantiate its type), we cache the results.  This is especially important for glued evaluation, where the neutral for a constant survives instead of being realized away, so that its lazy type and lazy value are forced (expensively) whenever some occurrence of it is applied or acted on; the cache shares those forcings among all occurrences.  The cache is stored per-origin in a Versioned so that undo and rewind discard it appropriately, and it is cleared by Global whenever the meaning of any constant or metavariable changes, since cached values may incorporate evaluations of other constants and metavariables. *)
+type cached_const =
+  | Cached_const : 'mode Mode.t * 'm D.t * Level.shift * ('mode, kinetic) value -> cached_const
 
 let const_cache : cached_const list Constant.Map.t Origin.Versioned.t =
   Origin.Versioned.make ~default:(fun () -> Constant.Map.empty) ~inherit_values:false
@@ -21,24 +22,24 @@ let const_cache : cached_const list Constant.Map.t Origin.Versioned.t =
 let () = Global.register_invalidator (fun () -> Origin.Versioned.set const_cache Constant.Map.empty)
 
 let find_cached_const : type mode m.
-    Constant.t -> m D.t -> mode Mode.t -> (mode, kinetic) value option =
- fun name dim mode ->
+    Constant.t -> m D.t -> Level.shift -> mode Mode.t -> (mode, kinetic) value option =
+ fun name dim shift mode ->
   match Constant.Map.find_opt name (Origin.Versioned.get const_cache) with
   | None -> None
   | Some entries ->
       List.find_map
-        (fun (Cached_const (mode', dim', v)) ->
+        (fun (Cached_const (mode', dim', shift', v)) ->
           match (Mode.compare mode' mode, D.compare dim' dim) with
-          | Eq, Eq -> Some (v : (mode, kinetic) value)
+          | Eq, Eq when Level.equal_shift shift' shift -> Some (v : (mode, kinetic) value)
           | _ -> None)
         entries
 
 let add_cached_const : type mode m.
-    Constant.t -> m D.t -> mode Mode.t -> (mode, kinetic) value -> unit =
- fun name dim mode v ->
+    Constant.t -> m D.t -> Level.shift -> mode Mode.t -> (mode, kinetic) value -> unit =
+ fun name dim shift mode v ->
   Origin.Versioned.modify const_cache
     (Constant.Map.update name (fun e ->
-         Some (Cached_const (mode, dim, v) :: Option.value ~default:[] e)))
+         Some (Cached_const (mode, dim, shift, v) :: Option.value ~default:[] e)))
 
 (* Since some entries in an environment are lazy and some aren't, lookup_cube returns a cube whose entries belong to an existential type, along with a function to act on any element of that type and force it into a value.  It also returns an accumulated operator by which to act, first selecting an entry in the cube with a face and then acting on that value by a degeneracy.  Finally, it also returns an accumulated modal key substitution. *)
 type (_, _) looked_up_cube =
@@ -176,9 +177,11 @@ and eval : type mode m b s. (mode, m, b) env -> (mode, b, s) term -> (mode, s) e
  fun env tm ->
   match tm with
   | Var v -> Val (lookup env v)
-  | Const name -> (
+  | Const (name, shift) -> (
       let dim = dim_env env in
-      match find_cached_const name dim (mode_env env) with
+      (* A constant that occurs in the definition of a displaced constant is displaced along with it. *)
+      let shift = Level.compose_shift shift (displacement_env env) in
+      match find_cached_const name dim shift (mode_env env) with
       | Some v -> Val v
       | None -> (
           let (Definition { mode; ty = cty; tm = defn }) = Global.find_const name in
@@ -188,29 +191,30 @@ and eval : type mode m b s. (mode, m, b) env -> (mode, b, s) term -> (mode, s) e
               let ty =
                 lazy
                   (inst
-                     (eval_term (Emp (mode, dim)) cty)
+                     (eval_term (Emp (mode, dim, shift)) cty)
                      (TubeOf.build D.zero (D.zero_plus dim)
                         {
                           build =
                             (fun fa ->
                               (* To compute those lower-dimensional versions, we recursively evaluate the same constant in lower-dimensional contexts.  We use a fresh empty environment of the appropriate dimension, rather than acting on the caller's environment, so that this (cached) lazy doesn't retain arbitrary environments; the constant is closed, so the result is the same (and itself cached). *)
                               let tm =
-                                eval_term (Emp (mode, dom_sface (sface_of_tface fa))) (Const name)
-                              in
+                                eval_term
+                                  (Emp (mode, dom_sface (sface_of_tface fa), shift))
+                                  (Const (name, Level.no_shift)) in
                               (* We need to know the type of each lower-dimensional version in order to annotate it as a "normal" instantiation argument.  But we already computed that type while evaluating the term itself, since as a neutral term it had to be annotated with its type. *)
                               match tm with
                               | Neu { ty; _ } -> { tm; ty }
                               | _ ->
                                   fatal (Anomaly "eval of lower-dim constant not neutral/canonical"));
                         })) in
-              let head = Live (Const { name; ins = ins_zero dim }) in
+              let head = Live (Const { name; ins = ins_zero dim; shift }) in
               let result =
                 match defn with
                 | `Defined tree ->
                     (* Glued evaluation: we evaluate the definition lazily and return a neutral with that lazy evaluation stored. *)
-                    Neu { head; args = Emp; value = lazy_eval (Emp (mode, dim)) tree; ty }
+                    Neu { head; args = Emp; value = lazy_eval (Emp (mode, dim, shift)) tree; ty }
                 | `Axiom -> Neu { head; args = Emp; value = ready (Unrealized None); ty } in
-              add_cached_const name dim mode result;
+              add_cached_const name dim shift mode result;
               Val result
           | Neq ->
               fatal (Mode_mismatch (`Internal, "evaluating a constant", mode, None, mode_env env))))
@@ -250,7 +254,8 @@ and eval : type mode m b s. (mode, m, b) env -> (mode, b, s) term -> (mode, s) e
   | UU (mode, n, level) ->
       let m = dim_env env in
       let (Plus mn) = D.plus n in
-      Val (universe_at level mode (D.plus_out m mn))
+      (* In the definition of a displaced constant, every universe is displaced too. *)
+      Val (universe_at (Level.displace (displacement_env env) level) mode (D.plus_out m mn))
   | Inst (Potential, _, _) -> fatal (Evaluating_display_term "potential instantiation")
   | Inst (Kinetic, tm, args) -> (
       (* The arguments are an (n,k) tube, with k dimensions instantiated and n dimensions uninstantiated. *)
@@ -463,7 +468,7 @@ and eval : type mode m b s. (mode, m, b) env -> (mode, b, s) term -> (mode, s) e
                     env =
                       Ext
                         {
-                          env = Emp (codmode, mn);
+                          env = Emp (codmode, mn, displacement_env env);
                           plus = D.plus_zero (D.plus_out k k_l);
                           filter;
                           values = `Ok doms;
@@ -1125,7 +1130,8 @@ and tyof_field : type src f mode m s i.
       match is_id_ins codatains with
       | None -> fatal ~severity (No_such_field (`Degenerated_record eta, errfld))
       | Some mn -> tyof_field_giventype fm tm head eta env mn fields tyargs fld fldins)
-  | Canonical (head, UU (srcmode, m, _), ins, tyargs) -> (
+  (* The fibrancy fields of a type in a universe above the level variable are displaced to its level. *)
+  | Canonical (head, UU (srcmode, m, level), ins, tyargs) -> (
       let Eq = eq_of_ins_zero ins in
       let err = Code.No_such_field (`Type errtm, errfld) in
       match Fibrancy.FieldsMap.find_opt srcmode !Fibrancy.fields with
@@ -1135,7 +1141,7 @@ and tyof_field : type src f mode m s i.
           let env =
             Value.Ext
               {
-                env = Value.Emp (srcmode, m);
+                env = Value.Emp (srcmode, m, Level.displacement_of level);
                 plus = D.plus_zero m;
                 filter = Modality.filter_id srcmode m;
                 values;
@@ -1194,7 +1200,7 @@ and tyof_field_withname : type src f mode a b.
       | Some mn ->
           let err = Code.No_such_field (`Record (eta, phead head), errfld) in
           tyof_field_withname_giventype fm ctx tm ty eta env mn fields tyargs infld err)
-  | Canonical (_head, UU (srcmode, m, _), ins, tyargs) -> (
+  | Canonical (_head, UU (srcmode, m, level), ins, tyargs) -> (
       let Eq = eq_of_ins_zero ins in
       let err = Code.No_such_field (`Type errtm, errfld) in
       match Fibrancy.FieldsMap.find_opt srcmode !Fibrancy.fields with
@@ -1204,7 +1210,7 @@ and tyof_field_withname : type src f mode a b.
           let env =
             Value.Ext
               {
-                env = Value.Emp (srcmode, m);
+                env = Value.Emp (srcmode, m, Level.displacement_of level);
                 plus = D.plus_zero m;
                 filter = Modality.filter_id srcmode m;
                 values;
@@ -1408,7 +1414,7 @@ and eval_env : type mode a q n qn b.
   let qn = D.plus_out q q_n in
   let n = D.plus_right q_n in
   match tmenv with
-  | Emp (mode, _) -> Emp (mode, qn)
+  | Emp (mode, _) -> Emp (mode, qn, displacement_env env)
   (* another dimension here *)
   | Ext { env = tmenv; plus = m_k; values = Modal (modality, al, xss); filter = filt_m_n } ->
       let evalled_env : (mode, qn, _) Value.env = eval_env env q_n tmenv in

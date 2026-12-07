@@ -591,9 +591,9 @@ module Act = struct
                      ^ " doesn't factor through domain of "
                      ^ Modalcell.to_string c))))
     (* To act on a constant, we push as much of the degeneracy through the insertion as possible.  The actual degeneracy that gets pushed through doesn't matter, since it just raises the constant to an even higher dimension, and that dimension is stored in the insertion.  The key is actually completely ignored, since keys act by simply pushing through to variables, and constant have no variables in them. *)
-    | Const { name; ins } ->
+    | Const { name; ins; shift } ->
         let (Insfact_comp_ext (_, ins, _, _)) = insfact_comp_ext ins s in
-        Const { name; ins }
+        Const { name; ins; shift }
     (* Acting on a metavariable is similar to a constant, but now the inner degeneracy acts on the stored environment, as does the key. *)
     | Meta { meta; env; ins } ->
         let (Insfact_comp_ext (deg, ins, _, _)) = insfact_comp_ext ins s in

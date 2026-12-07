@@ -26,6 +26,21 @@ let enabled = ref false
 let base : t = S.var ()
 let top : t = S.top
 let shift_of_int (n : int) : shift = Shift.of_int n
+
+(* Displacements, by which a constant can be used with every level in its definition raised. *)
+let no_shift : shift = Shift.id
+let compose_shift (s1 : shift) (s2 : shift) : shift = Shift.compose s1 s2
+let equal_shift (s1 : shift) (s2 : shift) : bool = Shift.equal s1 s2
+let is_no_shift (s : shift) : bool = Shift.is_id s
+
+(* What follows "^" after a displaced constant: nothing if there is no displacement. *)
+let shift_suffix (s : shift) : string option =
+  if Shift.is_id s then None else Some (string_of_int (Shift.to_int s))
+
+(* How debugging output shows a displacement. *)
+let shift_to_suffix (s : shift) : string =
+  Option.fold ~none:"" ~some:(fun n -> "^" ^ n) (shift_suffix s)
+
 let shifted (l : t) (s : shift) : t = S.shifted l s
 let succ (l : t) : t = shifted l (Shift.of_int 1)
 
@@ -64,6 +79,12 @@ let rec to_int (l : t) : int option =
   | Var () -> Some 0
   | Level (Shifted (l', s)) -> Option.map (fun n -> n + Shift.to_int s) (to_int l')
   | Level Top -> None
+
+(* The displacement that takes the level variable to a finite level.  The top level is not a displacement of the level variable, so we take no displacement for it. *)
+let displacement_of (l : t) : shift =
+  match to_int l with
+  | Some n -> Shift.of_int n
+  | None -> no_shift
 
 (* What follows "^" after a universe at this level: nothing for the level variable itself.  The top level is shown as "⊤", although it cannot be written. *)
 let shift_string (l : t) : string option =

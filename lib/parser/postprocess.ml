@@ -82,7 +82,7 @@ let process_ident ctx loc parts =
           | "_root_" :: (_ :: _ as parts) -> parts
           | _ -> parts in
         match Scope.lookup scope_parts with
-        | Some c -> { value = Synth (Const c); loc }
+        | Some c -> { value = Synth (Const (c, Level.no_shift)); loc }
         | None -> (
             match parts with
             | [ str ] when Option.is_some (deg_of_name str) ->

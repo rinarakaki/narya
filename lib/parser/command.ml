@@ -1142,8 +1142,10 @@ let execute ~(action_taken : unit -> unit) ~(get_file : string -> Scope.trie) (c
                 let etm = Norm.eval_term (Ctx.env ctx) ctm in
                 match etm with
                 (* A defined *zero-dimensional* constant is displayed as its stored case tree, which shows the definition as written rather than as it computes.  This is more informative when possible, since the readback of a potential value falls back to a neutral application spine wherever a match is stuck.  We require dimension zero so that a degeneracy of such a constant isn't shown as the undegenerated stored tree, which would be wrong. *)
-                | Value.Neu { head = Value.Live (Const { name; ins }); args = Value.Emp; _ }
-                  when Option.is_some (is_id_ins ins)
+                | Value.Neu { head = Value.Live (Const { name; ins; shift }); args = Value.Emp; _ }
+                (* The stored case tree of a displaced constant is not displaced, so we don't show it. *)
+                  when Level.is_no_shift shift
+                       && Option.is_some (is_id_ins ins)
                        &&
                        match D.compare_zero (cod_left_ins ins) with
                        | Zero -> true

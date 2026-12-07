@@ -7,7 +7,7 @@ open Testutil.Testmode
 
 let roundtrip tm ty =
   Norm.eval_term
-    (Emp (test_mode, D.zero))
+    (Emp (test_mode, D.zero, Level.no_shift))
     (Readback.readback_at Readback.Kinetic (Ctx.empty test_mode) tm ty)
 
 let roundtrip_ok tm ty = equal_at tm (roundtrip tm ty) ty

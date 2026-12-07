@@ -114,7 +114,12 @@ module rec Value : sig
         key : ('mode, 'modality, 'lock, 'cod) Modalcell.t;
       }
         -> ('mode, kinetic) head
-    | Const : { name : Constant.t; ins : ('a, 'b, 'c) insertion } -> ('mode, kinetic) head
+    | Const : {
+        name : Constant.t;
+        ins : ('a, 'b, 'c) insertion;
+        shift : Level.shift;
+      }
+        -> ('mode, kinetic) head
     | Meta : {
         meta : ('mode, 'a, 'b, 's) Meta.t;
         env : ('mode, 'm, 'b) env;
@@ -259,7 +264,7 @@ module rec Value : sig
     | `Ok of ('mk, ('dom, kinetic) value) CubeOf.t ]
 
   and (_, _, _) env =
-    | Emp : 'mode Mode.t * 'n D.t -> ('mode, 'n, 'mode emp) env
+    | Emp : 'mode Mode.t * 'n D.t * Level.shift -> ('mode, 'n, 'mode emp) env
     | Ext : {
         env : ('mode, 'n, 'b) env;
         plus : ('m, 'k, 'mk) D.plus;
@@ -422,7 +427,12 @@ end = struct
       }
         -> ('mode, kinetic) head
     (* A constant also stores a dimension that it is substituted to and a neutral insertion applied to it.  Many constants are zero-dimensional, meaning that 'c' is zero, and hence a=b is just a dimension and the insertion is trivial.  The dimension of a constant is its dimension as a term standing on its own; so in particular if it has any parameters, then it belongs to an ordinary, 0-dimensional, pi-type and therefore is 0-dimensional, even if the eventual codomain of the pi-type is higher-dimensional.  Note also that when nonidentity insertions end up getting stored here, e.g. by Act, the dimension 'c gets extended as necessary; so it is always okay to create a constant with the (0,0,0) insertion to start with, even if you don't know what its actual dimension is. *)
-    | Const : { name : Constant.t; ins : ('a, 'b, 'c) insertion } -> ('mode, kinetic) head
+    | Const : {
+        name : Constant.t;
+        ins : ('a, 'b, 'c) insertion;
+        shift : Level.shift;
+      }
+        -> ('mode, kinetic) head
     (* A metavariable (i.e. flexible) head stores the metavariable along with a delayed substitution applied to it. *)
     | Meta : {
         meta : ('mode, 'a, 'b, 's) Meta.t;
@@ -611,7 +621,7 @@ end = struct
 
   (* An "environment" is a context morphism *from* a De Bruijn LEVEL context *to* a (typechecked) De Bruijn INDEX context.  Specifically, an ('n, 'a) env is an 'n-dimensional substitution from a level context to an index context indexed by the hctx 'a.  Since the index context could have some variables that are labeled by integers together with faces, the values also have to allow that.  The environment is NOT parametrized by a mode: the terms in it could belong to many modes, namely the domains of the modality annotations in the codomain context.  We don't enforce the validity of those modes here. *)
   and (_, _, _) env =
-    | Emp : 'mode Mode.t * 'n D.t -> ('mode, 'n, 'mode emp) env
+    | Emp : 'mode Mode.t * 'n D.t * Level.shift -> ('mode, 'n, 'mode emp) env
     (* The (n+k)-cube here is morally a k-cube of n-cubes, representing a k-dimensional "cube variable" consisting of some number of "real" variables indexed by the faces of a k-cube, each of which has an n-cube of values representing a value and its boundaries.  But this contains the same data as an (n+k)-cube since a strict face of (n+k) decomposes uniquely as a strict face of n plus a strict face of k, and it seems to be more convenient to store it as a single (n+k)-cube. *)
     | Ext : {
         env : ('mode, 'n, 'b) env;
@@ -714,7 +724,7 @@ end
 
 (* Every context morphism has a valid dimension. *)
 let rec dim_env : type mode n b. (mode, n, b) env -> n D.t = function
-  | Emp (_, n) -> n
+  | Emp (_, n, _) -> n
   | Ext { env; _ } -> dim_env env
   | Act (_, op) -> dom_opt_op op
   | Lock (e, _) -> dim_env e
@@ -733,7 +743,7 @@ let modality_binder : type mode modality dom m s.
  fun (Bind b) -> b.modality
 
 let rec mode_env : type mode n b. (mode, n, b) env -> mode Mode.t = function
-  | Emp (mode, _) -> mode
+  | Emp (mode, _, _) -> mode
   | Ext { env; _ } -> mode_env env
   | Act (e, _) -> mode_env e
   | Lock (_, g) -> Modality.Gen.src g
@@ -743,6 +753,18 @@ let rec mode_env : type mode n b. (mode, n, b) env -> mode Mode.t = function
   | Unshift (e, _, _) -> mode_env e
   | Ctx ctx -> Ordered_ctx.mode ctx
 
+(* The displacement of universe levels in an environment, which is nonzero while evaluating the definition of a displaced constant. *)
+let rec displacement_env : type mode n b. (mode, n, b) env -> Level.shift = function
+  | Emp (_, _, s) -> s
+  | Ext { env; _ } -> displacement_env env
+  | Act (e, _) -> displacement_env e
+  | Lock (e, _) -> displacement_env e
+  | Prekey (e, _) -> displacement_env e
+  | Permute (_, e) -> displacement_env e
+  | Shift (e, _, _) -> displacement_env e
+  | Unshift (e, _, _) -> displacement_env e
+  | Ctx _ -> Level.no_shift
+
 (* let dim_canonical : type mode m n mn. (mode, m, n, mn) canonical -> mn D.t = function
      | UU dim -> dim
      | Pi (_, doms, _) -> CubeOf.dim doms
@@ -751,7 +773,7 @@ let rec mode_env : type mode n b. (mode, n, b) env -> mode Mode.t = function
 
 (* The length of an environment is a tctx. *)
 let rec length_env : type mode n b. (mode, n, b) env -> (mode, b) Tctx.t = function
-  | Emp (mode, _) -> Tctx.emp mode
+  | Emp (mode, _, _) -> Tctx.emp mode
   | Ext { env; plus; filter; _ } ->
       Tctx.suc (length_env env) (Dim (D.plus_right plus, Modality.filter_modality filter))
   | Act (env, _) -> length_env env
@@ -960,10 +982,14 @@ let rec universe_at : type mode n. Level.t -> mode Mode.t -> n D.t -> (mode, kin
   match found with
   | Some v -> v
   | None ->
+      (* The fibrancy fields of a universe above the level variable are displaced to its level. *)
       let fields =
         match Lazy.force (Fibrancy.universe mode) with
         | None -> Bwd.Emp
-        | Some fields -> eval_structfield_abwd (Emp (mode, n)) n (D.plus_zero n) n fields in
+        | Some fields ->
+            eval_structfield_abwd
+              (Emp (mode, n, Level.displacement_of level))
+              n (D.plus_zero n) n fields in
       let value =
         ready
           (Val
@@ -1014,7 +1040,10 @@ and universe_ty_at : type mode n. Level.t -> mode Mode.t -> n D.t -> (mode, kine
       let fields =
         match Lazy.force (Fibrancy.universe mode) with
         | None -> Bwd.Emp
-        | Some fields -> eval_structfield_abwd (Emp (mode, n)) n (D.plus_zero n) n fields in
+        | Some fields ->
+            eval_structfield_abwd
+              (Emp (mode, n, Level.displacement_of (Level.up level)))
+              n (D.plus_zero n) n fields in
       let value =
         ready
           (Val

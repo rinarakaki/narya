@@ -323,7 +323,8 @@ let make_user : prenotation -> notation =
                         ( { value = Synth acc; loc },
                           { value = Some arg.value; loc = arg.loc },
                           Asai.Range.locate_opt None `Explicit ))
-                    (Const c) val_args in
+                    (Const (c, Level.no_shift))
+                    val_args in
                 Raw.Synth spine
             | `Constr (c, _) ->
                 let args = List.map process_arg val_args in

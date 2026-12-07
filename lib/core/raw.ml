@@ -26,7 +26,7 @@ module rec Make : functor (I : Indices) -> sig
 
   type _ synth =
     | Var : 'a index -> 'a synth
-    | Const : Constant.t -> 'a synth
+    | Const : Constant.t * Level.shift -> 'a synth
     | Field :
         'a synth located
         * [ `Name of string * int list | `Int of int ]
@@ -191,7 +191,7 @@ functor
     (* Synthesizable raw terms *)
     type _ synth =
       | Var : 'a index -> 'a synth
-      | Const : Constant.t -> 'a synth
+      | Const : Constant.t * Level.shift -> 'a synth
       (* A field projection from a possibly-higher-coinductive type comes with a suffix that is a string of integers, denoting a partial bijection between n and m that is total on n.  This is the same as an injection from n to m, or equivalently an insertion of n into m∖l to produce m, where l = image(n). *)
       (* A modal field projection additionally records the name of the locking modality (the left adjoint of the field's adjunction), specified by the user with a modal variable ascription such as "(x : f | _) .fld". *)
       | Field :
@@ -502,7 +502,7 @@ module Resolve (R : Resolver) = struct
           match R.reindex ctx name with
           | Ok ix -> Var (ix, fa)
           | Error e -> Fail e)
-      | Const c -> Const c
+      | Const (c, s) -> Const (c, s)
       | Field (tm, fld, lock) -> Field (synth ctx tm, fld, lock)
       | Key (tm, parts) -> Key (synth ctx tm, parts)
       | Pi (xs, modality, dom, cod) ->

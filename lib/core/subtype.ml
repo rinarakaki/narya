@@ -41,17 +41,21 @@ let subtype_of ctx subtype supertype =
     (Some (view_type subtype "subtype_of"), Some (view_type supertype "supertype_of")) in
   let open Monad.Ops (Monad.Maybe) in
   match (subty, superty) with
-  | ( Some (Canonical (Const { name = subname; ins = subins }, _, _, subargs)),
-      Some (Canonical (Const { name = supername; ins = superins }, _, _, superargs)) )
-    when Option.is_some
-         @@ let* m = Constant.Map.find_opt subname (S.get ()) in
-            let* () = Constant.Map.find_opt supername m in
-            (* Higher-dimensional versions of subtypes are also subtypes, as long as they are instantiated at equal tubes. *)
-            let* _ = equal_ins subins superins in
-            (* Only a successful comparison counts: equal_tyargs can also return Some (Error _) for a definite inequality. *)
-            match equal_tyargs ctx subargs superargs with
-            | Some (Ok ()) -> Some ()
-            | _ -> None -> Ok ()
+  | ( Some (Canonical (Const { name = subname; ins = subins; shift = subshift }, _, _, subargs)),
+      Some
+        (Canonical (Const { name = supername; ins = superins; shift = supershift }, _, _, superargs))
+    )
+  (* A subtype relation between two constants holds between their displacements by the same amount. *)
+    when Level.equal_shift subshift supershift
+         && Option.is_some
+            @@ let* m = Constant.Map.find_opt subname (S.get ()) in
+               let* () = Constant.Map.find_opt supername m in
+               (* Higher-dimensional versions of subtypes are also subtypes, as long as they are instantiated at equal tubes. *)
+               let* _ = equal_ins subins superins in
+               (* Only a successful comparison counts: equal_tyargs can also return Some (Error _) for a definite inequality. *)
+               match equal_tyargs ctx subargs superargs with
+               | Some (Ok ()) -> Some ()
+               | _ -> None -> Ok ()
   (* When universe levels are enforced, a universe is contained in every universe at a higher level, and so is each of its instantiations, at the same arguments. *)
   | ( Some (Canonical (_, UU (_, subdim, sublevel), subins, subargs)),
       Some (Canonical (_, UU (_, superdim, superlevel), superins, superargs)) )

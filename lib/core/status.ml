@@ -19,7 +19,7 @@ type (_, _) potential_head =
 
 let head_of_potential : type mode a. (mode, a) potential_head -> (mode, kinetic) Value.head =
   function
-  | Constant (name, _, n) -> Const { name; ins = ins_zero n }
+  | Constant (name, _, n) -> Const { name; ins = ins_zero n; shift = Level.no_shift }
   | Meta (meta, env) -> Meta { meta; env; ins = ins_zero (dim_env env) }
 
 let mode_of_potential : type mode a. (mode, a) potential_head -> mode Mode.t = function

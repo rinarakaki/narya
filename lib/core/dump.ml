@@ -194,9 +194,11 @@ module F = struct
    fun ppf h ->
     match h with
     | Var { level = l; key; _ } -> level ppf l key
-    | Const { name; ins } ->
+    | Const { name; ins; shift } ->
         let (To p) = deg_of_ins ins in
-        fprintf ppf "Const (%s, %s)" (print_to_string (PConstant name)) (string_of_deg p)
+        fprintf ppf "Const (%s%s, %s)"
+          (print_to_string (PConstant name))
+          (Level.shift_to_suffix shift) (string_of_deg p)
     | Meta { meta; env = e; ins } ->
         let (To p) = deg_of_ins ins in
         fprintf ppf "Meta (%s, %a, %s)" (Meta.name meta) env e (string_of_deg p)
@@ -232,7 +234,7 @@ module F = struct
   and denv : type mode b n. int -> formatter -> (mode, n, b) Value.env -> unit =
    fun depth ppf e ->
     match e with
-    | Emp (_, d) -> fprintf ppf "Emp %a" dim d
+    | Emp (_, d, s) -> fprintf ppf "Emp %a%s" dim d (Level.shift_to_suffix s)
     | Ext { env = e; filter; values = `Ok v; _ } ->
         fprintf ppf "%a <%s %a" env e
           (Modality.to_string (Modality.filter_modality filter))
@@ -260,7 +262,8 @@ module F = struct
     match tm with
     | Var (Index (x, fa, _, _)) ->
         fprintf ppf "IVar %d.%s" (Tctx.int_of_insert x) (string_of_sface fa)
-    | Const c -> fprintf ppf "Const %s" (print_to_string (PConstant c))
+    | Const (c, s) ->
+        fprintf ppf "Const %s%s" (print_to_string (PConstant c)) (Level.shift_to_suffix s)
     | Meta (v, _) -> fprintf ppf "Meta %s" (print_to_string (PMeta v))
     | Field (_, Modal (_, _, tm), fld, ins) ->
         fprintf ppf "Field (%a, %s%s(%s))" term tm (Field.to_string fld) (string_of_ins ins)
@@ -405,7 +408,8 @@ module F = struct
    fun ppf s ->
     match s with
     | Var (x, _) -> fprintf ppf "Var(%d)" (N.int_of_index x)
-    | Const c -> fprintf ppf "Const(%a)" pp_printed (print (PConstant c))
+    | Const (c, s) ->
+        fprintf ppf "Const(%a%s)" pp_printed (print (PConstant c)) (Level.shift_to_suffix s)
     | Field (tm, fld, _) ->
         fprintf ppf "Field(%a, %s)" synth tm.value
           (match fld with

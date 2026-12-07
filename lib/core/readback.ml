@@ -133,7 +133,7 @@ let is_canonical_const : Constant.t -> [ `Canonical | `Other ] =
 
 (* The same question for a term rather than a value, by looking at the head of its application spine.  This is used when annotating a degeneracy at typechecking time, so that a term displayed without being read back (e.g. by the "synth" command) is displayed the same way as one that is read back. *)
 let rec canonical_head : type mode a s. (mode, a, s) term -> [ `Canonical | `Other ] = function
-  | Const c -> is_canonical_const c
+  | Const (c, _) -> is_canonical_const c
   | App (_, fn, _, _, _) -> canonical_head fn
   | Inst (_, tm, _) -> canonical_head tm
   | Act (_, tm, _, _) -> canonical_head tm
@@ -1080,23 +1080,23 @@ and readback_head : type mode s c z.
           fatal (Modality_mismatch (`Internal, "reading back var", Modalcell.vsrc key, modality))
       | _, _, Suc _ -> fatal (Anomaly "reading back var: key has insufficient codomain")
       | _, `Field _, _ -> .)
-  | Const { name; ins } -> (
+  | Const { name; ins; shift } -> (
       let dim = cod_left_ins ins in
       let (To perm) = deg_of_ins ins in
       let (DegExt (_, _, deg)) = comp_deg_extending (deg_zero dim) perm in
       match is_id_deg deg with
-      | Some _ -> Const name
+      | Some _ -> Const (name, shift)
       | None ->
           (* Likewise, a degeneracy acting on a constant is displayed according to the sort of the constant's own type, and according to whether that constant is (a family of) canonical types. *)
           let sort =
             Reporter.discard_errors ~fallback:(fun () -> `Other) @@ fun () ->
             let (Definition { mode; ty; _ }) = Global.find_const name in
-            sort_of_val mode (eval_term (Emp (mode, D.zero)) ty) in
+            sort_of_val mode (eval_term (Emp (mode, D.zero, shift)) ty) in
           let canonical =
             match is_canonical_const name with
             | `Canonical -> `Canonical
             | `Other -> canonical in
-          Act (Kinetic, Const name, deg, (sort, canonical)))
+          Act (Kinetic, Const (name, shift), deg, (sort, canonical)))
   | Meta { meta; env; ins } -> (
       let { termctx; ty; _ } : _ Metadef.t = Global.find_meta meta in
       let with_perm (tm : (mode, c, kinetic) term) : (mode, c, kinetic) term =
@@ -1124,7 +1124,9 @@ and readback_head : type mode s c z.
           (* If the context of the metavariable has no variables, an environment for it of positive dimension carries no information, so the metavariable is just degenerated, possibly with a permutation. *)
           | Some Eq -> (
               match
-                readback_at_idenv ctx (Emp (Ctx.mode ctx, D.zero)) termctx (Meta_subject meta)
+                readback_at_idenv ctx
+                  (Emp (Ctx.mode ctx, D.zero, displacement_env env))
+                  termctx (Meta_subject meta)
               with
               | Some tm -> (
                   let (To perm) = deg_of_ins ins in

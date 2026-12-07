@@ -213,7 +213,8 @@ let () =
                                                              ( Kinetic,
                                                                App
                                                                  ( Kinetic,
-                                                                   App (Kinetic, Const c, _, _, _),
+                                                                   App
+                                                                     (Kinetic, Const (c, _), _, _, _),
                                                                    _,
                                                                    _,
                                                                    _ ),
@@ -343,7 +344,7 @@ let () =
                                                            ( Kinetic,
                                                              App
                                                                ( Kinetic,
-                                                                 App (Kinetic, Const c, _, _, _),
+                                                                 App (Kinetic, Const (c, _), _, _, _),
                                                                  _,
                                                                  _,
                                                                  _ ),
