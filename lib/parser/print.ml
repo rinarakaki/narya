@@ -293,10 +293,6 @@ let pp_mode (mode : 'mode Modal.Mode.t) : document =
   | `Show -> hardline ^^ char '@' ^^ blank 1 ^^ utf8string (Modal.Mode.name mode)
   | `Hide -> empty
 
-let pp_hole ctx ty mode =
-  pp_ctx ctx
-  ^^ hardline
-  ^^ repeat 70 (char '-')
-  ^^ hardline
-  ^^ pp_complete_term ty `None
-  ^^ nest 2 (pp_mode mode)
+(* A hole is displayed as its context and its goal, which is usually the type of its solution. *)
+let pp_hole ctx goal mode =
+  pp_ctx ctx ^^ hardline ^^ repeat 70 (char '-') ^^ hardline ^^ goal ^^ nest 2 (pp_mode mode)

@@ -611,6 +611,41 @@ That includes terms that can never be types, and the body of a match motive.
   
   [1]
 
+Likewise, a hole where any type is allowed has the goal "a type": its
+solution can be a type of any level.
+
+  $ narya -parametric -universe-levels -v -e 'def f (A : Type) (X : ?) : ? ≔ ?'
+   ￫ info[I0000]
+   ￮ constant f defined, containing 3 holes
+  
+   ￫ info[I3003]
+   ￮ hole ?0:
+     
+     A : Type
+     ----------------------------------------------------------------------
+     a type
+  
+   ￫ info[I3003]
+   ￮ hole ?1:
+     
+     A : Type
+     X : ?0
+     ----------------------------------------------------------------------
+     a type
+  
+   ￫ info[I3003]
+   ￮ hole ?2:
+     
+     A : Type
+     X : ?0
+     ----------------------------------------------------------------------
+     ?1
+  
+   ￫ error[E3002]
+   ￮ command-line exec string contains open holes
+  
+  [1]
+
 Narya prints a level as it was written, apart from whitespace.
 
   $ cat >fmt.ny <<'EOF2'

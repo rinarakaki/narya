@@ -2464,8 +2464,15 @@ let () =
           let vars, names = Names.uniquify_vars (hole_vars termctx vars) in
           let mode = Termctx.ordered_mode ctx in
           let names, ctx = unparse_ctx names (Modality.id mode) (Bwv.permute vars p) ctx in
-          let ty = unparse names ty No.Interval.entire No.Interval.entire in
-          pp_hole ctx (Wrap ty) mode
+          let goal =
+            match ty with
+            (* A hole whose solution can be a type of any level has the sort of types as its goal, the universe at the internal top level, which users cannot write; we display it as "a type".  It is never written to a compiled file, since a file with holes is not compiled. *)
+            | UU (_, _, level) when Level.is_top level -> utf8string "a type"
+            | _ ->
+                pp_complete_term
+                  (Wrap (unparse names ty No.Interval.entire No.Interval.entire))
+                  `None in
+          pp_hole ctx goal mode
       | PModality m -> utf8string (Modality.to_string m)
       | Dump.Val tm -> Dump.value tm
       | Dump.DeepVal (tm, n) -> Dump.dvalue n tm
