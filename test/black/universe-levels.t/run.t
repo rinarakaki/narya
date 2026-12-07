@@ -35,7 +35,9 @@ A universe belongs to the universe one level up.
 A universe is contained in every universe at a higher level.  A function type
 belongs to the universe at the larger of the levels of its domain and
 codomain, and the types of definitions, parameters and variables can be at any
-level.
+level.  A function type checked against a universe has its domain and codomain
+checked against that universe, so a record type or datatype declared in one of
+them, as in RecDom, DataCod and BigRec, is declared at that level.
 
   $ narya -parametric -universe-levels -v levels.ny
    ￫ info[I0000]
@@ -80,6 +82,30 @@ level.
    ￫ info[I0000]
    ￮ constant U2 defined
   
+   ￫ hint[H0403]
+   ￭ $TESTCASE_ROOT/levels.ny
+   29 | def RecDom : Type ≔ (x : sig ( n : Nat )) → Nat
+      ^ sig encountered outside case tree, wrapping in implicit let-binding
+  
+   ￫ info[I0000]
+   ￮ constant RecDom defined
+  
+   ￫ hint[H0403]
+   ￭ $TESTCASE_ROOT/levels.ny
+   31 | def DataCod : Type ≔ Nat → data [ c. ]
+      ^ data encountered outside case tree, wrapping in implicit let-binding
+  
+   ￫ info[I0000]
+   ￮ constant DataCod defined
+  
+   ￫ hint[H0403]
+   ￭ $TESTCASE_ROOT/levels.ny
+   33 | def BigRec : Type^1 ≔ (x : sig ( A : Type )) → Nat
+      ^ sig encountered outside case tree, wrapping in implicit let-binding
+  
+   ￫ info[I0000]
+   ￮ constant BigRec defined
+  
 
   $ narya -parametric -universe-levels levels.ny -e "synth T'"
   T'
@@ -87,6 +113,24 @@ level.
   
 
 A universe does not belong to itself, nor does anything that contains it.
+Here the error is in the field of the record type, which is declared at the
+level of the function type.
+
+  $ narya -parametric -universe-levels levels.ny -e 'def Bad : Type ≔ (x : sig ( A : Type )) → Nat'
+   ￫ error[E0401]
+   ￭ command-line exec string
+   1 | def Bad : Type ≔ (x : sig ( A : Type )) → Nat
+     ^ term synthesized type
+         Type^1
+       but is being checked against type
+         Type
+       unequal head terms:
+         Type^1
+       does not equal
+         Type
+  
+  [1]
+
 
   $ narya -parametric -universe-levels -e 'def Bad : Type ≔ Type'
    ￫ error[E0401]

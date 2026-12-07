@@ -25,3 +25,9 @@ def Σ (A : Type) (B : A → Type) : Type ≔ sig (fst : A, snd : B fst)
 def two : Nat ≔ suc. (suc. zero.)
 
 def U2 : Type^2 ≔ Type^1 → Type
+
+def RecDom : Type ≔ (x : sig ( n : Nat )) → Nat
+
+def DataCod : Type ≔ Nat → data [ c. ]
+
+def BigRec : Type^1 ≔ (x : sig ( A : Type )) → Nat

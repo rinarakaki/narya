@@ -1249,7 +1249,18 @@ and check_of_synth : type mode a b s.
                   mortal mismatch;
                   Reporter.replay asc_errs)))
   | _ -> (
-      let sval, sty = synth ?nosynth status ctx { value = stm; loc } in
+      (* A pi-type checked against a zero-dimensional universe has its domain and codomain checked against that universe, so that those that don't synthesize, such as a record type, are checked at its level. *)
+      let universe =
+        match stm with
+        | Pi _ -> (
+            match view_type ty "check_of_synth" with
+            | Canonical (_, UU (_, n, level), _, _) -> (
+                match D.compare_zero n with
+                | Zero -> Some level
+                | Pos _ -> None)
+            | _ -> None)
+        | _ -> None in
+      let sval, sty = synth ?nosynth ?universe status ctx { value = stm; loc } in
       (* It suffices for the synthesized type to be a subtype of the checking type. *)
       match subtype_of ctx sty ty with
       | Ok () -> sval
@@ -1651,11 +1662,13 @@ and check_letonly_clause : type mode a b ea eb k.
 (* Check the type of a let-only variable.  If it synthesizes, its type can be any fully instantiated universe, of some dimension n, in which case the variable will be an n-dimensional cube; otherwise it must check against the 0-dimensional universe. *)
 (* Check that a term is a zero-dimensional type, returning also the level of the universe it belongs to.  When universe levels are enforced, we synthesize the type of a synthesizing term, to find the least such level; any other term is checked against the universe of all types, so its level is the top level.  Otherwise there is only one level. *)
 and check_type_level : type mode a b.
-    (mode, a, b) Ctx.t -> a check located -> (mode, b, kinetic) term * Level.t =
- fun ctx ty ->
+    ?level:Level.t -> (mode, a, b) Ctx.t -> a check located -> (mode, b, kinetic) term * Level.t =
+ fun ?level ctx ty ->
   let mode = Ctx.mode ctx in
-  match ty.value with
-  | Synth sty when !Level.enabled -> (
+  match (level, ty.value) with
+  (* If the level is known, as for the domain and codomain of a pi-type checked against a universe, we check the term against the universe at that level. *)
+  | Some level, _ -> (check Kinetic ctx ty (universe_at level mode D.zero), level)
+  | None, Synth sty when !Level.enabled -> (
       let cty, tyty = synth Kinetic ctx { value = sty; loc = ty.loc } in
       with_loc ty.loc @@ fun () ->
       let not_a_universe () =
@@ -1672,7 +1685,7 @@ and check_type_level : type mode a b.
           | Zero -> (cty, level)
           | Pos _ -> not_a_universe ())
       | _ -> not_a_universe ())
-  | _ -> (check Kinetic ctx ty (universe_of_types mode), Level.of_types ())
+  | None, _ -> (check Kinetic ctx ty (universe_of_types mode), Level.of_types ())
 
 and check_letonly_type : type mode a b.
     (mode, a, b) Ctx.t -> a check located -> (mode, b) letonly_type =
@@ -3705,13 +3718,15 @@ and check_higher_field : type mode f g gmode a b bg c d m i ag iagx.
 
 and synth : type mode a b s.
     ?nosynth:Code.t Asai.Diagnostic.t ->
+    (* The level of the universe that a pi-type is being checked against, if any (see check_of_synth). *)
+    ?universe:Level.t ->
     (* A callback to execute as soon as we discover the type, especially if this is before synthesizing the term, in case a caller needs that type to (for instance) install in a metavariable.  We pass it into recursive calls ONLY if the type synthesized by that recursive call would be the SAME as the type synthesized by this call (so, for instance, not into synthesizing the discriminee of a match or the function of an application, but yes into synthesizing a *branch* of a nondependent match). *)
     ?synthed:((mode, kinetic) value -> unit) ->
     (mode, b, s) status ->
     (mode, a, b) Ctx.t ->
     a synth located ->
     (mode, b, s) term * (mode, kinetic) value =
- fun ?nosynth ?synthed status ctx tm ->
+ fun ?nosynth ?universe ?synthed status ctx tm ->
   let mode = Ctx.mode ctx in
   (* We keep a flag to ensure that the ?synthed callback isn't called again at the end if it was called from a recursive call or from a branch of this function. *)
   let synth_called = ref false in
@@ -3849,14 +3864,14 @@ and synth : type mode a b s.
         | Ok (Wrap (type dom modality) (modality : (dom, modality, mode) Modality.t)) ->
             if not (Modality.tangible modality) then fatal (Intangible_modality modality);
             let (Locked (plus, lctx)) = Ctx.lock ctx modality in
-            (* The pi-type belongs to the universe at the maximum of the levels of its domain and codomain. *)
+            (* The pi-type belongs to the universe at the maximum of the levels of its domain and codomain.  If it is being checked against a universe, they are checked against that universe, so it belongs to that universe too. *)
             let level = ref Level.base in
             (* These user-level pi-types are always dimension zero, so the domain must be a zero-dimensional type.  It is shared by all the variables, so we check and evaluate it only once.  If it fails to typecheck, we record it as Failed and bind the variables at a failed type, as for a failed parameter (see check_tel), so as to go on and report any errors in the codomain. *)
             let cdom, edom =
               Reporter.mortalize
                 ~fallback:(fun () -> (Term.Failed Kinetic, failed_type (Modality.src modality)))
                 (fun () ->
-                  let cdom, domlevel = check_type_level lctx dom in
+                  let cdom, domlevel = check_type_level ?level:universe lctx dom in
                   level := Level.max !level domlevel;
                   (cdom, eval_term (Ctx.env lctx) cdom)) in
             (* Each variable is bound at the same evaluated domain, since values don't change under weakening.  The domain *term* of each variable after the first lives in the context extended by the earlier ones and locked by the modality, so it is the weakening of the previous one under that lock. *)
@@ -3870,7 +3885,7 @@ and synth : type mode a b s.
              fun ctx plus_src cdom xs cod ->
               match xs with
               | [] ->
-                  let ccod, codlevel = check_type_level ctx cod in
+                  let ccod, codlevel = check_type_level ?level:universe ctx cod in
                   level := Level.max !level codlevel;
                   ccod
               | x :: xs ->
