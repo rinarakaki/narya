@@ -106,6 +106,15 @@ module ErrOpt = struct
     | Some () -> Some (Ok ())
 end
 
+(* Physically equal values are definitionally equal, except a universe of unknown level, or an instantiation of one.  An unknown level is an incomplete representation, which can stand for any level, so a universe of unknown level is equal to no universe, not even to itself (see Level.universe_level and equal_head).  That a value is physically shared only shows that it was constructed once, which establishes nothing about the level it stands for.  A type of unknown level that is not a universe, such as a hole for a type or a function type with such a domain, is still equal to itself, physically or structurally. *)
+let physically_equal : type mode. (mode, kinetic) value -> (mode, kinetic) value -> bool =
+ fun x y ->
+  x == y
+  &&
+  match x with
+  | Neu { head = Live (UU (_, _, Unknown)); _ } -> false
+  | _ -> true
+
 (* Eta-expanding equality checks.  In all functions, the integer is the current De Bruijn level, i.e. the length of the current context (we don't need any other information about the context). *)
 
 (* Compare two normal forms that are *assumed* to have the same type, or at least that the type of the first is a subtype of the type of the second. *)
@@ -133,8 +142,8 @@ and equal_at : type mode a b.
     (mode, kinetic) value ->
     unit Err.t =
  fun ctx x y ty ->
-  (* Physically equal values are definitionally equal, and physical sharing is common (cached constants, shared let-bindings, shared forced values), so we short-circuit on it before any structural work. *)
-  if x == y then Ok ()
+  (* Physically equal values are definitionally equal (with one exception, see physically_equal), and physical sharing is common (cached constants, shared let-bindings, shared forced values), so we short-circuit on it before any structural work. *)
+  if physically_equal x y then Ok ()
   else
     (* The type must be fully instantiated. *)
     match view_type ty "equal_at" with
@@ -264,7 +273,7 @@ and equal_at_data : type mode m a b.
 and equal_val : type mode a b.
     (mode, a, b) Ctx.t -> (mode, kinetic) value -> (mode, kinetic) value -> unit Err.t =
  fun ctx x y ->
-  if x == y then Ok ()
+  if physically_equal x y then Ok ()
   else
     match (x, y) with
     | Neu _, Neu _ -> (
