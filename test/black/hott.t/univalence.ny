@@ -21,7 +21,7 @@ def is11 (A B : Type) (R : A → B → Type) : Type ≔ sig (
 def is11_Id (A0 A1 : Type) (A2 : Id Type A0 A1) (B0 B1 : Type)
   (B2 : Id Type B0 B1) (R0 : A0 → B0 → Type) (re0 : is11 A0 B0 R0)
   (R1 : A1 → B1 → Type) (re1 : is11 A1 B1 R1)
-  (R2 : Id ((X Y ↦ (X → Y → Type)) : (X Y : Type) → Type) A2 B2 R0 R1)
+  (R2 : Id ((X Y ↦ (X → Y → Type)) : (X Y : Type) → Type^1) A2 B2 R0 R1)
   (re2 : refl is11 A2 B2 R2 re0 re1) (a0 : A0) (a1 : A1) (b0 : B0)
   (b1 : B1) (r0 : R0 a0 b0) (r1 : R1 a1 b1)
   : is11 (A2 a0 a1) (B2 b0 b1) (a2 b2 ↦ R2 a2 b2 r0 r1)

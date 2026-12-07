@@ -70,44 +70,45 @@ axiom B110 : A110 → Type
 
 axiom B111 : A111 → Type
 
-axiom B002 : Id ((X ↦ X → Type) : Type → Type) A002 B000 B001
+axiom B002 : Id ((X ↦ X → Type) : Type → Type^1) A002 B000 B001
 
-axiom B012 : Id ((X ↦ X → Type) : Type → Type) A012 B010 B011
+axiom B012 : Id ((X ↦ X → Type) : Type → Type^1) A012 B010 B011
 
-axiom B020 : Id ((X ↦ X → Type) : Type → Type) A020 B000 B010
+axiom B020 : Id ((X ↦ X → Type) : Type → Type^1) A020 B000 B010
 
-axiom B021 : Id ((X ↦ X → Type) : Type → Type) A021 B001 B011
+axiom B021 : Id ((X ↦ X → Type) : Type → Type^1) A021 B001 B011
 
-axiom B102 : Id ((X ↦ X → Type) : Type → Type) A102 B100 B101
+axiom B102 : Id ((X ↦ X → Type) : Type → Type^1) A102 B100 B101
 
-axiom B112 : Id ((X ↦ X → Type) : Type → Type) A112 B110 B111
+axiom B112 : Id ((X ↦ X → Type) : Type → Type^1) A112 B110 B111
 
-axiom B120 : Id ((X ↦ X → Type) : Type → Type) A120 B100 B110
+axiom B120 : Id ((X ↦ X → Type) : Type → Type^1) A120 B100 B110
 
-axiom B121 : Id ((X ↦ X → Type) : Type → Type) A121 B101 B111
+axiom B121 : Id ((X ↦ X → Type) : Type → Type^1) A121 B101 B111
 
-axiom B200 : Id ((X ↦ X → Type) : Type → Type) A200 B000 B100
+axiom B200 : Id ((X ↦ X → Type) : Type → Type^1) A200 B000 B100
 
-axiom B201 : Id ((X ↦ X → Type) : Type → Type) A201 B001 B101
+axiom B201 : Id ((X ↦ X → Type) : Type → Type^1) A201 B001 B101
 
-axiom B210 : Id ((X ↦ X → Type) : Type → Type) A210 B010 B110
+axiom B210 : Id ((X ↦ X → Type) : Type → Type^1) A210 B010 B110
 
-axiom B211 : Id ((X ↦ X → Type) : Type → Type) A211 B011 B111
+axiom B211 : Id ((X ↦ X → Type) : Type → Type^1) A211 B011 B111
 
-axiom B022 : ((X ↦ X → Type) : Type → Type)⁽ᵉᵉ⁾ A022 B002 B012 B020 B021
+axiom B022 : ((X ↦ X → Type) : Type → Type^1)⁽ᵉᵉ⁾ A022 B002 B012 B020 B021
 
-axiom B122 : ((X ↦ X → Type) : Type → Type)⁽ᵉᵉ⁾ A122 B102 B112 B120 B121
+axiom B122 : ((X ↦ X → Type) : Type → Type^1)⁽ᵉᵉ⁾ A122 B102 B112 B120 B121
 
-axiom B202 : ((X ↦ X → Type) : Type → Type)⁽ᵉᵉ⁾ A202 B002 B102 B200 B201
+axiom B202 : ((X ↦ X → Type) : Type → Type^1)⁽ᵉᵉ⁾ A202 B002 B102 B200 B201
 
-axiom B212 : ((X ↦ X → Type) : Type → Type)⁽ᵉᵉ⁾ A212 B012 B112 B210 B211
+axiom B212 : ((X ↦ X → Type) : Type → Type^1)⁽ᵉᵉ⁾ A212 B012 B112 B210 B211
 
-axiom B220 : ((X ↦ X → Type) : Type → Type)⁽ᵉᵉ⁾ A220 B020 B120 B200 B210
+axiom B220 : ((X ↦ X → Type) : Type → Type^1)⁽ᵉᵉ⁾ A220 B020 B120 B200 B210
 
-axiom B221 : ((X ↦ X → Type) : Type → Type)⁽ᵉᵉ⁾ A221 B021 B121 B201 B211
+axiom B221 : ((X ↦ X → Type) : Type → Type^1)⁽ᵉᵉ⁾ A221 B021 B121 B201 B211
 
 axiom B222
-  : ((X ↦ X → Type) : Type → Type)⁽ᵉᵉᵉ⁾ A222 B022 B122 B202 B212 B220 B221
+  : ((X ↦ X → Type) : Type → Type^1)⁽ᵉᵉᵉ⁾ A222 B022 B122 B202 B212 B220
+      B221
 
 def Σ (A : Type) (B : A → Type) : Type ≔ sig ( fst : A, snd : B fst )
 

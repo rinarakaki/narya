@@ -1176,3 +1176,15 @@ Gel is not allowed
           .trr a220))
     : B220 a220 (f020 a020) (f120 a120) (f200 a200) (f210 a210)
   
+
+With universe levels, the same files check, once the type families that they
+ascribe a type to are given a large codomain, as in Type → Type^1.  The ^1 is
+erased without universe levels, so it doesn't change the results above.  With
+universe levels, the results are the same: transport, glue and isBisim,
+univalence, and higher-dimensional function types compute exactly as before.
+
+  $ FILES="tr tr2 J univalence bootstrap pi pi2 pi3 sigma sigma2 sigma3 3sigma prod m glue glue2 flip"
+  $ rm -f *.nyo
+  $ for f in $FILES; do narya -v $f.ny > $f.out 2>&1; done
+  $ rm -f *.nyo
+  $ for f in $FILES; do narya -universe-levels -v $f.ny 2>&1 | diff $f.out -; done

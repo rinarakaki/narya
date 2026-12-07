@@ -95,8 +95,50 @@ still fails.
   
   [1]
 
+It fails in the same way in higher observational type theory, where the HOTT
+library is checked with universe levels too.
+
+  $ narya -universe-levels hurkens.ny
+   ￫ error[E0401]
+   ￭ $TESTCASE_ROOT/hurkens.ny
+   1 | def bot : Type ≔ (A : Type) → A
+     ^ term synthesized type
+         Type^1
+       but is being checked against type
+         Type
+       unequal head terms:
+         Type^1
+       does not equal
+         Type
+  
+   ￫ error[E0401]
+   ￭ $TESTCASE_ROOT/hurkens.ny
+   5 | def P (A : Type) : Type ≔ A → Type
+     ^ term synthesized type
+         Type^1
+       but is being checked against type
+         Type
+       unequal head terms:
+         Type^1
+       does not equal
+         Type
+  
+   ￫ error[E0401]
+   ￭ $TESTCASE_ROOT/hurkens.ny
+   7 | def U : Type ≔ (X : Type) → (P (P X) → X) → P (P X)
+     ^ term synthesized type
+         Type^1
+       but is being checked against type
+         Type
+       unequal head terms:
+         Type^1
+       does not equal
+         Type
+  
+  [1]
+
 Two other routes to the paradox must be closed as well.  They use
--parametric, which the following commits require alongside -universe-levels.
+-parametric, where there is no HOTT library, so that it can't hide anything.
 
 A file compiled without -universe-levels must not be loaded with it, or the
 paradox can be imported.  Compiled files record the flag, so Narya checks the

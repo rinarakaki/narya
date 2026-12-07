@@ -22,19 +22,19 @@ axiom B00 : A00 → Type
 
 axiom B01 : A01 → Type
 
-axiom B02 : Id ((X ↦ X → Type) : Type → Type) (A02) B00 B01
+axiom B02 : Id ((X ↦ X → Type) : Type → Type^1) (A02) B00 B01
 
 axiom B10 : A10 → Type
 
 axiom B11 : A11 → Type
 
-axiom B12 : Id ((X ↦ X → Type) : Type → Type) (A12) B10 B11
+axiom B12 : Id ((X ↦ X → Type) : Type → Type^1) (A12) B10 B11
 
-axiom B20 : Id ((X ↦ X → Type) : Type → Type) (A20) B00 B10
+axiom B20 : Id ((X ↦ X → Type) : Type → Type^1) (A20) B00 B10
 
-axiom B21 : Id ((X ↦ X → Type) : Type → Type) (A21) B01 B11
+axiom B21 : Id ((X ↦ X → Type) : Type → Type^1) (A21) B01 B11
 
-axiom B22 : ((X ↦ X → Type) : Type → Type)⁽ᵉᵉ⁾ (A22) B02 B12 B20 B21
+axiom B22 : ((X ↦ X → Type) : Type → Type^1)⁽ᵉᵉ⁾ (A22) B02 B12 B20 B21
 
 def Σ (A : Type) (B : A → Type) : Type ≔ sig ( fst : A, snd : B fst )
 

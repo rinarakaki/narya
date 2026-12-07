@@ -1,12 +1,54 @@
-Universe levels, enforced by the experimental flag -universe-levels.  For now
-the flag requires -parametric: the HOTT library is compiled without universe
-levels, so it cannot be trusted with them.
+Universe levels, enforced by the experimental flag -universe-levels.  The HOTT
+library is checked when Narya is built, separately with and without universe
+levels, and the one checked in the current mode is used.
 
   $ narya -universe-levels -e 'echo Type'
-   ￫ error[E0100]
-   ￮ unimplemented: universe levels with higher observational type theory (use -parametric)
+  Type
+    : Type^1
   
+
+In HOTT, a function type into a universe, such as X → Type, is large, and so is
+its identity type.  Transport along an identification of such types, and of
+their identity types, computes as it does without universe levels.
+
+  $ narya -universe-levels large.ny
+  a1 ↦ Type⁽ᵉ⁾ .trr (f0 (A2 .trl a1))
+    : A1 → Type
+  
+  a1 a1′ ↦ Type⁽ᵉ⁾ .liftl a1 .trr (g0 (Type⁽ᵉ⁾ .trl a1) (A2 .trl a1′))
+    : (Y : Type) → A1 → Y
+  
+  a a′ ⤇
+  Type⁽ᵉᵉ⁾ (Type⁽ᵉ⁾ .liftl a.0) (Type⁽ᵉ⁾ .liftl a.1)
+  .liftl a.2 (ap h0 (Type⁽ᵉ⁾ .liftl a.0) (Id A0 .liftl a′.0))
+    (ap h1 (Type⁽ᵉ⁾ .liftl a.1) (Id A0 .liftl a′.1))
+  .trr
+    (h2 (Type⁽ᵉᵉ⁾ (Type⁽ᵉ⁾ .liftl a.0) (Type⁽ᵉ⁾ .liftl a.1) .trl a.2)
+       (A0⁽ᵉᵉ⁾ (Id A0 .liftl a′.0) (Id A0 .liftl a′.1) .trl a′.2))
+    : {Y₀ : Type} {Y₁ : Type} (Y₂ : Type⁽ᵉ⁾ Y₀ Y₁) {𝑥₀ : A0} {𝑥₁ : A0}
+      (𝑥₂ : Id A0 𝑥₀ 𝑥₁)
+      →⁽ᵉ⁾ Y₂ (h0 Y₀ 𝑥₀) (h1 Y₁ 𝑥₁)
+  
+  {Y₀₀ : Type} {Y₀₁ : Type} {Y₀₂ : Type⁽ᵉ⁾ Y₀₀ Y₀₁} {Y₁₀ : Type} {Y₁₁ : Type}
+  {Y₁₂ : Type⁽ᵉ⁾ Y₁₀ Y₁₁} {Y₂₀ : Type⁽ᵉ⁾ Y₀₀ Y₁₀} {Y₂₁ : Type⁽ᵉ⁾ Y₀₁ Y₁₁}
+  (Y₂₂ : Type⁽ᵉᵉ⁾ Y₀₂ Y₁₂ Y₂₀ Y₂₁) {𝑥₀₀ : A0} {𝑥₀₁ : A0}
+  {𝑥₀₂ : Id A0 𝑥₀₀ 𝑥₀₁} {𝑥₁₀ : A0} {𝑥₁₁ : A0} {𝑥₁₂ : Id A0 𝑥₁₀ 𝑥₁₁}
+  {𝑥₂₀ : Id A0 𝑥₀₀ 𝑥₁₀} {𝑥₂₁ : Id A0 𝑥₀₁ 𝑥₁₁} (𝑥₂₂ : A0⁽ᵉᵉ⁾ 𝑥₀₂ 𝑥₁₂ 𝑥₂₀ 𝑥₂₁)
+  →⁽ᵉᵉ⁾ Y₂₂ (ap h0 Y₀₂ 𝑥₀₂) (ap h1 Y₁₂ 𝑥₁₂) (h2 Y₂₀ 𝑥₂₀) (h2 Y₂₁ 𝑥₂₁)
+    : Type^1
+  
+
+  $ rm -f large.nyo
+  $ narya large.ny > large.out 2>&1
+  $ rm -f large.nyo
+  $ narya -universe-levels large.ny 2>&1 | diff large.out -
+  24c24
+  <   : Type
+  ---
+  >   : Type^1
   [1]
+
+Most of the tests below use -parametric, where there are no fibrancy fields.
 
 With the flag, a caret followed immediately by a numeral raises the universe
 level of the term before it.  Shifts compose, and combine with superscripts.

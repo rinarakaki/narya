@@ -9,7 +9,7 @@ axiom A₁ : Type
 axiom A₂ : Id Type A₀ A₁
 axiom B₀ : A₀ → Type
 axiom B₁ : A₁ → Type
-axiom B₂ : Id ((X ↦ X → Type) : Type → Type) A₂ B₀ B₁
+axiom B₂ : Id ((X ↦ X → Type) : Type → Type^1) A₂ B₀ B₁
 
 axiom u₀ : M A₀ B₀
 

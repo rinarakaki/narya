@@ -16,7 +16,7 @@ axiom B₀ : A₀ → Type
 
 axiom B₁ : A₁ → Type
 
-axiom B₂ : Id ((X ↦ X → Type) : Type → Type) A₂ B₀ B₁
+axiom B₂ : Id ((X ↦ X → Type) : Type → Type^1) A₂ B₀ B₁
 
 axiom f₀ : (x₀ : A₀) → B₀ x₀
 
