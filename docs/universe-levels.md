@@ -118,7 +118,7 @@ Without `-universe-levels`, every universe belongs to itself (`Type : Type`), as
 | S3 the sort of types is not compiled | holes prevent compilation; `solve` is interactive | |
 | L1 unknown is not taken for known | holes record unknown; a part that synthesises the sort of types records unknown; E0400 where a level is required | `test/black/universe-levels.t` |
 | C1 a collected level is at least the level of each part | the frames of section 5; a type checked as a type of its own that records no level, or less than its value's universe, is an internal error (`Check.check_sort`) | not in the suite; planting either bug makes the HOTT library fail to build with the internal error |
-| D1, D2 displacement | readback and evaluation of displacements | examples in `test/black/universe-levels.t` |
+| D1, D2 displacement | readback and evaluation of displacements; for a type that synthesises, the second check of C1 compares the level of its universe by synthesis with the level by evaluation | examples in `test/black/universe-levels.t` |
 | F1 coherence | the argument in section 8 | transport, lifting and identifications in dimensions 1 to 3, in `test/black/universe-levels.t` |
 | F2 no fibrancy at unknown level | a function type at `⊤` and the sort of types have no fibrancy fields, and nothing is displaced to `⊤` (`Norm.eval`, `Value.universe`, `Level.displacement_of`) | |
 | The HOTT library behaves as without levels | separate bootstrap per mode | `test/black/hott.t` |
