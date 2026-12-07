@@ -5,6 +5,11 @@ open Origin
 
 (* When "linking" a pre-compiled file with the current run, we need to walk the unmarshaled terms and replace the old autonumbers of files, from when the file was compiled, with the current ones. *)
 
+(* A compiled file has no unknown universe levels, which belong only to types containing holes for types (see Level.universe_level): a file is checked for them before it is compiled, by linking it to itself (see Global.to_channel_origin).  So linking, which visits everything in a compiled file, refuses them. *)
+let known_level : Level.universe_level -> Level.universe_level = function
+  | Known _ as level -> level
+  | Unknown -> Reporter.fatal (Anomaly "unknown universe level in a compiled file")
+
 let rec term : type mode a s. (File.t -> File.t) -> (mode, a, s) term -> (mode, a, s) term =
  fun f tm ->
   match tm with
@@ -13,7 +18,7 @@ let rec term : type mode a s. (File.t -> File.t) -> (mode, a, s) term -> (mode, 
   | Meta (m, s) -> Meta (Meta.remake f m, s)
   | Field (e, Modal (modality, al, tm), fld, fldins) ->
       Field (e, Modal (modality, al, term f tm), fld, fldins)
-  | UU (mode, n, level) -> UU (mode, n, level)
+  | UU (mode, n, level) -> UU (mode, n, known_level level)
   | Inst (energy, tm, args) ->
       Inst (energy, term f tm, TubeOf.mmap { map = (fun _ [ x ] -> term f x) } [ args ])
   | Pi { x; filter; doms = Modal (modality, al, doms); cods; level } ->
@@ -23,7 +28,7 @@ let rec term : type mode a s. (File.t -> File.t) -> (mode, a, s) term -> (mode, 
           filter;
           doms = Modal (modality, al, CubeOf.mmap { map = (fun _ [ x ] -> term f x) } [ doms ]);
           cods = CodCube.mmap { map = (fun _ [ Cod (filt, x) ] -> Cod (filt, term f x)) } [ cods ];
-          level;
+          level = known_level level;
         }
   | App (energy, fn, m, filter, Modal (modality, al, args)) ->
       App

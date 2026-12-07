@@ -300,6 +300,17 @@ module Table = struct
       | Some x -> Versioned.set_file m file x
       | None -> ()
 
+    type 'x iterator = {
+      iter : 'mode 'a 'b 's. ('mode, 'a, 'b, 's) key -> ('x, 'mode, 'a, 'b, 's) F.t -> unit;
+    }
+
+    (* Apply a function to each of the objects associated to a specific origin. *)
+    let iter_origin : type x. x iterator -> Origin.t -> x t -> unit =
+     fun f origin m ->
+      Option.iter
+        (IdMap.iter (fun _ (Entry (key, value)) -> f.iter (origin, key) value))
+        (Versioned.get_at m origin)
+
     let to_channel_origin : type x.
         Out_channel.t -> Origin.t -> x t -> Marshal.extern_flags list -> unit =
      fun chan origin m flags -> Marshal.to_channel chan (Versioned.get_at m origin) flags

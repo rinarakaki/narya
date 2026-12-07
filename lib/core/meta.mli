@@ -82,6 +82,12 @@ module Table : sig
 
     val find_file : File.t -> 'x t -> 'x origin_entry
     val add_file : File.t -> 'a origin_entry -> 'a t -> unit
+
+    type 'x iterator = {
+      iter : 'mode 'a 'b 's. ('mode, 'a, 'b, 's) key -> ('x, 'mode, 'a, 'b, 's) F.t -> unit;
+    }
+
+    val iter_origin : 'x iterator -> Origin.t -> 'x t -> unit
     val to_channel_origin : Out_channel.t -> Origin.t -> 'x t -> Marshal.extern_flags list -> unit
 
     type 'x mapper = {

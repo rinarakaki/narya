@@ -137,10 +137,6 @@ let all_holes () =
 
 (* Marshal and unmarshal the constants and metavariables pertaining to a single file.  We ignore the "current" data because that is only relevant during typechecking commands, whereas this comes at the end of typechecking a whole file.  We do NOT marshal the "holes" table because compiled files can't contain holes, and holedata potentially contains functional values. *)
 
-let to_channel_origin chan origin flags =
-  Constant.Table.to_channel_origin chan origin constants flags;
-  Metatable.to_channel_origin chan origin metas flags
-
 let link_definition f (Definition { mode; ty; tm }) =
   let ty = Link.term f ty in
   let tm =
@@ -148,6 +144,23 @@ let link_definition f (Definition { mode; ty; tm }) =
     | `Axiom -> `Axiom
     | `Defined tm -> `Defined (Link.term f tm) in
   Definition { mode; ty; tm }
+
+(* Before compiling a file, we check that its constants and metavariables have no unknown universe levels, which belong only to types containing holes for types (see Level.universe_level).  A file with holes is not compiled, and holes are solved only interactively, when nothing is compiled; but solving a hole doesn't revisit the levels recorded as unknown while it was open, so we check.  Linking visits everything in a compiled file and refuses unknown levels (see Link), so we link the file's data to itself and discard the result. *)
+let to_channel_origin chan origin flags =
+  Constant.Table.iter_origin origin constants (function
+    | Ok d -> ignore (link_definition Fun.id d)
+    | Error _ -> ());
+  Metatable.iter_origin
+    {
+      iter =
+        (fun _ df ->
+          match df with
+          | Ok df -> ignore (Link.metadef Fun.id df)
+          | Error _ -> ());
+    }
+    origin metas;
+  Constant.Table.to_channel_origin chan origin constants flags;
+  Metatable.to_channel_origin chan origin metas flags
 
 type origin_entry =
   (definition, Code.t) Result.t Constant.Table.origin_entry * unit Metatable.origin_entry

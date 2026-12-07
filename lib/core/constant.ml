@@ -54,6 +54,10 @@ module Table = struct
     | Some x -> Versioned.set_file tbl file x
     | None -> ()
 
+  (* Apply a function to each of the objects associated to a specific origin. *)
+  let iter_origin origin (tbl : 'a t) (f : 'a -> unit) =
+    Option.iter (IntMap.iter (fun _ x -> f x)) (Versioned.get_at tbl origin)
+
   (* Marshal the objects associated to a specific origin only. *)
   let to_channel_origin chan origin (tbl : 'a t) flags =
     Marshal.to_channel chan (Versioned.get_at tbl origin) flags

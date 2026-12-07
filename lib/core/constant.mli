@@ -23,6 +23,7 @@ module Table : sig
 
   val find_file : File.t -> 'a t -> 'a origin_entry
   val add_file : File.t -> 'a origin_entry -> 'a t -> unit
+  val iter_origin : Origin.t -> 'a t -> ('a -> unit) -> unit
   val to_channel_origin : out_channel -> Origin.t -> 'a t -> Marshal.extern_flags list -> unit
   val from_istream_origin : Istream.t -> ('a -> 'b) -> Origin.t -> 'b t -> 'b origin_entry
 end
