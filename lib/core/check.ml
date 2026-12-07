@@ -1342,9 +1342,9 @@ and kinetic_of_potential : type mode a b.
   let tmstatus = Potential (Meta (meta, Ctx.env ctx), Emp, fun x -> x) in
   let cv =
     if is_sort_of_types ty then (
-      (* A record type, datatype or match checked against the sort of types belongs to the universe at the largest of the levels of its parts, which we collect while checking it.  We give the metavariable that universe as its type, since nothing belongs to the sort of types, and record its level as part of any type that this one is part of.  If a part is a hole, the level is unknown, and the metavariable keeps the sort of types as its type; that can only happen in a file with holes, which is not compiled. *)
+      (* A record type, datatype or match checked against the sort of types belongs to the universe at the largest of the levels of its parts, which we collect while checking it.  We give the metavariable that universe as its type, since nothing belongs to the sort of types, and record its level as part of any type that this one is part of.  A type with no parts, such as an empty datatype, is at the level variable, the least level.  If a part is a hole, the level is unknown, and the metavariable keeps the sort of types as its type; that can only happen in a file with holes, which is not compiled. *)
       let cv, level = Formation.collect (fun () -> check tmstatus ctx tm ty) in
-      (match level with
+      (match Option.value level ~default:(Formation.Known Level.base) with
       | Known level ->
           Global.add_meta meta ~termctx ~tm:`Axiom
             ~ty:(UU (Ctx.mode ctx, D.zero, level))
@@ -1729,10 +1729,37 @@ and check_letonly_clause : type mode a b ea eb k.
 and check_type : type mode a b. (mode, a, b) Ctx.t -> a check located -> (mode, b, kinetic) term =
  fun ctx ty -> fst (check_sort ctx ty)
 
-(* Check a term against the sort of types, collecting the level of the type it turns out to be (see Formation).  The level is collected in a frame of its own, so that what is recorded while checking this type doesn't count towards the level of any type that this check is part of. *)
+(* Check a term against the sort of types, collecting the level of the type it turns out to be (see Formation).  The level is collected in a frame of its own, so that what is recorded while checking this type doesn't count towards the level of any type that this check is part of.
+
+   With universe levels, every way of checking a term against the sort of types either fails or records a level: a term that synthesizes records the level of its universe (see check_of_synth), a record type, datatype or match records the level collected from its parts (see kinetic_of_potential), and a hole records that its level is unknown.  So if nothing has been recorded, a part has been missed, and rather than give the type the least level, we report a bug.  Likewise, the level we collect must be at least the level of the universe that the value of the type belongs to; for a type that synthesizes, that is a second computation of the same level, by evaluation rather than by synthesis.  Without universe levels, nothing is recorded, and there is only one level. *)
 and check_sort : type mode a b.
     (mode, a, b) Ctx.t -> a check located -> (mode, b, kinetic) term * Formation.level =
- fun ctx ty -> Formation.collect (fun () -> check Kinetic ctx ty (universe_of_types (Ctx.mode ctx)))
+ fun ctx ty ->
+  match Formation.collect (fun () -> check Kinetic ctx ty (universe_of_types (Ctx.mode ctx))) with
+  | cty, Some (Known level) ->
+      (if !Level.enabled then
+         let vlevel = level_of_type (eval_term (Ctx.env ctx) cty) in
+         if not (Level.leq vlevel level) then
+           fatal
+             (Anomaly
+                (Printf.sprintf "type collected in Type%s belongs to Type%s" (Level.to_suffix level)
+                   (Level.to_suffix vlevel))));
+      (cty, Known level)
+  | cty, Some Unknown -> (cty, Unknown)
+  | cty, None ->
+      if !Level.enabled then
+        fatal (Anomaly "type checked against the sort of types recorded no level");
+      (cty, Known Level.base)
+
+(* Check the type of a field of a record type or codatatype that belongs to the universe at the given level.  If that is the sort of types, the field's type is a part of the type being checked, so we check it as a type of its own, with check_sort, and record its level in the frame of the type it is part of (see Formation), as for the types of the arguments of a constructor (see check_tel). *)
+and check_field_type : type mode a b.
+    level:Level.t -> (mode, a, b) Ctx.t -> a check located -> (mode, b, kinetic) term =
+ fun ~level ctx ty ->
+  if Level.is_top level then (
+    let cty, tylevel = check_sort ctx ty in
+    Formation.record_level tylevel;
+    cty)
+  else check Kinetic ctx ty (universe ~level (Ctx.mode ctx) D.zero)
 
 (* Check that a term is a zero-dimensional type, returning also the level of the universe it belongs to.  If the level is known, as for the domain and codomain of a pi-type checked against a universe, we check the term against the universe at that level.  Otherwise we check it against the sort of types, collecting the least level of a universe that contains it: the level of its synthesized universe if it synthesizes, and otherwise the largest of the levels of its parts, such as the branches of a match (see Formation).  Without universe levels there is only one level. *)
 and check_type_level : type mode a b.
@@ -3128,8 +3155,7 @@ and check_codata : type mode a b n et.
                   | Some Eq ->
                       let newctx = Ctx.cube_vis lctx left x (self adj) in
                       (* Note the type of each field is checked *kinetically*: it's not part of the case tree. *)
-                      let cty =
-                        check Kinetic newctx rty (universe ~level (Modality.src right) D.zero) in
+                      let cty = check_field_type ~level newctx rty in
                       let entry =
                         CodatafieldAbwd.Entry (fld, Codatafield (x, adj, plus_lock, Lower cty))
                       in
@@ -3179,8 +3205,7 @@ and check_codata : type mode a b n et.
                       let fldtermctx = readback_ctx lctx in
                       (* Only then do we degenerate the whole thing by the field's intrinsic dimension, which makes the self variable into an i-dimensional cube along with the rest of the context. *)
                       let (Degctx (plusmap, degctx, _)) = degctx newctx i in
-                      let cty =
-                        check Kinetic degctx rty (universe ~level (Modality.src right) D.zero) in
+                      let cty = check_field_type ~level degctx rty in
                       (* Since the codatatype has evaluation dimension zero, that declared type is the field's only instance. *)
                       let entry =
                         CodatafieldAbwd.Entry
@@ -3241,7 +3266,7 @@ and check_record : type mode a f1 f2 f af d acd b n.
           | Ok (Wrap modality) -> (
               match Modality.compare_id modality with
               | Neq -> fatal (Unimplemented "modal record fields in telescope syntax")
-              | Eq -> check Kinetic newctx rty (universe ~level (Ctx.mode ctx) D.zero)))
+              | Eq -> check_field_type ~level newctx rty))
         raw_fields
   (* A field sharing the type of the previous one, such as snd in "sig (fst snd : A)".  The field variables are projections of the self variable, so all the fields are checked in the same context, and we can reuse the checked type of the previous field.  If that failed to typecheck, it is Failed, its error has already been reported, and this field is Failed too. *)
   | Same (Some name, raw_fields) ->

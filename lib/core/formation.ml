@@ -2,7 +2,9 @@
 
    With universe levels, checking that a term is a type, of any level, means checking it against the sort of types, the universe at the internal top level (see Check.check_type).  Nothing belongs to that universe: whatever a type checked against it is stored or synthesized as must belong to a universe at the least level that contains it.  For a type that synthesizes, that is the level of its synthesized universe.  A record type, a datatype or a match doesn't synthesize; its level is the largest of the levels of its parts, which are checked against the sort of types in turn.
 
-   We collect these levels while checking, in a stack of frames, one for each check against the sort of types whose level we want.  Each part of a type that is checked against the sort of types records its level in the innermost frame.  A hole records that the level is unknown, since its solution can be a type of any level.  Since the stack is mutable state, we make it speculable, so that the levels recorded by speculative checking that fails don't persist. *)
+   We collect these levels while checking, in a stack of frames, one for each check against the sort of types whose level we want.  Each part of a type that is checked against the sort of types records its level in the innermost frame.  A hole records that the level is unknown, since its solution can be a type of any level.  Since the stack is mutable state, we make it speculable, so that the levels recorded by speculative checking that fails don't persist.
+
+   A frame starts empty, so that we can tell when nothing has recorded a level in it.  That is right for a type with no parts, such as an empty datatype, but a term checked against the sort of types that succeeds without recording a level is a bug, which would otherwise give its type the least level (see Check.check_sort). *)
 
 open Origin
 
@@ -13,12 +15,14 @@ let max (l1 : level) (l2 : level) : level =
   | Known l1, Known l2 -> Known (Level.max l1 l2)
   | Unknown, _ | _, Unknown -> Unknown
 
-let frames : level list Speculable.t = Speculable.make []
+(* The innermost frame first.  A frame is None until something records a level in it. *)
+let frames : level option list Speculable.t = Speculable.make []
 
 let record_level (l : level) : unit =
   Speculable.modify frames (function
     | [] -> []
-    | top :: rest -> max l top :: rest)
+    | None :: rest -> Some l :: rest
+    | Some top :: rest -> Some (max l top) :: rest)
 
 (* Record the level of a part of a type in the innermost frame, if any. *)
 let record (l : Level.t) : unit = record_level (Known l)
@@ -31,16 +35,16 @@ let to_level : level -> Level.t = function
   | Known l -> l
   | Unknown -> Level.top
 
-(* Run a callback in a new frame, returning its result along with the level collected in that frame.  A type with no parts, such as an empty datatype, is at the level variable, the least level.  The level is not recorded in the enclosing frame: the caller decides whether what it checked is part of the type that the enclosing frame collects.  We pop the frame even if the callback raises, to keep the stack balanced. *)
-let collect : type a. (unit -> a) -> a * level =
+(* Run a callback in a new frame, returning its result along with the level collected in that frame, or None if nothing recorded a level in it.  The level is not recorded in the enclosing frame: the caller decides whether what it checked is part of the type that the enclosing frame collects.  We pop the frame even if the callback raises, to keep the stack balanced. *)
+let collect : type a. (unit -> a) -> a * level option =
  fun f ->
-  Speculable.modify frames (fun frames -> Known Level.base :: frames);
+  Speculable.modify frames (fun frames -> None :: frames);
   let pop () =
     match Speculable.get frames with
     | l :: rest ->
         Speculable.set frames rest;
         l
-    | [] -> Known Level.base in
+    | [] -> None in
   match f () with
   | result -> (result, pop ())
   | exception e ->

@@ -53,11 +53,11 @@ Two function types are equal when their domains and codomains are; their recorde
 - **Declared types.** A record type, datatype or codatatype declared at `Type^n`, or as a family ending in `Type^n`, has its field types, constructor argument types and indices checked against `U(i + n)`.
 - **Anonymous types.** A record type, datatype, codatatype or match checked where a type is expected is given the larger of the levels of its parts, each checked as a type.
 - **Parameters.** The parameters of a definition are checked as types, and the definition's type is the function type over them, at the larger of their levels and the level of its result type.
-- **Recording levels.** The levels of the parts of a type checked against the sort of types are collected while checking it, in a stack of frames (`lib/core/formation.ml`): each part records its level in the innermost frame, a part that synthesises a universe records that universe's level, and a hole records an unknown level.
+- **Recording levels.** The levels of the parts of a type checked against the sort of types are collected while checking it, in a stack of frames (`lib/core/formation.ml`): each part records its level in the innermost frame, a part that synthesises a universe records that universe's level, and a hole records an unknown level.  The domains and codomain of a function type, the types of the fields of a record type or codatatype and the types of the arguments of a constructor are each checked as a type of their own, in a frame of their own, whose level is then recorded in the frame of the type they are part of.
 
 Requirement:
 
-- **C1.** The level collected for a type is at least the level of each of its parts.  A part whose level is missed would give the type too small a universe, so a missed part must be an error, not a smaller level.
+- **C1.** The level collected for a type is at least the level of each of its parts.  A part whose level is missed would give the type too small a universe, so a missed part must be an error, not a smaller level.  Every way of checking a term against the sort of types either fails or records a level, so a type checked as a type of its own that records none is an internal error.  So is one whose collected level is below the level of the universe that its value belongs to, which for a type that synthesises is the same level computed a second time, by evaluation rather than by synthesis.
 
 ## 6. Displacement
 
@@ -117,7 +117,7 @@ Without `-universe-levels`, every universe belongs to itself (`Type : Type`), as
 | S2 the sort of types has no type | asking for its type is an internal error (`Value.universe_ty`), and the top level has no successor (`Level.up`) | |
 | S3 the sort of types is not compiled | holes prevent compilation; `solve` is interactive | |
 | L1 unknown is not taken for known | holes record unknown; a part that synthesises the sort of types records unknown; E0400 where a level is required | `test/black/universe-levels.t` |
-| C1 a collected level is at least the level of each part | the frames of section 5; planned: an assertion against each part's own type | |
+| C1 a collected level is at least the level of each part | the frames of section 5; a type checked as a type of its own that records no level, or less than its value's universe, is an internal error (`Check.check_sort`) | not in the suite; planting either bug makes the HOTT library fail to build with the internal error |
 | D1, D2 displacement | readback and evaluation of displacements | examples in `test/black/universe-levels.t` |
 | F1 coherence | the argument in section 8; planned: tests | |
 | F2 no fibrancy at unknown level | a function type at `⊤` and the sort of types have no fibrancy fields, and nothing is displaced to `⊤` (`Norm.eval`, `Value.universe`, `Level.displacement_of`) | |
