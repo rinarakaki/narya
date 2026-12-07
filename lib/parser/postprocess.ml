@@ -145,6 +145,12 @@ let rec process : type n lt ls rt rs.
           { value = Synth (Act (str, s, body)); loc }
       | None -> fatal ?loc:str.loc (Invalid_degeneracy str.value))
   | Superscript (None, _, _) -> fatal (Anomaly "degeneracy is head")
+  | Level_shift (x, s, _) -> (
+      match ((process ctx x).value, int_of_string_opt s.value) with
+      | Synth (UU (mode, level)), Some n ->
+          { value = Synth (UU (mode, Level.shifted level (Level.shift_of_int n))); loc }
+      | _, None -> fatal ?loc:s.loc (Parse_error "level shift too large")
+      | _, Some _ -> fatal ?loc (Unimplemented "raising the level of anything but a universe"))
   | Hole { li; ri; stops; num; _ } ->
       let hloc = loc <|> Anomaly "missing location in Hole" in
       {

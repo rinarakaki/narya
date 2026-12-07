@@ -94,6 +94,10 @@ and (_, _, _, _) parse =
   | Superscript :
       ('lt, 'ls, No.plus_omega, No.strict) parse located option * string located * Whitespace.t list
       -> ('lt, 'ls, 'rt, 'rs) parse
+  (* A term followed by a level shift "^n", which raises its universe level by n. *)
+  | Level_shift :
+      ('lt, 'ls, No.plus_omega, No.strict) parse located * string located * Whitespace.t list
+      -> ('lt, 'ls, 'rt, 'rs) parse
   | Hole : {
       li : ('lt, 'ls) No.iinterval;
       ri : ('rt, 'rs) No.iinterval;

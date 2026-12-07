@@ -695,7 +695,7 @@ let rec unparse : type mode n lt ls rt rs s.
       | Neq ->
           (* A modal projection prints as "(inner :f| _) .fld", with the inner term unparsed in the context locked by the left adjoint. *)
           unparse_modal_field vars fm plus_lock itm (Field.to_string fld) (show_ins ins) li ri)
-  | UU (mode, n, _) -> unparse_universe vars mode n !universes li ri
+  | UU (mode, n, level) -> unparse_universe vars mode n level !universes li ri
   | Inst (_, ty, tyargs) -> unparse_inst vars ty vars tyargs li ri
   | Pi { cods; _ } ->
       (* The relevant dimension of a pi-type for notation purposes is its outer (unfiltered) dimension, that of the codomains. *)
@@ -1706,11 +1706,12 @@ and unparse_universe : type mode n k lt ls rt rs.
     n Names.t ->
     mode Mode.t ->
     k D.t ->
+    Level.t ->
     (string * Mode.wrapped * (closed, No.plus_omega, closed) notation) list ->
     (lt, ls) No.iinterval ->
     (rt, rs) No.iinterval ->
     (lt, ls, rt, rs) parse located =
- fun vars mode n uus li ri ->
+ fun vars mode n level uus li ri ->
   match uus with
   | [] -> fatal (Anomaly ("universe not found for mode" ^ Mode.name mode))
   | (name, Wrap umode, universe) :: uus -> (
@@ -1721,10 +1722,15 @@ and unparse_universe : type mode n k lt ls rt rs.
                {
                  unparse =
                    (fun _ _ ->
-                     unlocated (outfix ~notn:universe ~inner:(Single (wstok (Ident [ name ])))));
+                     let uu () =
+                       unlocated (outfix ~notn:universe ~inner:(Single (wstok (Ident [ name ]))))
+                     in
+                     match Level.shift_string level with
+                     | None -> uu ()
+                     | Some s -> unlocated (Level_shift (uu (), unlocated s, [])));
                })
             (deg_zero n) li ri
-      | Neq -> unparse_universe vars mode n uus li ri)
+      | Neq -> unparse_universe vars mode n level uus li ri)
 
 (* For unparsing an iterated abstraction, we group together the fully-normal variables and at-least-partially-cube variables, since they have different notations.  There is no notation for partially-cube variables, so we make them fully cube.  We recursively descend through the structure of the term, storing in 'cube' which kind of variable we are picking up and continuing until we find either a non-abstraction or an abstraction of the wrong type.  *)
 and unparse_lam : type mode n lt ls rt rs s.

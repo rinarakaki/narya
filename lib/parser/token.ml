@@ -70,6 +70,8 @@ type t =
   | Ident of string list
   | Superscript of string
   | Invalid_superscript of string
+  (* A caret followed immediately by a numeral, which raises the universe level of the term before it.  It is lexed only when universe levels are enforced. *)
+  | Level_shift of string
   | Bof
   | Eof
 
@@ -229,6 +231,7 @@ let to_string = function
   | Ident s -> String.concat "." s
   | Superscript s -> to_super s
   | Invalid_superscript s -> to_super s
+  | Level_shift s -> "^" ^ s
   | Bof -> "BOF"
   | Eof -> "EOF"
 
@@ -314,6 +317,10 @@ let word_like_edge (side : [ `Left | `Right ]) (tok : t) : bool =
       match side with
       | `Left -> false
       | `Right -> alnum_end strs)
+  | Level_shift _ -> (
+      match side with
+      | `Left -> false
+      | `Right -> true)
   | Constr (str, _) -> (
       match side with
       | `Left -> alnum_start [ str ]

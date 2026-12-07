@@ -59,9 +59,12 @@ let rec to_int (l : t) : int option =
   | Level (Shifted (l', s)) -> Option.map (fun n -> n + Shift.to_int s) (to_int l')
   | Level Top -> None
 
-(* How debugging output shows the level of a universe: nothing for the level variable itself. *)
-let to_suffix (l : t) : string =
+(* What follows "^" after a universe at this level: nothing for the level variable itself.  The top level is shown as "⊤", although it cannot be written. *)
+let shift_string (l : t) : string option =
   match to_int l with
-  | Some 0 -> ""
-  | Some n -> "^" ^ string_of_int n
-  | None -> "^⊤"
+  | Some 0 -> None
+  | Some n -> Some (string_of_int n)
+  | None -> Some "⊤"
+
+(* How debugging output shows the level of a universe. *)
+let to_suffix (l : t) : string = Option.fold ~none:"" ~some:(fun s -> "^" ^ s) (shift_string l)

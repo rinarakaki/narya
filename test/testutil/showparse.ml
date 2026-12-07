@@ -13,6 +13,7 @@ and parse_tree =
   | Field of string * string list
   | Key of string list
   | Superscript of parse_tree option * string
+  | Level_shift of parse_tree * string
   | Hole
 
 let rec get_obs (obs : Notation.observation) : obs option =
@@ -32,6 +33,7 @@ and get_tree : type lt ls rt rs. (lt, ls, rt, rs) Notation.parse -> parse_tree =
   | Key (parts, _) -> Key parts.value
   | Superscript (None, s, _) -> Superscript (None, s.value)
   | Superscript (Some x, s, _) -> Superscript (Some (get_tree x.value), s.value)
+  | Level_shift (x, s, _) -> Level_shift (get_tree x.value, s.value)
   | Hole _ -> Hole
 
 let parse tm =

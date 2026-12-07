@@ -175,6 +175,9 @@ let rec pp_term : type lt ls rt rs.
       let px, wx = pp_term x in
       (px ^^ pp_ws `None wx ^^ pp_superscript s, w)
   | Superscript (None, s, w) -> (pp_superscript s, w)
+  | Level_shift (x, s, w) ->
+      let px, wx = pp_term x in
+      (px ^^ pp_ws `None wx ^^ utf8string ("^" ^ s.value), w)
   | Hole { num; ws; contents; _ } ->
       ( (match Display.holes () with
         | `With_number ->

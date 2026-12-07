@@ -197,15 +197,31 @@ module Combinators (Final : Fmlib_std.Interfaces.ANY) = struct
        | Ok (s, ws) -> return (locate loc s, ws)
        | Error e -> fail e)
 
-  (* Given a parsed term and a possibly-empty list of superscripts, tack them all onto the term sequentially. *)
+  (* Parse a possibly-empty sequence of superscripts and level shifts, which can follow a term. *)
+  and suffixes : ([ `Super | `Shift ] * string Asai.Range.located * Whitespace.t list) list t =
+    zero_or_more
+      (let* loc, res =
+         located
+           (step (fun state rng (tok, ws) ->
+                match tok with
+                | Superscript s -> Some (Ok (`Super, s, ws), state)
+                | Level_shift s -> Some (Ok (`Shift, s, ws), state)
+                | Invalid_superscript s ->
+                    Some (Error (SemanticError.Invalid_degeneracy (rng, s)), state)
+                | _ -> None)) in
+       match res with
+       | Ok (kind, s, ws) -> return (kind, locate loc s, ws)
+       | Error e -> fail e)
+
+  (* Given a parsed term and a possibly-empty list of superscripts and level shifts, tack them all onto the term sequentially. *)
   and superify : type lt ls.
       (lt, ls) right_wrapped_parse ->
-      (string Asai.Range.located * Whitespace.t list) list ->
+      ([ `Super | `Shift ] * string Asai.Range.located * Whitespace.t list) list ->
       (lt, ls) right_wrapped_parse =
    fun arg sups ->
     match sups with
     | [] -> arg
-    | (s, ws) :: sups ->
+    | (kind, s, ws) :: sups ->
         superify
           {
             get =
@@ -214,7 +230,10 @@ module Combinators (Final : Fmlib_std.Interfaces.ANY) = struct
                 | Ok x ->
                     Ok
                       {
-                        value = Superscript (Some x, s, ws);
+                        value =
+                          (match kind with
+                          | `Super -> Superscript (Some x, s, ws)
+                          | `Shift -> Level_shift (x, s, ws));
                         (* TODO: This merge doesn't seem to be working: the reported location for the superscripted term is just the superscript, not including the body. *)
                         loc = Range.merge_opt x.loc s.loc;
                       }
@@ -224,7 +243,7 @@ module Combinators (Final : Fmlib_std.Interfaces.ANY) = struct
 
   and with_supers : type lt ls. (lt, ls) right_wrapped_parse -> (lt, ls) right_wrapped_parse t =
    fun arg ->
-    let* sups = supers in
+    let* sups = suffixes in
     return (superify arg sups)
 
   (* "lopen" is passed an upper tightness interval and a set of ending ops, plus a parsed result for the left open argument and the tightness of the outermost notation in that argument if it is right-open. *)
@@ -290,7 +309,7 @@ module Combinators (Final : Fmlib_std.Interfaces.ANY) = struct
                     match (first_arg.get No.Interval.plus_omega_only, right notn) with
                     | Error e, _ -> fail (No_relative_precedence (inner_loc, e, "application"))
                     | Ok fn, Closed ->
-                        let* sups = supers in
+                        let* sups = suffixes in
                         return
                           {
                             get =
@@ -360,7 +379,7 @@ module Combinators (Final : Fmlib_std.Interfaces.ANY) = struct
                                 let* number = int_of_string_opt (Option.value ~default:"0" number) in
                                 return ((`Hole (number, contents), w), state)
                             | _ -> None)) in
-                   let* sups = supers in
+                   let* sups = suffixes in
                    match first_arg.get No.Interval.plus_omega_only with
                    | Error e -> fail (No_relative_precedence (arg_loc, e, "application"))
                    | Ok fn ->

@@ -260,6 +260,16 @@ let caret_superscript =
 
 let superscript = utf8_superscript </> caret_superscript
 
+(* A caret followed immediately by a numeral raises the universe level of the term before it.  It is lexed only when universe levels are enforced: otherwise a caret is an ordinary operator character. *)
+let level_shift : Token.t t =
+  backtrack
+    (let* _ = char '^' in
+     if !Level.enabled then
+       let* n = word is_digit is_digit "level shift" in
+       return (Level_shift n)
+     else unexpected "level shift")
+    "level shift"
+
 (* For other identifiers, we consume (utf-8) characters until we reach whitespace or a special symbol.  Here's the set of specials. *)
 let specials () =
   Array.concat
@@ -458,8 +468,15 @@ let key : Token.t t =
 (* Finally, a token is either a quoted string, a single-character operator, an operator of special ASCII symbols, or something else.  Unlike the built-in 'lexer' function, we include whitespace *after* the token, so that we can save comments occurring after any code. *)
 let token : Located_token.t t =
   (let* loc, tok =
-     located (hole </> quoted_string </> onechar_op </> superscript </> key </> ascii_op </> other)
-   in
+     located
+       (hole
+       </> quoted_string
+       </> onechar_op
+       </> superscript
+       </> level_shift
+       </> key
+       </> ascii_op
+       </> other) in
    let* ws = whitespace in
    return (loc, (tok, ws)))
   </> located (expect_end (Eof, []))
