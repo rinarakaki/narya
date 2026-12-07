@@ -117,8 +117,8 @@ let rec motive_of_family : type dom window mode a b.
           filter;
           doms = Modal (window, left_plus, CubeOf.singleton dom);
           cods = CodCube.singleton (Cod (filter, cod));
-          (* The innermost codomain is the sort of types, so every pi-type in the motive belongs to the universe that contains it: the sort of types itself, if there are universe levels.  The motive type is only used to check a motive against, and is never stored. *)
-          level = Level.up (Level.of_types ());
+          (* The innermost codomain is the sort of types, so every pi-type in the motive is at its level: the top level, if there are universe levels, as for a pi-type containing a hole.  The motive type is only used to check a motive against, and is never stored. *)
+          level = Level.of_types ();
         },
       Ftm (left_plus, dom) ) in
   let builder : type left n m.

@@ -53,8 +53,11 @@ let is_top (l : t) : bool =
 let equal (l1 : t) (l2 : t) : bool = S.equal l1 l2
 let leq (l1 : t) (l2 : t) : bool = S.leq l1 l2
 
-(* The level of the universe that contains a universe at level [l]: one higher, when universe levels are enforced; otherwise every universe contains itself.  The top level contains itself too, but it is internal: users cannot write it, and nothing at that level is a member of a universe. *)
-let up (l : t) : t = if !enabled && not (is_top l) then succ l else l
+(* The level of the universe that contains a universe at level [l]: one higher, when universe levels are enforced; otherwise every universe contains itself.  The top level has no successor: the universe at the top level is the sort of types, which has no type (see Value.universe_ty). *)
+let up (l : t) : t =
+  if is_top l then invalid_arg "Level.up: the top level has no successor"
+  else if !enabled then succ l
+  else l
 
 (* The level of the universe that contains every type, against which we check that something is a type. *)
 let of_types () : t = if !enabled then top else base

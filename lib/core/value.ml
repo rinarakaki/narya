@@ -1023,6 +1023,8 @@ and universe_nf : type mode n. level:Level.t -> mode Mode.t -> n D.t -> mode nor
 (* And this is the instantiation of itself, one level up, that it belongs to.  This is a type (i.e. an element of the 0-dimensional universe), so it must be fully instantiated.  *)
 and universe_ty : type mode n. level:Level.t -> mode Mode.t -> n D.t -> (mode, kinetic) value =
  fun ~level mode n ->
+  (* The universe at the top level is the sort of types, which is only something to check against, not a type, so it has no type of its own. *)
+  if Level.is_top level then fatal (Anomaly "the sort of types has no type");
   match D.compare_zero n with
   | Zero -> universe ~level:(Level.up level) mode D.zero
   | Pos n' ->

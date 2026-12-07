@@ -114,7 +114,7 @@ Without `-universe-levels`, every universe belongs to itself (`Type : Type`), as
 | --- | --- | --- |
 | Hurkens's paradox, and the known routes to it, fail | the rules above | `test/black/hurkens.t` |
 | S1 users cannot write the sort of types | the parser has no syntax for `⊤` | |
-| S2 the sort of types has no type | planned | |
+| S2 the sort of types has no type | asking for its type is an internal error (`Value.universe_ty`), and the top level has no successor (`Level.up`) | |
 | S3 the sort of types is not compiled | holes prevent compilation; `solve` is interactive | |
 | L1 unknown is not taken for known | holes record unknown; a part that synthesises the sort of types records unknown; E0400 where a level is required | `test/black/universe-levels.t` |
 | C1 a collected level is at least the level of each part | the frames of section 5; planned: an assertion against each part's own type | |
