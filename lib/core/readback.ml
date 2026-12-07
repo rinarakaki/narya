@@ -1715,7 +1715,7 @@ and uninstantiate : type mode. mode Mode.t -> (mode, kinetic) value -> mode norm
               let inner =
                 TubeOf.mmap { map = (fun _ [ nf ] -> uninstantiate mode nf.tm) } [ uargs ] in
               let boundary = TubeOf.plus_tube (TubeOf.plus insargs) outer inner in
-              let uty = lazy (inst (universe_at level mode (TubeOf.out insargs)) boundary) in
+              let uty = lazy (inst (universe ~level mode (TubeOf.out insargs)) boundary) in
               {
                 tm = Neu { head; args = base_args; value = uninstantiate_value value; ty = uty };
                 ty = uty;

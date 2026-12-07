@@ -255,7 +255,7 @@ and eval : type mode m b s. (mode, m, b) env -> (mode, b, s) term -> (mode, s) e
       let m = dim_env env in
       let (Plus mn) = D.plus n in
       (* In the definition of a displaced constant, every universe is displaced too. *)
-      Val (universe_at (Level.displace (displacement_env env) level) mode (D.plus_out m mn))
+      Val (universe ~level:(Level.displace (displacement_env env) level) mode (D.plus_out m mn))
   | Inst (Potential, _, _) -> fatal (Evaluating_display_term "potential instantiation")
   | Inst (Kinetic, tm, args) -> (
       (* The arguments are an (n,k) tube, with k dimensions instantiated and n dimensions uninstantiated. *)
@@ -440,7 +440,7 @@ and eval : type mode m b s. (mode, m, b) env -> (mode, b, s) term -> (mode, s) e
         let codmode = mode_env env in
         (* The pi-type belongs to the universe at the level it recorded when it was checked. *)
         let ty =
-          inst (universe_at level codmode kl)
+          inst (universe ~level codmode kl)
             (TubeOf.build D.zero (D.zero_plus kl)
                {
                  build =
@@ -1928,7 +1928,7 @@ and tyof_inst : type mode m n mn.
             let ty = lazy (tyof_inst mode level jntyargs jnargs) in
             { tm; ty });
       } in
-  inst (universe_at level mode m) margs
+  inst (universe ~level mode m) margs
 
 (* Apply a function to all the values in a cube one by one as 0-dimensional applications, rather than as one n-dimensional application. *)
 let apply_singletons : type dom modality mode n.

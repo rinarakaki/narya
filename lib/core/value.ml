@@ -974,8 +974,8 @@ type cached_universe =
 
 let universe_cache : cached_universe list ref = ref []
 
-let rec universe_at : type mode n. Level.t -> mode Mode.t -> n D.t -> (mode, kinetic) value =
- fun level mode n ->
+let rec universe : type mode n. level:Level.t -> mode Mode.t -> n D.t -> (mode, kinetic) value =
+ fun ~level mode n ->
   let found =
     List.find_map
       (fun (Cached_universe (mode', n', level', v)) ->
@@ -1012,19 +1012,19 @@ let rec universe_at : type mode n. Level.t -> mode Mode.t -> n D.t -> (mode, kin
             head = Live (UU (mode, n, level));
             args = Emp;
             value;
-            ty = lazy (universe_ty_at level mode n);
+            ty = lazy (universe_ty ~level mode n);
           } in
       universe_cache := Cached_universe (mode, n, level, v) :: !universe_cache;
       v
 
-and universe_nf_at : type mode n. Level.t -> mode Mode.t -> n D.t -> mode normal =
- fun level mode n -> { tm = universe_at level mode n; ty = lazy (universe_ty_at level mode n) }
+and universe_nf : type mode n. level:Level.t -> mode Mode.t -> n D.t -> mode normal =
+ fun ~level mode n -> { tm = universe ~level mode n; ty = lazy (universe_ty ~level mode n) }
 
 (* And this is the instantiation of itself, one level up, that it belongs to.  This is a type (i.e. an element of the 0-dimensional universe), so it must be fully instantiated.  *)
-and universe_ty_at : type mode n. Level.t -> mode Mode.t -> n D.t -> (mode, kinetic) value =
- fun level mode n ->
+and universe_ty : type mode n. level:Level.t -> mode Mode.t -> n D.t -> (mode, kinetic) value =
+ fun ~level mode n ->
   match D.compare_zero n with
-  | Zero -> universe_at (Level.up level) mode D.zero
+  | Zero -> universe ~level:(Level.up level) mode D.zero
   | Pos n' ->
       let args =
         TubeOf.build D.zero (D.zero_plus n)
@@ -1032,7 +1032,7 @@ and universe_ty_at : type mode n. Level.t -> mode Mode.t -> n D.t -> (mode, kine
             build =
               (fun fa ->
                 let m = dom_tface fa in
-                universe_nf_at level mode m);
+                universe_nf ~level mode m);
           } in
       let fields =
         match Lazy.force (Fibrancy.universe mode) with
@@ -1058,12 +1058,12 @@ and universe_ty_at : type mode n. Level.t -> mode Mode.t -> n D.t -> (mode, kine
           head = Live (UU (mode, n, Level.up level));
           args = Snoc (Emp, Inst (n', args));
           value;
-          ty = lazy (universe_at (Level.up (Level.up level)) mode D.zero);
+          ty = lazy (universe ~level:(Level.up (Level.up level)) mode D.zero);
         }
 
 (* The zero-dimensional universe that contains every type, against which we check that something is a type. *)
 let universe_of_types : type mode. mode Mode.t -> (mode, kinetic) value =
- fun mode -> universe_at (Level.of_types ()) mode D.zero
+ fun mode -> universe ~level:(Level.of_types ()) mode D.zero
 
 (* A failed term with a given type (see Failed above).  Each call creates a new value. *)
 let failed : type mode. mode Mode.t -> (mode, kinetic) value Lazy.t -> (mode, kinetic) value =
@@ -1078,7 +1078,7 @@ let failed : type mode. mode Mode.t -> (mode, kinetic) value Lazy.t -> (mode, ki
 
 (* A failed type, i.e. a failed term whose type is the universe.  This is also the type of a failed term whose type is unknown.  Its level doesn't matter, since comparing a failed term with anything fails silently; we take the level variable, so that the internal top level is never the type of anything. *)
 let failed_type : type mode. mode Mode.t -> (mode, kinetic) value =
- fun mode -> failed mode (lazy (universe_at Level.base mode D.zero))
+ fun mode -> failed mode (lazy (universe ~level:Level.base mode D.zero))
 
 (* A failed term whose type is unknown, such as the value of a Failed term. *)
 let failed_untyped : type mode. mode Mode.t -> (mode, kinetic) value =

@@ -1304,7 +1304,7 @@ and check_of_synth : type mode a b s.
                   Reporter.replay asc_errs)))
   | _ -> (
       (* A pi-type checked against a zero-dimensional universe has its domain and codomain checked against that universe, so that those that don't synthesize, such as a record type, are checked at its level.  If that universe is the sort of types, they record their own levels as parts of any type that the pi-type is part of (see Formation). *)
-      let universe =
+      let universe_level =
         match stm with
         | Pi _ -> (
             match view_type ty "check_of_synth" with
@@ -1314,7 +1314,7 @@ and check_of_synth : type mode a b s.
                 | Pos _ -> None)
             | _ -> None)
         | _ -> None in
-      let sval, sty = synth ?nosynth ?universe status ctx { value = stm; loc } in
+      let sval, sty = synth ?nosynth ?universe_level status ctx { value = stm; loc } in
       (* It suffices for the synthesized type to be a subtype of the checking type. *)
       match subtype_of ctx sty ty with
       | Ok () ->
@@ -1739,7 +1739,7 @@ and check_type_level : type mode a b.
     ?level:Level.t -> (mode, a, b) Ctx.t -> a check located -> (mode, b, kinetic) term * Level.t =
  fun ?level ctx ty ->
   match level with
-  | Some level -> (check Kinetic ctx ty (universe_at level (Ctx.mode ctx) D.zero), level)
+  | Some level -> (check Kinetic ctx ty (universe ~level (Ctx.mode ctx) D.zero), level)
   | None -> (
       match check_sort ctx ty with
       | cty, Known level -> (cty, level)
@@ -2822,7 +2822,7 @@ and check_data : type mode a b i.
             let Checked_tel (args, newctx), crec =
               Positivity.scope @@ fun () -> check_tel ~level ctx args in
             (* Note the type of each field is checked *kinetically*: it's not part of the case tree. *)
-            let coutput = check Kinetic newctx output (universe_at level (Ctx.mode ctx) D.zero) in
+            let coutput = check Kinetic newctx output (universe ~level (Ctx.mode ctx) D.zero) in
             if Telescope.has_failed args then fatal (Dependent "failed constructor argument");
             let err = Code.Invalid_constructor_type (c, Left "head must be current datatype") in
             match eval_term (Ctx.env newctx) coutput with
@@ -2994,8 +2994,7 @@ and with_codata_so_far : type mode a b n c et.
     let selftys () =
       let value = eval_codata (Ctx.env ctx) eta opacity hints dim checked_fields fibrancy_fields in
       let prev_ety =
-        Neu
-          { head; args; value = ready value; ty = lazy (inst (universe_at level mode dim) tyargs) }
+        Neu { head; args; value = ready value; ty = lazy (inst (universe ~level mode dim) tyargs) }
       in
       TubeOf.plus_cube
         (TubeOf.mmap { map = (fun _ [ nf ] -> nf.tm) } [ tyargs ])
@@ -3130,8 +3129,7 @@ and check_codata : type mode a b n et.
                       let newctx = Ctx.cube_vis lctx left x (self adj) in
                       (* Note the type of each field is checked *kinetically*: it's not part of the case tree. *)
                       let cty =
-                        check Kinetic newctx rty (universe_at level (Modality.src right) D.zero)
-                      in
+                        check Kinetic newctx rty (universe ~level (Modality.src right) D.zero) in
                       let entry =
                         CodatafieldAbwd.Entry (fld, Codatafield (x, adj, plus_lock, Lower cty))
                       in
@@ -3182,8 +3180,7 @@ and check_codata : type mode a b n et.
                       (* Only then do we degenerate the whole thing by the field's intrinsic dimension, which makes the self variable into an i-dimensional cube along with the rest of the context. *)
                       let (Degctx (plusmap, degctx, _)) = degctx newctx i in
                       let cty =
-                        check Kinetic degctx rty (universe_at level (Modality.src right) D.zero)
-                      in
+                        check Kinetic degctx rty (universe ~level (Modality.src right) D.zero) in
                       (* Since the codatatype has evaluation dimension zero, that declared type is the field's only instance. *)
                       let entry =
                         CodatafieldAbwd.Entry
@@ -3244,7 +3241,7 @@ and check_record : type mode a f1 f2 f af d acd b n.
           | Ok (Wrap modality) -> (
               match Modality.compare_id modality with
               | Neq -> fatal (Unimplemented "modal record fields in telescope syntax")
-              | Eq -> check Kinetic newctx rty (universe_at level (Ctx.mode ctx) D.zero)))
+              | Eq -> check Kinetic newctx rty (universe ~level (Ctx.mode ctx) D.zero)))
         raw_fields
   (* A field sharing the type of the previous one, such as snd in "sig (fst snd : A)".  The field variables are projections of the self variable, so all the fields are checked in the same context, and we can reuse the checked type of the previous field.  If that failed to typecheck, it is Failed, its error has already been reported, and this field is Failed too. *)
   | Same (Some name, raw_fields) ->
@@ -3795,14 +3792,14 @@ and check_higher_field : type mode f g gmode a b bg c d m i ag iagx.
 and synth : type mode a b s.
     ?nosynth:Code.t Asai.Diagnostic.t ->
     (* The level of the universe that a pi-type is being checked against, if any (see check_of_synth). *)
-    ?universe:Level.t ->
+    ?universe_level:Level.t ->
     (* A callback to execute as soon as we discover the type, especially if this is before synthesizing the term, in case a caller needs that type to (for instance) install in a metavariable.  We pass it into recursive calls ONLY if the type synthesized by that recursive call would be the SAME as the type synthesized by this call (so, for instance, not into synthesizing the discriminee of a match or the function of an application, but yes into synthesizing a *branch* of a nondependent match). *)
     ?synthed:((mode, kinetic) value -> unit) ->
     (mode, b, s) status ->
     (mode, a, b) Ctx.t ->
     a synth located ->
     (mode, b, s) term * (mode, kinetic) value =
- fun ?nosynth ?universe ?synthed status ctx tm ->
+ fun ?nosynth ?universe_level ?synthed status ctx tm ->
   let mode = Ctx.mode ctx in
   (* We keep a flag to ensure that the ?synthed callback isn't called again at the end if it was called from a recursive call or from a branch of this function. *)
   let synth_called = ref false in
@@ -3932,7 +3929,7 @@ and synth : type mode a b s.
         | Error e -> modalcell_fatal "checking key" (e :> modality_error))
     | UU (umode, level), _ -> (
         match Modal.Mode.compare umode mode with
-        | Eq -> (realize status (Term.UU (mode, D.zero, level)), universe_ty_at level mode D.zero)
+        | Eq -> (realize status (Term.UU (mode, D.zero, level)), universe_ty ~level mode D.zero)
         | Neq -> fatal (Mode_mismatch (`User, "synthesizing universe", umode, None, mode)))
     | Pi (xs, modality, dom, cod), _ -> (
         match Modality.of_name_tgt mode modality.value with
@@ -3946,10 +3943,10 @@ and synth : type mode a b s.
                 =
              fun ctx part ->
               let cpart, partlevel =
-                match universe with
+                match universe_level with
                 | Some l when Level.is_top l -> check_sort ctx part
                 | _ ->
-                    let cpart, l = check_type_level ?level:universe ctx part in
+                    let cpart, l = check_type_level ?level:universe_level ctx part in
                     (cpart, Formation.Known l) in
               level := Formation.max !level partlevel;
               cpart in
@@ -3985,7 +3982,7 @@ and synth : type mode a b s.
             let pi = realize status (bind ctx plus cdom xs cod) in
             (* A pi-type that contains a hole where any type is allowed has no level until the hole is solved, so we record that in any type it is part of, and give it the sort of types as its type, as for a record type containing a hole (see kinetic_of_potential). *)
             match !level with
-            | Known level -> (pi, universe_at level mode D.zero)
+            | Known level -> (pi, universe ~level mode D.zero)
             | Unknown ->
                 Formation.record_unknown ();
                 (pi, universe_of_types mode)))
@@ -4117,7 +4114,8 @@ and synth : type mode a b s.
                                                 } in
                                             let ty =
                                               inst
-                                                (universe_at (Level.max domlevel codlevel) mode j)
+                                                (universe ~level:(Level.max domlevel codlevel) mode
+                                                   j)
                                                 tyargs in
                                             let arg = { tm; ty = Lazy.from_val ty } in
                                             Hashtbl.add tyargstbl (Tface_of t) arg;
@@ -4131,8 +4129,9 @@ and synth : type mode a b s.
                                         cods = ccods;
                                         level = Level.max domlevel codlevel;
                                       },
-                                    inst (universe_at (Level.max domlevel codlevel) mode n) tyargs
-                                  ))
+                                    inst
+                                      (universe ~level:(Level.max domlevel codlevel) mode n)
+                                      tyargs ))
                           | _ -> fatal (Invalid_higher_function "invalid single codomain")) in
                     let tm, ty = bind ctx plus cdoms xs cod in
                     (realize status tm, ty))
@@ -4380,7 +4379,7 @@ and synth : type mode a b s.
                            piargs )
                         : (mode, b, kinetic) term)) in
             let pi = realize status (group ctx doms None extras cod) in
-            (pi, universe_at !level mode D.zero))
+            (pi, universe ~level:!level mode D.zero))
     | App _, _ ->
         (* If there's at least one application, we slurp up all the applications and then iterate through them. *)
         let fn, args = spine { value = Synth tm.value; loc = tm.loc } in
@@ -5251,7 +5250,7 @@ and check_tel : type mode a b c ac.
             let cty, tylevel =
               match level with
               | Some level when not (Level.is_top level) ->
-                  (check Kinetic lctx ty (universe_at level (Modality.src modality) D.zero), level)
+                  (check Kinetic lctx ty (universe ~level (Modality.src modality) D.zero), level)
               (* If the datatype is checked against the sort of types, the types of the arguments of its constructors are parts of it, whose levels are collected (see Formation). *)
               | Some _ ->
                   let cty, tylevel = check_sort lctx ty in
