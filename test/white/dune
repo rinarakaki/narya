@@ -1,6 +1,18 @@
 (tests
- (names readback pbij library_modified implicit_levels unknown_levels)
- (modules readback pbij library_modified implicit_levels unknown_levels)
+ (names
+  readback
+  pbij
+  library_modified
+  implicit_levels
+  unknown_levels
+  type_families)
+ (modules
+  readback
+  pbij
+  library_modified
+  implicit_levels
+  unknown_levels
+  type_families)
  (libraries core parser testutil top unix zarith))
 
 (executable

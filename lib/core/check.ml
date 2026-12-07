@@ -376,7 +376,7 @@ type (_, _) self_vars =
       -> ('mode, 'n) self_vars
 
 (* Polymorphic callback for computing the motive of a non-refining match.  See check_branches for general explanation.  (For thought: instead of callbacks that use an existential type wrapped in a GADT, this could perhaps also be modeled using multiple classes that implement the same interface, and that might be more ergonomic.) *)
-(* What a term is checked against.  With universe levels, no universe contains every type, so checking that a term is a type, of some level, is a judgement of its own, Type, rather than checking it against a universe.  Otherwise a term is checked as an element of a type.  The motive of a match is checked as a family of types: an abstraction over the given number of the first domains of a function type, whose body is a type; its codomain is ignored (see synth_dep_match).  Without universe levels, every type belongs to the universe Type, and a type is checked as an element of it (see as_type). *)
+(* What a term is checked against.  With universe levels, no universe contains every type, so checking that a term is a type, of some level, is a judgement of its own, Type, rather than checking it against a universe.  Otherwise a term is checked as an element of a type.  The motive of a match is checked as a family of types: an abstraction over the given number of the first domains of a function type, whose body is a type (see synth_dep_match).  The codomain of that function type is only a stand-in (see motive_of_family), so nothing treats the function type as the type of a term: only an abstraction is checked as a family (see check_as).  Without universe levels, every type belongs to the universe Type, and a type is checked as an element of it (see as_type). *)
 type 'mode classification =
   | Type
   | Element_of of ('mode, kinetic) value
@@ -618,12 +618,16 @@ let level_of_type : type mode. (mode, kinetic) value -> Level.universe_level =
           | _ -> fatal (Anomaly "type of a type is not a universe")))
   | _ -> fatal (Anomaly "type is not neutral")
 
-(* The type that a term of some form other than an abstraction is checked as an element of.  A term checked as a type can't be of such a form, such as a tuple, so we say that a type was expected.  A term checked as a family of types is checked as an element of the function type, whose domains it abstracts over: it can only be of another form if it doesn't abstract over all of them, which synth_dep_match rules out. *)
+(* A term checked as a family of types can only be an abstraction (see check_as). *)
+let not_an_abstraction () = fatal (Anomaly "type family that is not an abstraction")
+
+(* The type that a term of some form other than an abstraction is checked as an element of.  A term checked as a type can't be of such a form, such as a tuple, so we say that a type was expected. *)
 let element_type : type mode. mode classification -> string -> (mode, kinetic) value =
  fun cls form ->
   match cls with
   | Type -> fatal (Not_a_type (`Form form))
-  | Element_of ty | Family (_, ty) -> ty
+  | Element_of ty -> ty
+  | Family _ -> not_an_abstraction ()
 
 (* Whether a term is checked as an element of a type. *)
 let is_element : type mode. mode classification -> bool = function
@@ -670,7 +674,8 @@ let check_branches_as : type mode r.
     mode Mode.t -> mode classification -> (unit -> r) -> r * (mode, kinetic) value option =
  fun mode cls check_branches ->
   match cls with
-  | Element_of ty | Family (_, ty) -> (check_branches (), Some ty)
+  | Element_of ty -> (check_branches (), Some ty)
+  | Family _ -> not_an_abstraction ()
   | Type -> (
       let branches, level = Formation.collect check_branches in
       match level with
@@ -803,7 +808,11 @@ and check_as : type mode a b s.
         | Ok () -> realize status ctm
         | Error mismatch -> fatal mismatch)
     | Lam { name = { value = x; loc = xloc }; cube; implicit; dom; body }, _ -> (
-        let ty = element_type cls "an abstraction" in
+        (* An abstraction checked as a family of types abstracts over the domains of its function type. *)
+        let ty =
+          match cls with
+          | Family (_, ty) -> ty
+          | Type | Element_of _ -> element_type cls "an abstraction" in
         (* The body of an abstraction is checked as an element of the codomain, unless the abstraction is the last one of a family of types, whose body is a type. *)
         let body_cls output =
           match cls with
@@ -1037,7 +1046,8 @@ and check_as : type mode a b s.
                 (Bwd.to_list fields) in
         match cls with
         | Type -> codata Collected D.zero (TubeOf.empty D.zero)
-        | Element_of ty | Family (_, ty) -> (
+        | Family _ -> not_an_abstraction ()
+        | Element_of ty -> (
             match view_type ~severity ty "typechecking codata" with
             | Canonical (_, UU (_mode, dim, level), ins, tyargs) ->
                 let Eq = eq_of_ins_zero ins in
@@ -1070,7 +1080,8 @@ and check_as : type mode a b s.
                     (Bwd.to_list fields)) in
         match cls with
         | Type -> self_record Collected D.zero (TubeOf.empty D.zero)
-        | Element_of ty | Family (_, ty) -> (
+        | Family _ -> not_an_abstraction ()
+        | Element_of ty -> (
             match view_type ~severity ty "typechecking self-record" with
             | Canonical (_, UU (_mode, dim, level), ins, tyargs) ->
                 let Eq = eq_of_ins_zero ins in
@@ -1092,7 +1103,8 @@ and check_as : type mode a b s.
                 None fields in
         match cls with
         | Type -> record Collected D.zero (TubeOf.empty D.zero)
-        | Element_of ty | Family (_, ty) -> (
+        | Family _ -> not_an_abstraction ()
+        | Element_of ty -> (
             match view_type ~severity ty "typechecking record" with
             | Canonical (_, UU (_mode, dim, level), ins, tyargs) ->
                 let Eq = eq_of_ins_zero ins in
@@ -1103,7 +1115,8 @@ and check_as : type mode a b s.
         let n, level =
           match cls with
           | Type -> (0, Collected)
-          | Element_of ty | Family (_, ty) ->
+          | Family _ -> not_an_abstraction ()
+          | Element_of ty ->
               let n, level = typefam ctx ty in
               (n, at_level level) in
         let (Wrap num_indices) = Fwn.of_int n in
@@ -1127,7 +1140,8 @@ and check_as : type mode a b s.
           | Type ->
               Formation.record_unknown ();
               (Term.UU (Ctx.mode ctx, D.zero, Unknown), `Type)
-          | Element_of ty | Family (_, ty) ->
+          | Family _ -> not_an_abstraction ()
+          | Element_of ty ->
               (* Like the context of any metavariable, a hole's context and type are read back for internal use rather than display, since they are also used to check its eventual solution.  The printer for holes re-evaluates them and reads them back again for display. *)
               (readback_val ctx ty, `Element) in
         (* Holes aren't numbered by the file they appear in. *)
@@ -1150,7 +1164,8 @@ and check_as : type mode a b s.
     | ImplicitApp (fn, src, args), _ -> (
         let ty =
           match cls with
-          | Element_of ty | Family (_, ty) -> ty
+          | Element_of ty -> ty
+          | Family _ -> not_an_abstraction ()
           | Type -> fatal ?loc:fn.loc (Unimplemented "implicit arguments with universe levels")
         in
         (* Now we act like synth on an application. *)
@@ -1228,13 +1243,15 @@ and check_as : type mode a b s.
               if Bwd.is_empty errs then
                 match cls with
                 | Type -> fatal (Not_a_type (`Form "a multi-choice term"))
-                | Element_of ty | Family (_, ty) -> fatal (Choice_mismatch (PVal (ctx, ty)))
+                | Element_of ty -> fatal (Choice_mismatch (PVal (ctx, ty)))
+                | Family _ -> not_an_abstraction ()
               else Reporter.replay errs
           | (test, alt, passthru) :: alts -> (
               match (cls, test) with
               | Type, `Any -> try_alt errs alt passthru alts
               | Type, _ -> go errs alts
-              | (Element_of ty | Family (_, ty)), _ -> (
+              | Family _, _ -> not_an_abstraction ()
+              | Element_of ty, _ -> (
                   match (view_type ty "check_first", test) with
                   | Canonical (_, Data { constrs = data_constrs; _ }, _, _), `Data constrs ->
                       if
@@ -1283,9 +1300,12 @@ and check_as : type mode a b s.
         | Error e -> fatal (Anomaly ("failed to weaken raw term: " ^ e))) in
   with_loc tm.loc @@ fun () ->
   Annotate.ctx status ctx tm;
-  (match cls with
-  | Element_of ty | Family (_, ty) -> Annotate.ty ctx ty
-  | Type -> ());
+  (match (cls, tm.value) with
+  | Element_of ty, _ -> Annotate.ty ctx ty
+  | Type, _ -> ()
+  (* A family of types has no type to be annotated with, since the codomain of its function type is only a stand-in (see motive_of_family).  So that nothing treats that function type as the type of a term, only an abstraction is checked as a family, and the body of its last abstraction is checked as a type.  Since synth_dep_match checks that a motive abstracts over all the domains, any other term checked as a family is a bug, which we report before anything else is done with it. *)
+  | Family _, Lam _ -> ()
+  | Family _, _ -> not_an_abstraction ());
   let result = go () in
   Annotate.tm ctx result;
   result
@@ -1426,7 +1446,8 @@ and check_of_synth : type mode a b s.
       let universe_level =
         match (stm, cls) with
         | Pi _, Type -> Some Collected
-        | Pi _, (Element_of ty | Family (_, ty)) -> (
+        | Pi _, Family _ -> not_an_abstraction ()
+        | Pi _, Element_of ty -> (
             match view_type ty "check_of_synth" with
             | Canonical (_, UU (_, n, level), _, _) -> (
                 match D.compare_zero n with
@@ -1457,7 +1478,8 @@ and kinetic_of_potential : type mode a b.
   (* While its value is checked, the metavariable has the type that it is checked against, or, if it is checked as a type, a universe whose level is not known until all its parts have been checked. *)
   let vty =
     match cls with
-    | Element_of ty | Family (_, ty) -> readback_val ctx ty
+    | Element_of ty -> readback_val ctx ty
+    | Family _ -> not_an_abstraction ()
     | Type -> Term.UU (Ctx.mode ctx, D.zero, Unknown) in
   Global.add_meta meta ~termctx ~tm:`Axiom ~ty:vty ~energy:Potential;
   (* Then we check the value and redefine the metavariable to be that value. *)
@@ -2557,8 +2579,7 @@ and check_var_match : type dom modality mode a b bm.
                                 match cls with
                                 | Element_of ty ->
                                     Element_of (eval_term (Ctx.env newctx) (readback_val oldctx ty))
-                                | Family (n, ty) ->
-                                    Family (n, eval_term (Ctx.env newctx) (readback_val oldctx ty))
+                                | Family _ -> not_an_abstraction ()
                                 (* A type is a type in every branch. *)
                                 | Type -> Type in
                               (* Now we have to modify the "status" data by readback-eval on the arguments and adding a hypothesized current branch to the match.  *)
@@ -5225,7 +5246,8 @@ and synth_lam : type mode a b c d n.
   (* Otherwise, if we're out of arguments, we assume we have a non-dependent function type and check the body against the overall type that must have been supplied to check against. *)
   | _, [] -> (
       match ty with
-      | Some (Element_of ty | Family (_, ty)) ->
+      | Some (Family _) -> not_an_abstraction ()
+      | Some (Element_of ty) ->
           (* We un-act on the checking type to obtain a type for the function inside the degeneracy *)
           let uty =
             unact_ty ~err:(Unimplemented "typechecking degenerated redexes with arity 0") ty n in
