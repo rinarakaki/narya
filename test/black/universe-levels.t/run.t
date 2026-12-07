@@ -382,6 +382,18 @@ Narya prints a level as it was written, apart from whitespace.
   
   def V : Type^3 ≔ T^1
 
+A compiled file records whether universe levels were enforced, and it is
+checked again if that has changed.
+
+  $ cat >plain.ny <<'EOF2'
+  > def id (A : Type) (a : A) : A ≔ a
+  > EOF2
+  $ narya -parametric -universe-levels plain.ny
+  $ narya -parametric -e 'import "plain"'
+   ￫ warning[W2303]
+   ￮ file '$TESTCASE_ROOT/plain.ny' was compiled with incompatible flags -parametric -arity 2 -direction e,refl,Id,ap -internal -universe-levels, recompiling
+  
+
 Without the flag, a caret is an ordinary operator character, as before.
 
   $ narya -e 'echo Type^1'

@@ -95,29 +95,76 @@ still fails.
   
   [1]
 
-Two other routes to the paradox must be closed as well.  Both still succeed:
-the following commits close them.  They use -parametric, which those commits
-will require alongside -universe-levels.
+Two other routes to the paradox must be closed as well.  They use
+-parametric, which the following commits require alongside -universe-levels.
 
 A file compiled without -universe-levels must not be loaded with it, or the
-paradox can be imported.
+paradox can be imported.  Compiled files record the flag, so Narya checks the
+file again instead, and rejects it.
 
   $ narya -parametric hurkens.ny
   $ narya -parametric -universe-levels -v use.ny
+   ￫ warning[W2303]
+   ￮ file '$TESTCASE_ROOT/hurkens.ny' was compiled with incompatible flags -parametric -arity 2 -direction e,refl,Id,ap -internal, recompiling
+  
+   ￫ info[I0003]
+   ￮ loading file: $TESTCASE_ROOT/hurkens.ny
+  
+   ￫ error[E0401]
+   ￭ $TESTCASE_ROOT/hurkens.ny
+   1 | def bot : Type ≔ (A : Type) → A
+     ^ term synthesized type
+         Type^1
+       but is being checked against type
+         Type
+       unequal head terms:
+         Type^1
+       does not equal
+         Type
+  
+   ￫ info[I0000]
+   ￮ constant neg defined
+  
+   ￫ error[E0401]
+   ￭ $TESTCASE_ROOT/hurkens.ny
+   5 | def P (A : Type) : Type ≔ A → Type
+     ^ term synthesized type
+         Type^1
+       but is being checked against type
+         Type
+       unequal head terms:
+         Type^1
+       does not equal
+         Type
+  
+   ￫ error[E0401]
+   ￭ $TESTCASE_ROOT/hurkens.ny
+   7 | def U : Type ≔ (X : Type) → (P (P X) → X) → P (P X)
+     ^ term synthesized type
+         Type^1
+       but is being checked against type
+         Type
+       unequal head terms:
+         Type^1
+       does not equal
+         Type
+  
+   ￫ info[I0000]
+   ￮ constant loop defined
+  
    ￫ info[I0004]
-   ￮ file loaded: $TESTCASE_ROOT/hurkens.ny (compiled)
+   ￮ file loaded: $TESTCASE_ROOT/hurkens.ny (source)
   
    ￫ info[I0000]
    ￮ constant Empty defined
   
-   ￫ info[I0000]
-   ￮ constant contradiction defined
-  
+  [1]
 
 A displaced constant must stay displaced when its value is read back and
 evaluated again, as matching does.  Here a match inside the argument type of a
 constructor becomes a metavariable, and the displacement of that metavariable
-is lost when matching on a displaced instance of the datatype.
+is lost when matching on a displaced instance of the datatype.  This route
+still succeeds; a following commit closes it.
 
   $ narya -parametric -universe-levels -v smuggle.ny
    ￫ info[I0000]

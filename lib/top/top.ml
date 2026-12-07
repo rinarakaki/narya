@@ -39,7 +39,9 @@ let marshal_flags chan =
   Marshal.to_channel chan !refl_char [];
   Marshal.to_channel chan !refl_names [];
   Marshal.to_channel chan !internal [];
-  Marshal.to_channel chan !hott []
+  Marshal.to_channel chan !hott [];
+  (* A file checked with universe levels is not checked without them, nor conversely: without levels Type : Type, so a definition compiled without them may be inconsistent with levels. *)
+  Marshal.to_channel chan !Level.enabled []
 
 (* Unmarshal saved flags from a file and check that they agree with the current ones. *)
 let unmarshal_flags chan =
@@ -48,14 +50,23 @@ let unmarshal_flags chan =
   let rs = (Istream.unmarshal chan : string list) in
   let int = (Istream.unmarshal chan : bool) in
   let ho = (Istream.unmarshal chan : bool) in
-  if ar = !arity && rc = !refl_char && rs = !refl_names && int = !internal && ho = !hott then Ok ()
+  let lv = (Istream.unmarshal chan : bool) in
+  if
+    ar = !arity
+    && rc = !refl_char
+    && rs = !refl_names
+    && int = !internal
+    && ho = !hott
+    && lv = !Level.enabled
+  then Ok ()
   else
     Error
-      (Printf.sprintf "%s-arity %d -direction %s %s"
+      (Printf.sprintf "%s-arity %d -direction %s %s%s"
          (if ho then "" else "-parametric ")
          ar
          (String.concat "," (String.make 1 rc :: rs))
-         (if int then "-internal" else "-external"))
+         (if int then "-internal" else "-external")
+         (if lv then " -universe-levels" else ""))
 
 (* Given a string like "r,refl,Id" as in a command-line "-direction" argument, set refl_char and refl_names *)
 let set_refls str =
