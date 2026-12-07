@@ -128,6 +128,10 @@ let run_top ?use_ansi ?onechar_ops ?digit_vars ?ascii_symbols ?(interactive = tr
   @@ fun () ->
     if !arity < 0 || !arity > 9 then Reporter.fatal (Unimplemented "arities outside [0,9]");
     if !hott && (!arity <> 2 || not !internal) then Reporter.fatal Invalid_flags;
+    (* The HOTT library is compiled without universe levels, so it cannot be used with them until it is checked with them. *)
+    if !hott && !Level.enabled then
+      Reporter.fatal
+        (Unimplemented "universe levels with higher observational type theory (use -parametric)");
     if !hott_deprecated then Reporter.emit (Deprecated "-hott (this is now the default)");
     (* The argument of -variables must be a nonempty comma-separated list of valid variable names. *)
     match !variables with

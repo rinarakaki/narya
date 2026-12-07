@@ -50,7 +50,7 @@ any error, Narya goes on checking the rest of the file with the failed
 definitions as placeholders, which is why it reports loop as defined; the run
 still fails.
 
-  $ narya -universe-levels -v hurkens.ny
+  $ narya -parametric -universe-levels -v hurkens.ny
    ￫ error[E0401]
    ￭ $TESTCASE_ROOT/hurkens.ny
    1 | def bot : Type ≔ (A : Type) → A

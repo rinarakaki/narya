@@ -1,25 +1,33 @@
-Universe levels, enforced by the experimental flag -universe-levels.
+Universe levels, enforced by the experimental flag -universe-levels.  For now
+the flag requires -parametric: the HOTT library is compiled without universe
+levels, so it cannot be trusted with them.
+
+  $ narya -universe-levels -e 'echo Type'
+   ￫ error[E0100]
+   ￮ unimplemented: universe levels with higher observational type theory (use -parametric)
+  
+  [1]
 
 With the flag, a caret followed immediately by a numeral raises the universe
 level of the term before it.  Shifts compose, and combine with superscripts.
 A universe belongs to the universe one level up.
 
-  $ narya -universe-levels -e 'echo Type^1'
+  $ narya -parametric -universe-levels -e 'echo Type^1'
   Type^1
     : Type^2
   
 
-  $ narya -universe-levels -e 'echo Type^0'
+  $ narya -parametric -universe-levels -e 'echo Type^0'
   Type
     : Type^1
   
 
-  $ narya -universe-levels -e 'echo Type^1^2'
+  $ narya -parametric -universe-levels -e 'echo Type^1^2'
   Type^3
     : Type^4
   
 
-  $ narya -universe-levels -e 'echo Type^1⁽ᵉ⁾'
+  $ narya -parametric -universe-levels -e 'echo Type^1⁽ᵉ⁾'
   Type^1⁽ᵉ⁾
     : Type^2⁽ᵉ⁾ Type^1 Type^1
   
@@ -29,7 +37,7 @@ belongs to the universe at the larger of the levels of its domain and
 codomain, and the types of definitions, parameters and variables can be at any
 level.
 
-  $ narya -universe-levels -v levels.ny
+  $ narya -parametric -universe-levels -v levels.ny
    ￫ info[I0000]
    ￮ constant id defined
   
@@ -73,14 +81,14 @@ level.
    ￮ constant U2 defined
   
 
-  $ narya -universe-levels levels.ny -e "synth T'"
+  $ narya -parametric -universe-levels levels.ny -e "synth T'"
   T'
     : Type^1
   
 
 A universe does not belong to itself, nor does anything that contains it.
 
-  $ narya -universe-levels -e 'def Bad : Type ≔ Type'
+  $ narya -parametric -universe-levels -e 'def Bad : Type ≔ Type'
    ￫ error[E0401]
    ￭ command-line exec string
    1 | def Bad : Type ≔ Type
@@ -95,7 +103,7 @@ A universe does not belong to itself, nor does anything that contains it.
   
   [1]
 
-  $ narya -universe-levels -e 'def Bad (A : Type) : Type ≔ A → Type'
+  $ narya -parametric -universe-levels -e 'def Bad (A : Type) : Type ≔ A → Type'
    ￫ error[E0401]
    ￭ command-line exec string
    1 | def Bad (A : Type) : Type ≔ A → Type
@@ -110,7 +118,7 @@ A universe does not belong to itself, nor does anything that contains it.
   
   [1]
 
-  $ narya -universe-levels -e 'def Bad (A B : Type) : Type ≔ Id Type A B'
+  $ narya -parametric -universe-levels -e 'def Bad (A B : Type) : Type ≔ Id Type A B'
    ￫ error[E0401]
    ￭ command-line exec string
    1 | def Bad (A B : Type) : Type ≔ Id Type A B
@@ -125,7 +133,7 @@ A universe does not belong to itself, nor does anything that contains it.
   
   [1]
 
-  $ narya -universe-levels -e 'def Bad : Type^1 ≔ Type^1'
+  $ narya -parametric -universe-levels -e 'def Bad : Type^1 ≔ Type^1'
    ￫ error[E0401]
    ￭ command-line exec string
    1 | def Bad : Type^1 ≔ Type^1
@@ -143,7 +151,7 @@ A universe does not belong to itself, nor does anything that contains it.
 The fields of a datatype, record type or codatatype, and the arguments of its
 constructors, must belong to the universe the type is declared in.
 
-  $ narya -universe-levels -v fields.ny
+  $ narya -parametric -universe-levels -v fields.ny
    ￫ info[I0000]
    ￮ constant Nat defined
   
@@ -166,7 +174,7 @@ constructors, must belong to the universe the type is declared in.
    ￮ constant pt defined
   
 
-  $ narya -universe-levels -e 'def Box : Type ≔ data [ box. (X : Type) ]'
+  $ narya -parametric -universe-levels -e 'def Box : Type ≔ data [ box. (X : Type) ]'
    ￫ error[E0401]
    ￭ command-line exec string
    1 | def Box : Type ≔ data [ box. (X : Type) ]
@@ -181,7 +189,7 @@ constructors, must belong to the universe the type is declared in.
   
   [1]
 
-  $ narya -universe-levels -e 'def S : Type ≔ sig (X : Type)'
+  $ narya -parametric -universe-levels -e 'def S : Type ≔ sig (X : Type)'
    ￫ error[E0401]
    ￭ command-line exec string
    1 | def S : Type ≔ sig (X : Type)
@@ -196,7 +204,7 @@ constructors, must belong to the universe the type is declared in.
   
   [1]
 
-  $ narya -universe-levels -e 'def C : Type ≔ codata [ x .out : Type ]'
+  $ narya -parametric -universe-levels -e 'def C : Type ≔ codata [ x .out : Type ]'
    ￫ error[E0401]
    ￭ command-line exec string
    1 | def C : Type ≔ codata [ x .out : Type ]
@@ -211,7 +219,7 @@ constructors, must belong to the universe the type is declared in.
   
   [1]
 
-  $ narya -universe-levels -e 'def Nat : Type ≔ data [ zero. | suc. (_ : Nat) ]' -e 'def V : Nat → Type ≔ data [ v. (X : Type) : V zero. ]'
+  $ narya -parametric -universe-levels -e 'def Nat : Type ≔ data [ zero. | suc. (_ : Nat) ]' -e 'def V : Nat → Type ≔ data [ v. (X : Type) : V zero. ]'
    ￫ error[E0401]
    ￭ command-line exec string
    1 | def V : Nat → Type ≔ data [ v. (X : Type) : V zero. ]
@@ -231,7 +239,7 @@ definition is raised by that numeral, including the levels of the constants it
 uses.  A displaced constant computes like the original, but a displaced
 datatype is a different type from the original.
 
-  $ narya -universe-levels -v displace.ny
+  $ narya -parametric -universe-levels -v displace.ny
    ￫ info[I0000]
    ￮ constant id defined
   
@@ -275,7 +283,7 @@ datatype is a different type from the original.
    ￮ constant same defined
   
 
-  $ narya -universe-levels displace.ny -e 'synth id^1' -e 'synth Pow^1' -e 'echo two' -e 'synth T^1^1'
+  $ narya -parametric -universe-levels displace.ny -e 'synth id^1' -e 'synth Pow^1' -e 'echo two' -e 'synth T^1^1'
   id^1
     : (A : Type^1) (a : A) → A
   
@@ -289,7 +297,7 @@ datatype is a different type from the original.
     : Type^3
   
 
-  $ narya -universe-levels displace.ny -e 'def bad (n : Nat^1) : Nat ≔ n'
+  $ narya -parametric -universe-levels displace.ny -e 'def bad (n : Nat^1) : Nat ≔ n'
    ￫ error[E0401]
    ￭ command-line exec string
    1 | def bad (n : Nat^1) : Nat ≔ n
@@ -304,7 +312,7 @@ datatype is a different type from the original.
   
   [1]
 
-  $ narya -universe-levels displace.ny -e 'def bad : List Type ≔ nil.'
+  $ narya -parametric -universe-levels displace.ny -e 'def bad : List Type ≔ nil.'
    ￫ error[E0401]
    ￭ command-line exec string
    1 | def bad : List Type ≔ nil.
@@ -322,7 +330,7 @@ datatype is a different type from the original.
 A datatype cannot contain its own displacement, which belongs to a higher
 universe.
 
-  $ narya -universe-levels -e 'def D : Type ≔ data [ c. (x : D^1) ]'
+  $ narya -parametric -universe-levels -e 'def D : Type ≔ data [ c. (x : D^1) ]'
    ￫ error[E0401]
    ￭ command-line exec string
    1 | def D : Type ≔ data [ c. (x : D^1) ]
@@ -339,7 +347,7 @@ universe.
 
 Only a universe or a constant can be displaced.
 
-  $ narya -universe-levels -e 'def bad (A : Type) : Type ≔ A^1'
+  $ narya -parametric -universe-levels -e 'def bad (A : Type) : Type ≔ A^1'
    ￫ error[E0200]
    ￭ command-line exec string
    1 | def bad (A : Type) : Type ≔ A^1
@@ -350,7 +358,7 @@ Only a universe or a constant can be displaced.
 Something that is not a type is reported as not belonging to the universe at
 the internal top level, which contains every universe and cannot be written.
 
-  $ narya -universe-levels -e 'def bad (A : Type) (a : A) : a ≔ a'
+  $ narya -parametric -universe-levels -e 'def bad (A : Type) (a : A) : a ≔ a'
    ￫ error[E0401]
    ￭ command-line exec string
    1 | def bad (A : Type) (a : A) : a ≔ a
@@ -374,7 +382,7 @@ Narya prints a level as it was written, apart from whitespace.
   > 
   > def V : Type^3 ≔ T   ^1
   > EOF2
-  $ narya -universe-levels fmt.ny
+  $ narya -parametric -universe-levels fmt.ny
   $ cat fmt.ny
   def T : Type^2 ≔ Type^1 → Type
   
