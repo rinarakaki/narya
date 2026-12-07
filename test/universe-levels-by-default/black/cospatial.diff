@@ -1,0 +1,529 @@
+--- a/test/black/cospatial.t/run.t
++++ b/test/black/cospatial.t/run.t
+@@ -2,65 +2,125 @@
+    ￫ info[I0000]
+    ￮ constant counit defined
+   
+-   ￫ info[I0000]
+-   ￮ constant shape defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant wsh defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant ss defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant wss defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant ss2 defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant wss2 defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant ff defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant wff defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant ff2 defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant wff2 defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant sf defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant wsf defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant sf2 defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant wsf2 defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant fs defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant wfs defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant fs2 defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant wfs2 defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant adjunit defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant wau defined
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/cospatial.ny
++   9 | def shape : Type ≔ data [ shape. (_ :ʃ| Type) ]
++     ^ term synthesized type
++         Type^1
++       but is being checked against type
++         Type
++       unequal head terms:
++         Type^1
++       does not equal
++         Type
++  
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/cospatial.ny
++   14 | def ss : Type ≔ data [ ss. (_ :ʃ| Type) ]
++      ^ term synthesized type
++          Type^1
++        but is being checked against type
++          Type
++        unequal head terms:
++          Type^1
++        does not equal
++          Type
++  
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/cospatial.ny
++   18 | def ss2 : Type ≔ data [ ss2. (_ :ʃʃ| Type) ]
++      ^ term synthesized type
++          Type^1
++        but is being checked against type
++          Type
++        unequal head terms:
++          Type^1
++        does not equal
++          Type
++  
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/cospatial.ny
++   23 | def ff : Type ≔ data [ ff. (_ :♭♭| Type) ]
++      ^ term synthesized type
++          Type^1
++        but is being checked against type
++          Type
++        unequal head terms:
++          Type^1
++        does not equal
++          Type
++  
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/cospatial.ny
++   27 | def ff2 : Type ≔ data [ ff2. (_ :♭| Type) ]
++      ^ term synthesized type
++          Type^1
++        but is being checked against type
++          Type
++        unequal head terms:
++          Type^1
++        does not equal
++          Type
++  
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/cospatial.ny
++   32 | def sf : Type ≔ data [ sf. (_ :♭| Type) ]
++      ^ term synthesized type
++          Type^1
++        but is being checked against type
++          Type
++        unequal head terms:
++          Type^1
++        does not equal
++          Type
++  
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/cospatial.ny
++   36 | def sf2 : Type ≔ data [ sf2. (_ :ʃ♭| Type) ]
++      ^ term synthesized type
++          Type^1
++        but is being checked against type
++          Type
++        unequal head terms:
++          Type^1
++        does not equal
++          Type
++  
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/cospatial.ny
++   41 | def fs : Type ≔ data [ fs. (_ :ʃ| Type) ]
++      ^ term synthesized type
++          Type^1
++        but is being checked against type
++          Type
++        unequal head terms:
++          Type^1
++        does not equal
++          Type
++  
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/cospatial.ny
++   45 | def fs2 : Type ≔ data [ fs2. (_ :♭ʃ| Type) ]
++      ^ term synthesized type
++          Type^1
++        but is being checked against type
++          Type
++        unequal head terms:
++          Type^1
++        does not equal
++          Type
++  
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/cospatial.ny
++   50 | def adjunit : Type ≔ data [ au. (_ :♭ʃ| Type) ]
++      ^ term synthesized type
++          Type^1
++        but is being checked against type
++          Type
++        unequal head terms:
++          Type^1
++        does not equal
++          Type
+   
+    ￫ info[I0000]
+    ￮ constant adjcounit defined
+@@ -77,20 +137,178 @@
+    ￫ info[I0000]
+    ￮ constant unmk_mk defined
+   
+-   ￫ info[I0000]
+-   ￮ constant bad1 defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant bad3 defined
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/cospatial.ny
++   67 | def bad1 : Type ≔ data [ bad1. (_ :♭| Type) ]
++      ^ term synthesized type
++          Type^1
++        but is being checked against type
++          Type
++        unequal head terms:
++          Type^1
++        does not equal
++          Type
++  
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/cospatial.ny
++   75 | def bad3 : Type ≔ data [ bad3. (_ :ʃ♭| Type) ]
++      ^ term synthesized type
++          Type^1
++        but is being checked against type
++          Type
++        unequal head terms:
++          Type^1
++        does not equal
++          Type
+   
++  [1]
+ 
+ A plain value cannot supply a bare ♭-locked field, since ♭ has no unit of its own.
+ 
+   $ narya -cospatial cospatial.ny -e "def wbad1 (x : Type) : bad1 ≔ bad1. x"
+-   ￫ error[E1705]
+-   ￭ command-line exec string
+-   1 | def wbad1 (x : Type) : bad1 ≔ bad1. x
+-     ^ use of id variable behind ♭ lock requires a key
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/cospatial.ny
++   9 | def shape : Type ≔ data [ shape. (_ :ʃ| Type) ]
++     ^ term synthesized type
++         Type^1
++       but is being checked against type
++         Type
++       unequal head terms:
++         Type^1
++       does not equal
++         Type
++  
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/cospatial.ny
++   14 | def ss : Type ≔ data [ ss. (_ :ʃ| Type) ]
++      ^ term synthesized type
++          Type^1
++        but is being checked against type
++          Type
++        unequal head terms:
++          Type^1
++        does not equal
++          Type
++  
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/cospatial.ny
++   18 | def ss2 : Type ≔ data [ ss2. (_ :ʃʃ| Type) ]
++      ^ term synthesized type
++          Type^1
++        but is being checked against type
++          Type
++        unequal head terms:
++          Type^1
++        does not equal
++          Type
++  
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/cospatial.ny
++   23 | def ff : Type ≔ data [ ff. (_ :♭♭| Type) ]
++      ^ term synthesized type
++          Type^1
++        but is being checked against type
++          Type
++        unequal head terms:
++          Type^1
++        does not equal
++          Type
++  
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/cospatial.ny
++   27 | def ff2 : Type ≔ data [ ff2. (_ :♭| Type) ]
++      ^ term synthesized type
++          Type^1
++        but is being checked against type
++          Type
++        unequal head terms:
++          Type^1
++        does not equal
++          Type
++  
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/cospatial.ny
++   32 | def sf : Type ≔ data [ sf. (_ :♭| Type) ]
++      ^ term synthesized type
++          Type^1
++        but is being checked against type
++          Type
++        unequal head terms:
++          Type^1
++        does not equal
++          Type
++  
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/cospatial.ny
++   36 | def sf2 : Type ≔ data [ sf2. (_ :ʃ♭| Type) ]
++      ^ term synthesized type
++          Type^1
++        but is being checked against type
++          Type
++        unequal head terms:
++          Type^1
++        does not equal
++          Type
++  
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/cospatial.ny
++   41 | def fs : Type ≔ data [ fs. (_ :ʃ| Type) ]
++      ^ term synthesized type
++          Type^1
++        but is being checked against type
++          Type
++        unequal head terms:
++          Type^1
++        does not equal
++          Type
++  
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/cospatial.ny
++   45 | def fs2 : Type ≔ data [ fs2. (_ :♭ʃ| Type) ]
++      ^ term synthesized type
++          Type^1
++        but is being checked against type
++          Type
++        unequal head terms:
++          Type^1
++        does not equal
++          Type
++  
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/cospatial.ny
++   50 | def adjunit : Type ≔ data [ au. (_ :♭ʃ| Type) ]
++      ^ term synthesized type
++          Type^1
++        but is being checked against type
++          Type
++        unequal head terms:
++          Type^1
++        does not equal
++          Type
++  
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/cospatial.ny
++   67 | def bad1 : Type ≔ data [ bad1. (_ :♭| Type) ]
++      ^ term synthesized type
++          Type^1
++        but is being checked against type
++          Type
++        unequal head terms:
++          Type^1
++        does not equal
++          Type
++  
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/cospatial.ny
++   75 | def bad3 : Type ≔ data [ bad3. (_ :ʃ♭| Type) ]
++      ^ term synthesized type
++          Type^1
++        but is being checked against type
++          Type
++        unequal head terms:
++          Type^1
++        does not equal
++          Type
+   
+   [1]
+ 
+@@ -112,10 +330,149 @@
+ The unit and counit of the induced adjunction ʃ ⊣ ♭ only go in that direction.
+ 
+   $ narya -cospatial cospatial.ny -e "def wbad3 (x : Type) : bad3 ≔ bad3. x"
+-   ￫ error[E1705]
+-   ￭ command-line exec string
+-   1 | def wbad3 (x : Type) : bad3 ≔ bad3. x
+-     ^ use of id variable behind ʃ♭ lock requires a key
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/cospatial.ny
++   9 | def shape : Type ≔ data [ shape. (_ :ʃ| Type) ]
++     ^ term synthesized type
++         Type^1
++       but is being checked against type
++         Type
++       unequal head terms:
++         Type^1
++       does not equal
++         Type
++  
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/cospatial.ny
++   14 | def ss : Type ≔ data [ ss. (_ :ʃ| Type) ]
++      ^ term synthesized type
++          Type^1
++        but is being checked against type
++          Type
++        unequal head terms:
++          Type^1
++        does not equal
++          Type
++  
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/cospatial.ny
++   18 | def ss2 : Type ≔ data [ ss2. (_ :ʃʃ| Type) ]
++      ^ term synthesized type
++          Type^1
++        but is being checked against type
++          Type
++        unequal head terms:
++          Type^1
++        does not equal
++          Type
++  
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/cospatial.ny
++   23 | def ff : Type ≔ data [ ff. (_ :♭♭| Type) ]
++      ^ term synthesized type
++          Type^1
++        but is being checked against type
++          Type
++        unequal head terms:
++          Type^1
++        does not equal
++          Type
++  
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/cospatial.ny
++   27 | def ff2 : Type ≔ data [ ff2. (_ :♭| Type) ]
++      ^ term synthesized type
++          Type^1
++        but is being checked against type
++          Type
++        unequal head terms:
++          Type^1
++        does not equal
++          Type
++  
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/cospatial.ny
++   32 | def sf : Type ≔ data [ sf. (_ :♭| Type) ]
++      ^ term synthesized type
++          Type^1
++        but is being checked against type
++          Type
++        unequal head terms:
++          Type^1
++        does not equal
++          Type
++  
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/cospatial.ny
++   36 | def sf2 : Type ≔ data [ sf2. (_ :ʃ♭| Type) ]
++      ^ term synthesized type
++          Type^1
++        but is being checked against type
++          Type
++        unequal head terms:
++          Type^1
++        does not equal
++          Type
++  
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/cospatial.ny
++   41 | def fs : Type ≔ data [ fs. (_ :ʃ| Type) ]
++      ^ term synthesized type
++          Type^1
++        but is being checked against type
++          Type
++        unequal head terms:
++          Type^1
++        does not equal
++          Type
++  
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/cospatial.ny
++   45 | def fs2 : Type ≔ data [ fs2. (_ :♭ʃ| Type) ]
++      ^ term synthesized type
++          Type^1
++        but is being checked against type
++          Type
++        unequal head terms:
++          Type^1
++        does not equal
++          Type
++  
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/cospatial.ny
++   50 | def adjunit : Type ≔ data [ au. (_ :♭ʃ| Type) ]
++      ^ term synthesized type
++          Type^1
++        but is being checked against type
++          Type
++        unequal head terms:
++          Type^1
++        does not equal
++          Type
++  
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/cospatial.ny
++   67 | def bad1 : Type ≔ data [ bad1. (_ :♭| Type) ]
++      ^ term synthesized type
++          Type^1
++        but is being checked against type
++          Type
++        unequal head terms:
++          Type^1
++        does not equal
++          Type
++  
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/cospatial.ny
++   75 | def bad3 : Type ≔ data [ bad3. (_ :ʃ♭| Type) ]
++      ^ term synthesized type
++          Type^1
++        but is being checked against type
++          Type
++        unequal head terms:
++          Type^1
++        does not equal
++          Type
+   
+   [1]
+ 

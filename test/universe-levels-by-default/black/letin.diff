@@ -1,0 +1,126 @@
+--- a/test/black/letin.t
++++ b/test/black/letin.t
+@@ -367,18 +367,115 @@
+    ￫ info[I0000]
+    ￮ constant prod defined
+   
+-   ￫ info[I0000]
+-   ￮ constant foo defined
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/letnocase.ny
++   2 | def foo : prod (Type -> Type) Type := ( fst := X |-> X, snd := Type )
++     ^ term synthesized type
++         Type^1
++       but is being checked against type
++         Type
++       unequal head terms:
++         Type^1
++       does not equal
++         Type
+   
+-  foo
+-    : prod (Type → Type) Type
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/letnocase.ny
++   2 | def foo : prod (Type -> Type) Type := ( fst := X |-> X, snd := Type )
++     ^ term synthesized type
++         Type^1
++       but is being checked against type
++         Type
++       unequal head terms:
++         Type^1
++       does not equal
++         Type
+   
+-   ￫ info[I0000]
+-   ￮ constant foo' defined
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/letnocase.ny
++   2 | def foo : prod (Type -> Type) Type := ( fst := X |-> X, snd := Type )
++     ^ term synthesized type
++         Type^1
++       but is being checked against type
++         Type
++       unequal head terms:
++         Type^1
++       does not equal
++         Type
++  
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/letnocase.ny
++   4 | def foo' : prod (Type -> Type) Type := let z : prod (Type -> Type) Type := ( fst := X |-> X, snd := Type ) in z
++     ^ term synthesized type
++         Type^1
++       but is being checked against type
++         Type
++       unequal head terms:
++         Type^1
++       does not equal
++         Type
++  
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/letnocase.ny
++   4 | def foo' : prod (Type -> Type) Type := let z : prod (Type -> Type) Type := ( fst := X |-> X, snd := Type ) in z
++     ^ term synthesized type
++         Type^1
++       but is being checked against type
++         Type
++       unequal head terms:
++         Type^1
++       does not equal
++         Type
++  
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/letnocase.ny
++   4 | def foo' : prod (Type -> Type) Type := let z : prod (Type -> Type) Type := ( fst := X |-> X, snd := Type ) in z
++     ^ term synthesized type
++         Type^1
++       but is being checked against type
++         Type
++       unequal head terms:
++         Type^1
++       does not equal
++         Type
++  
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/letnocase.ny
++   4 | def foo' : prod (Type -> Type) Type := let z : prod (Type -> Type) Type := ( fst := X |-> X, snd := Type ) in z
++     ^ term synthesized type
++         Type^1
++       but is being checked against type
++         Type
++       unequal head terms:
++         Type^1
++       does not equal
++         Type
++  
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/letnocase.ny
++   4 | def foo' : prod (Type -> Type) Type := let z : prod (Type -> Type) Type := ( fst := X |-> X, snd := Type ) in z
++     ^ term synthesized type
++         Type^1
++       but is being checked against type
++         Type
++       unequal head terms:
++         Type^1
++       does not equal
++         Type
+   
+-  (fst ≔ X ↦ X, snd ≔ Type)
+-    : prod (Type → Type) Type
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/letnocase.ny
++   4 | def foo' : prod (Type -> Type) Type := let z : prod (Type -> Type) Type := ( fst := X |-> X, snd := Type ) in z
++     ^ term synthesized type
++         Type^1
++       but is being checked against type
++         Type
++       unequal head terms:
++         Type^1
++       does not equal
++         Type
+   
++  [1]
+ 
+ Matches outside case trees can be implicitly wrapped in a let-binding:
+ 

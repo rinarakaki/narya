@@ -1,0 +1,20 @@
+--- a/test/black/compile.t
++++ b/test/black/compile.t
+@@ -56,7 +56,7 @@
+ 
+   $ narya -dtt -v two.ny
+    ￫ warning[W2303]
+-   ￮ file '$TESTCASE_ROOT/one.ny' was compiled with incompatible flags -arity 2 -direction e,refl,Id,ap -internal, recompiling
++   ￮ file '$TESTCASE_ROOT/one.ny' was compiled with incompatible flags -arity 2 -direction e,refl,Id,ap -internal -universe-levels, recompiling
+   
+    ￫ info[I0003]
+    ￮ loading file: $TESTCASE_ROOT/one.ny
+@@ -73,7 +73,7 @@
+ 
+   $ narya two.ny
+    ￫ warning[W2303]
+-   ￮ file '$TESTCASE_ROOT/one.ny' was compiled with incompatible flags -parametric -arity 1 -direction d -external, recompiling
++   ￮ file '$TESTCASE_ROOT/one.ny' was compiled with incompatible flags -parametric -arity 1 -direction d -external -universe-levels, recompiling
+   
+ 
+ Requiring a file multiple times

@@ -1,0 +1,26 @@
+--- a/test/black/higherpi.t/run.t
++++ b/test/black/higherpi.t/run.t
+@@ -171,11 +171,19 @@
+   [1]
+ 
+   $ narya -e "echo refl ((X Y ↦ X → Y → Type) : Type → Type → Type)"
+-  X Y ⤇ X.2 ⇒ Y.2 ⇒ Type⁽ᵉ⁾
+-    : {𝑥₀ : Type} {𝑥₁ : Type} (𝑥₂ : Type⁽ᵉ⁾ 𝑥₀ 𝑥₁) {𝑦₀ : Type} {𝑦₁ : Type}
+-      (𝑦₂ : Type⁽ᵉ⁾ 𝑦₀ 𝑦₁)
+-      →⁽ᵉ⁾ Type⁽ᵉ⁾ (𝑥₀ → 𝑦₀ → Type) (𝑥₁ → 𝑦₁ → Type)
++   ￫ error[E0401]
++   ￭ command-line exec string
++   1 | echo refl ((X Y ↦ X → Y → Type) : Type → Type → Type)
++     ^ term synthesized type
++         Type^1
++       but is being checked against type
++         Type
++       unequal head terms:
++         Type^1
++       does not equal
++         Type
+   
++  [1]
+   $ narya -variables 𝑎,𝑏 -e "axiom A : Type axiom B : Type axiom f : A → B axiom g : A → B echo Id (A → B) f g"
+   {𝑎₀ : A} {𝑎₁ : A} (𝑎₂ : Id A 𝑎₀ 𝑎₁) →⁽ᵉ⁾ Id B (f 𝑎₀) (g 𝑎₁)
+     : Type

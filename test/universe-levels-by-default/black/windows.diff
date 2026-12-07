@@ -1,0 +1,22 @@
+--- a/test/black/windows.t/run.t
++++ b/test/black/windows.t/run.t
+@@ -117,6 +117,19 @@
+   $ narya -transparent-functor preserve.ny -e "def zfwd3 : (x :○| ⊥) → ⊥' ≔ []"
+ 
+   $ narya -parametric -transparent-functor preserve-higher.ny
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/preserve-higher.ny
++   15 | def foo : ((_ :○| ⊤eq⊥) ⇒ refl (○ DomType)) (x ↦ ○. DomType) (x ↦ ○. DomType) ≔ [ ]
++      ^ term synthesized type
++          DomType^1
++        but is being checked against type
++          DomType
++        unequal head terms:
++          DomType^1
++        does not equal
++          DomType
++  
++  [1]
+ 
+ Refuting a modal variable with no explicit window uses the variable's own
+ modality as the window, just as any other match against it does.  This

@@ -1,0 +1,243 @@
+--- a/test/black/mutual.t/run.t
++++ b/test/black/mutual.t/run.t
+@@ -8,28 +8,59 @@
+    ￫ info[I0000]
+    ￮ constant ⊥ defined
+   
+-   ￫ info[I0000]
+-   ￮ constant even_odd_type defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant even_odd defined
+-  
+-  ⊤
+-    : Type
+-  
+-  ⊥
+-    : Type
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/even_odd_rec.ny
++   8 |   even : ℕ → Type,
++     ^ term synthesized type
++         Type^1
++       but is being checked against type
++         Type
++       unequal head terms:
++         Type^1
++       does not equal
++         Type
++  
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/even_odd_rec.ny
++   9 |   odd : ℕ → Type,
++     ^ term synthesized type
++         Type^1
++       but is being checked against type
++         Type
++       unequal head terms:
++         Type^1
++       does not equal
++         Type
+   
++  [1]
+ 
+   $ narya -v even_odd_sig.ny
+    ￫ info[I0000]
+    ￮ constant ℕ defined
+   
+-   ￫ info[I0000]
+-   ￮ constant even_odd_type defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant even_odd defined
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/even_odd_sig.ny
++   6 |   even : ℕ → Type,
++     ^ term synthesized type
++         Type^1
++       but is being checked against type
++         Type
++       unequal head terms:
++         Type^1
++       does not equal
++         Type
++  
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/even_odd_sig.ny
++   7 |   odd : ℕ → Type,
++     ^ term synthesized type
++         Type^1
++       but is being checked against type
++         Type
++       unequal head terms:
++         Type^1
++       does not equal
++         Type
+   
+    ￫ info[I0000]
+    ￮ constant even defined
+@@ -40,55 +71,131 @@
+    ￫ info[I0000]
+    ￮ constant sum defined
+   
+-   ￫ info[I0000]
+-   ￮ constant even_or_odd_suc defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant all_even_or_odd defined
+-  
++  [1]
+ 
+   $ narya -v even_odd_rec_canonical.ny
+    ￫ info[I0000]
+    ￮ constant ℕ defined
+   
+-   ￫ info[I0000]
+-   ￮ constant even_odd_type defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant even_odd defined
+-  
+-  even_odd .even 8
+-    : Type
+-  
+-  even_odd .odd 8
+-    : Type
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/even_odd_rec_canonical.ny
++   5 |   even : ℕ → Type,
++     ^ term synthesized type
++         Type^1
++       but is being checked against type
++         Type
++       unequal head terms:
++         Type^1
++       does not equal
++         Type
++  
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/even_odd_rec_canonical.ny
++   6 |   odd : ℕ → Type,
++     ^ term synthesized type
++         Type^1
++       but is being checked against type
++         Type
++       unequal head terms:
++         Type^1
++       does not equal
++         Type
+   
++  [1]
+ 
+ 
+   $ narya -v ctx_ty_sig.ny
+-   ￫ info[I0000]
+-   ￮ constant ctx_ty_type defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant ctx_ty defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant ctx_ty_tm_type defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant ctx_ty_tm defined
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/ctx_ty_sig.ny
++   3 |   ctx : Type,
++     ^ term synthesized type
++         Type^1
++       but is being checked against type
++         Type
++       unequal head terms:
++         Type^1
++       does not equal
++         Type
++  
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/ctx_ty_sig.ny
++   4 |   ty : ctx → Type,
++     ^ term synthesized type
++         Type^1
++       but is being checked against type
++         Type
++       unequal head terms:
++         Type^1
++       does not equal
++         Type
++  
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/ctx_ty_sig.ny
++   21 |   ctx : Type,
++      ^ term synthesized type
++          Type^1
++        but is being checked against type
++          Type
++        unequal head terms:
++          Type^1
++        does not equal
++          Type
++  
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/ctx_ty_sig.ny
++   22 |   ty : ctx → Type,
++      ^ term synthesized type
++          Type^1
++        but is being checked against type
++          Type
++        unequal head terms:
++          Type^1
++        does not equal
++          Type
++  
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/ctx_ty_sig.ny
++   23 |   tm : (Γ:ctx) → ty Γ → Type,
++      ^ term synthesized type
++          Type^1
++        but is being checked against type
++          Type
++        unequal head terms:
++          Type^1
++        does not equal
++          Type
+   
++  [1]
+ 
+   $ narya -v univ_sig.ny
+    ￫ info[I0000]
+    ￮ constant bool defined
+   
+-   ￫ info[I0000]
+-   ￮ constant uu_el_type defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant uu_el defined
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/univ_sig.ny
++   5 |   uu : Type,
++     ^ term synthesized type
++         Type^1
++       but is being checked against type
++         Type
++       unequal head terms:
++         Type^1
++       does not equal
++         Type
++  
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/univ_sig.ny
++   6 |   el : uu → Type,
++     ^ term synthesized type
++         Type^1
++       but is being checked against type
++         Type
++       unequal head terms:
++         Type^1
++       does not equal
++         Type
+   
++  [1]
+ 
+   $ narya -v even_odd_and.ny
+    ￫ info[I0000]

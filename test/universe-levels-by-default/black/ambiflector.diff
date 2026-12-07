@@ -1,0 +1,172 @@
+--- a/test/black/ambiflector.t/run.t
++++ b/test/black/ambiflector.t/run.t
+@@ -2,35 +2,65 @@
+    ￫ info[I0000]
+    ￮ constant counit defined
+   
+-   ￫ info[I0000]
+-   ￮ constant sharp defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant wsh defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant ss defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant wss defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant ss2 defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant wss2 defined
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/ambiflector.ny
++   7 | def sharp : Type ≔ data [ sharp. (_ :♮| Type) ]
++     ^ term synthesized type
++         Type^1
++       but is being checked against type
++         Type
++       unequal head terms:
++         Type^1
++       does not equal
++         Type
+   
+-   ￫ info[I0000]
+-   ￮ constant ss3 defined
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/ambiflector.ny
++   12 | def ss : Type ≔ data [ ss. (_ :♮| Type) ]
++      ^ term synthesized type
++          Type^1
++        but is being checked against type
++          Type
++        unequal head terms:
++          Type^1
++        does not equal
++          Type
+   
+-   ￫ info[I0000]
+-   ￮ constant wss3 defined
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/ambiflector.ny
++   16 | def ss2 : Type ≔ data [ ss2. (_ :♮♮| Type) ]
++      ^ term synthesized type
++          Type^1
++        but is being checked against type
++          Type
++        unequal head terms:
++          Type^1
++        does not equal
++          Type
+   
+-   ￫ info[I0000]
+-   ￮ constant ss4 defined
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/ambiflector.ny
++   21 | def ss3 : Type ≔ data [ ss3. (_ :♮♮♮| Type) ]
++      ^ term synthesized type
++          Type^1
++        but is being checked against type
++          Type
++        unequal head terms:
++          Type^1
++        does not equal
++          Type
+   
+-   ￫ info[I0000]
+-   ￮ constant wss4 defined
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/ambiflector.ny
++   25 | def ss4 : Type ≔ data [ ss4. (_ :♮| Type) ]
++      ^ term synthesized type
++          Type^1
++        but is being checked against type
++          Type
++        unequal head terms:
++          Type^1
++        does not equal
++          Type
+   
+    ￫ info[I0000]
+    ￮ constant roundtrip_good defined
+@@ -56,6 +86,7 @@
+    ￫ info[I0000]
+    ￮ constant zero♮ defined
+   
++  [1]
+ 
+ 
+ The composite unit-then-counit, id ⇒ ♮ ⇒ id, is "zero", not the identity: applying counit to a
+@@ -64,16 +95,64 @@
+ 
+   $ narya -ambiflector ambiflector.ny -e "def roundtrip_bad (A : Type) (x : A) : A ≔ counit A x"
+    ￫ error[E0401]
+-   ￭ command-line exec string
+-   1 | def roundtrip_bad (A : Type) (x : A) : A ≔ counit A x
++   ￭ $TESTCASE_ROOT/ambiflector.ny
++   7 | def sharp : Type ≔ data [ sharp. (_ :♮| Type) ]
+      ^ term synthesized type
+-         A #ε #η
++         Type^1
+        but is being checked against type
+-         A
++         Type
+        unequal head terms:
+-         A #ε #η
++         Type^1
+        does not equal
+-         A
++         Type
++  
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/ambiflector.ny
++   12 | def ss : Type ≔ data [ ss. (_ :♮| Type) ]
++      ^ term synthesized type
++          Type^1
++        but is being checked against type
++          Type
++        unequal head terms:
++          Type^1
++        does not equal
++          Type
++  
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/ambiflector.ny
++   16 | def ss2 : Type ≔ data [ ss2. (_ :♮♮| Type) ]
++      ^ term synthesized type
++          Type^1
++        but is being checked against type
++          Type
++        unequal head terms:
++          Type^1
++        does not equal
++          Type
++  
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/ambiflector.ny
++   21 | def ss3 : Type ≔ data [ ss3. (_ :♮♮♮| Type) ]
++      ^ term synthesized type
++          Type^1
++        but is being checked against type
++          Type
++        unequal head terms:
++          Type^1
++        does not equal
++          Type
++  
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/ambiflector.ny
++   25 | def ss4 : Type ≔ data [ ss4. (_ :♮| Type) ]
++      ^ term synthesized type
++          Type^1
++        but is being checked against type
++          Type
++        unequal head terms:
++          Type^1
++        does not equal
++          Type
+   
+   [1]
+ 

@@ -1,0 +1,21 @@
+--- a/test/black/hct.t/run.t
++++ b/test/black/hct.t/run.t
+@@ -549,6 +549,18 @@
+   > EOF
+ 
+   $ narya flderr.ny
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/flderr.ny
++   1 | def A:Type:=sig(x:Type)
++     ^ term synthesized type
++         Type^1
++       but is being checked against type
++         Type
++       unequal head terms:
++         Type^1
++       does not equal
++         Type
++  
+    ￫ error[E0801]
+    ￭ $TESTCASE_ROOT/flderr.ny
+    5 | echo c .x.1

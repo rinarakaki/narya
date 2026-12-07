@@ -1,0 +1,30 @@
+--- a/test/black/match.t/run.t
++++ b/test/black/match.t/run.t
+@@ -182,8 +182,17 @@
+    ￫ info[I0001]
+    ￮ axiom oops assumed
+   
+-  sum⊥' Type (inr. oops)
+-    : Type
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/multi.ny
++   104 | echo sum⊥' Type (inr. oops)
++       ^ term synthesized type
++           Type^1
++         but is being checked against type
++           Type
++         unequal head terms:
++           Type^1
++         does not equal
++           Type
+   
+    ￫ info[I0000]
+    ￮ constant sum⊥'' defined
+@@ -221,6 +230,7 @@
+    ￫ info[I0000]
+    ￮ constant bazzz defined
+   
++  [1]
+ 
+ 
+   $ narya -e 'def bool : Type ≔ data [ true. | false. ]' -e 'def bool.and (x y : bool) : bool ≔ match x,y [ true. , true. ↦ true. | true. , false. ↦ false. | _ , false. ↦ false. ]'

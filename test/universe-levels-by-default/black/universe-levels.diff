@@ -1,0 +1,46 @@
+--- a/test/black/universe-levels.t/run.t
++++ b/test/black/universe-levels.t/run.t
+@@ -42,11 +42,6 @@
+   $ narya large.ny > large.out 2>&1
+   $ rm -f large.nyo
+   $ narya -universe-levels large.ny 2>&1 | diff large.out -
+-  24c24
+-  <   : Type
+-  ---
+-  >   : Type^1
+-  [1]
+ 
+ A function type's fibrancy fields are computed at its own level, but their
+ types at the level of the universe that it is reached through, so the two can
+@@ -844,25 +839,22 @@
+   > EOF2
+   $ narya -parametric -universe-levels plain.ny
+   $ narya -parametric -e 'import "plain"'
+-   ￫ warning[W2303]
+-   ￮ file '$TESTCASE_ROOT/plain.ny' was compiled with incompatible flags -parametric -arity 2 -direction e,refl,Id,ap -internal -universe-levels, recompiling
+-  
+ 
+ Without the flag, level shifts are parsed and checked to be well-formed in
+ the same way, and then erased: every universe is the same, and so is every
+ displacement of a constant.  So the same files can be checked in both modes.
+ 
+   $ narya -e 'echo Type^1'
+-  Type
+-    : Type
++  Type^1
++    : Type^2
+   
+ 
+   $ narya -e 'axiom A : Type echo A^1 echo Type^1^2⁽ᵉ⁾'
+-  A
+-    : Type
++  A^1
++    : Type^1
+   
+-  Type⁽ᵉ⁾
+-    : Type⁽ᵉ⁾ Type Type
++  Type^3⁽ᵉ⁾
++    : Type^4⁽ᵉ⁾ Type^3 Type^3
+   
+ 
+   $ narya -e 'def f (x : Type) : Type ≔ x^1'

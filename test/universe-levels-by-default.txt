@@ -1,5 +1,6 @@
 # The tests whose output changes when universe levels are enforced by default,
-# checked by universe-levels-by-default.sh, with the reason.  "Type : Type"
+# checked by universe-levels-by-default.sh, with the reason.  How the output of
+# each changes is recorded in universe-levels-by-default/.  "Type : Type"
 # means that the test uses a universe as an element of a universe at the same
 # level, which universe levels reject, along with whatever depends on it.
 

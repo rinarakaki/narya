@@ -1,0 +1,24 @@
+--- a/test/black/echo.t
++++ b/test/black/echo.t
+@@ -1,9 +1,16 @@
+ Echo and synth
+ 
+   $ narya -e 'def A : Type ≔ Type' -e 'echo A' -e 'synth A'
+-  Type
+-    : Type
+-  
+-  A
+-    : Type
++   ￫ error[E0401]
++   ￭ command-line exec string
++   1 | def A : Type ≔ Type
++     ^ term synthesized type
++         Type^1
++       but is being checked against type
++         Type
++       unequal head terms:
++         Type^1
++       does not equal
++         Type
+   
++  [1]

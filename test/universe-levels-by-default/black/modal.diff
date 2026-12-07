@@ -1,0 +1,208 @@
+--- a/test/black/modal.t/run.t
++++ b/test/black/modal.t/run.t
+@@ -123,35 +123,62 @@
+    ￫ info[I0000]
+    ￮ constant f defined
+   
+-   ￫ info[I0000]
+-   ￮ constant sharp defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant wsh defined
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/spatial.ny
++   10 | def sharp : Type ≔ data [ sharp. (_ :♯| Type) ]
++      ^ term synthesized type
++          Type^1
++        but is being checked against type
++          Type
++        unequal head terms:
++          Type^1
++        does not equal
++          Type
+   
+    ￫ info[I0000]
+    ￮ constant counit defined
+   
+-   ￫ info[I0000]
+-   ￮ constant unit defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant wu defined
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/spatial.ny
++   25 | def unit : Type ≔ data [ unit. (_ : ♯ ♭ | Type) ]
++      ^ term synthesized type
++          Type^1
++        but is being checked against type
++          Type
++        unequal head terms:
++          Type^1
++        does not equal
++          Type
+   
++  [1]
+ 
+ 
+ The reflector ♯ has no counit of its own, unlike the coreflector ♭.
+ 
+   $ narya -spatial spatial.ny -e "def ε (A :♯| Type) (x :♯| A) : A := x"
+-   ￫ error[E1705]
+-   ￭ command-line exec string
+-   1 | def ε (A :♯| Type) (x :♯| A) : A := x
+-     ^ use of ♯ variable behind id lock requires a key
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/spatial.ny
++   10 | def sharp : Type ≔ data [ sharp. (_ :♯| Type) ]
++      ^ term synthesized type
++          Type^1
++        but is being checked against type
++          Type
++        unequal head terms:
++          Type^1
++        does not equal
++          Type
+   
+-   ￫ error[E1705]
+-   ￭ command-line exec string
+-   1 | def ε (A :♯| Type) (x :♯| A) : A := x
+-     ^ use of ♯ variable behind id lock requires a key
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/spatial.ny
++   25 | def unit : Type ≔ data [ unit. (_ : ♯ ♭ | Type) ]
++      ^ term synthesized type
++          Type^1
++        but is being checked against type
++          Type
++        unequal head terms:
++          Type^1
++        does not equal
++          Type
+   
+   [1]
+ 
+@@ -159,10 +186,29 @@
+ The coreflector ♭ has no unit of its own, unlike the reflector ♯.
+ 
+   $ narya -spatial spatial.ny -e "def wfl (x : Type) : (data [ flat. (_ :♭| Type) ]) := flat. x"
+-   ￫ error[E1705]
+-   ￭ command-line exec string
+-   1 | def wfl (x : Type) : (data [ flat. (_ :♭| Type) ]) := flat. x
+-     ^ use of id variable behind ♭ lock requires a key
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/spatial.ny
++   10 | def sharp : Type ≔ data [ sharp. (_ :♯| Type) ]
++      ^ term synthesized type
++          Type^1
++        but is being checked against type
++          Type
++        unequal head terms:
++          Type^1
++        does not equal
++          Type
++  
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/spatial.ny
++   25 | def unit : Type ≔ data [ unit. (_ : ♯ ♭ | Type) ]
++      ^ term synthesized type
++          Type^1
++        but is being checked against type
++          Type
++        unequal head terms:
++          Type^1
++        does not equal
++          Type
+   
+   [1]
+ 
+@@ -170,24 +216,57 @@
+ The adjunction ♭ ⊣ ♯ only gives cells ♭∘♯ ⇒ id and id ⇒ ♯∘♭, not the other way around.
+ 
+   $ narya -spatial spatial.ny -e "def nocounit (A :♯♭| Type) (x :♯♭| A) : A := x"
+-   ￫ error[E1705]
+-   ￭ command-line exec string
+-   1 | def nocounit (A :♯♭| Type) (x :♯♭| A) : A := x
+-     ^ use of ♯♭ variable behind id lock requires a key
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/spatial.ny
++   10 | def sharp : Type ≔ data [ sharp. (_ :♯| Type) ]
++      ^ term synthesized type
++          Type^1
++        but is being checked against type
++          Type
++        unequal head terms:
++          Type^1
++        does not equal
++          Type
+   
+-   ￫ error[E1705]
+-   ￭ command-line exec string
+-   1 | def nocounit (A :♯♭| Type) (x :♯♭| A) : A := x
+-     ^ use of ♯♭ variable behind id lock requires a key
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/spatial.ny
++   25 | def unit : Type ≔ data [ unit. (_ : ♯ ♭ | Type) ]
++      ^ term synthesized type
++          Type^1
++        but is being checked against type
++          Type
++        unequal head terms:
++          Type^1
++        does not equal
++          Type
+   
+   [1]
+ 
+ 
+   $ narya -spatial spatial.ny -e "def wu2 (x : Type) : (data [ unit2. (_ :♭♯| Type) ]) := unit2. x"
+-   ￫ error[E1705]
+-   ￭ command-line exec string
+-   1 | def wu2 (x : Type) : (data [ unit2. (_ :♭♯| Type) ]) := unit2. x
+-     ^ use of id variable behind ♭♯ lock requires a key
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/spatial.ny
++   10 | def sharp : Type ≔ data [ sharp. (_ :♯| Type) ]
++      ^ term synthesized type
++          Type^1
++        but is being checked against type
++          Type
++        unequal head terms:
++          Type^1
++        does not equal
++          Type
++  
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/spatial.ny
++   25 | def unit : Type ≔ data [ unit. (_ : ♯ ♭ | Type) ]
++      ^ term synthesized type
++          Type^1
++        but is being checked against type
++          Type
++        unequal head terms:
++          Type^1
++        does not equal
++          Type
+   
+   [1]
+ 
+@@ -632,11 +711,17 @@
+   [1]
+ 
+   $ narya -coreflection -e "def □ (A :□| Type) : Disc ≔ sig ((x :△| □ Type) .□ : A)"
+-   ￫ error[E1508]
++   ￫ error[E0401]
+    ￭ command-line exec string
+    1 | def □ (A :□| Type) : Disc ≔ sig ((x :△| □ Type) .□ : A)
+-     ^ invalid self variable type for field □: unequal head terms: Type
+-       does not equal A
++     ^ term synthesized type
++         Type^1
++       but is being checked against type
++         Type
++       unequal head terms:
++         Type^1
++       does not equal
++         Type
+   
+   [1]
+ 

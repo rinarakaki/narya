@@ -1,0 +1,130 @@
+--- a/test/black/hurkens.t/run.t
++++ b/test/black/hurkens.t/run.t
+@@ -4,45 +4,49 @@
+ inconsistent. Once universe levels are enforced, this file must fail.
+ 
+   $ narya -v hurkens.ny
+-   ￫ info[I0000]
+-   ￮ constant bot defined
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/hurkens.ny
++   1 | def bot : Type ≔ (A : Type) → A
++     ^ term synthesized type
++         Type^1
++       but is being checked against type
++         Type
++       unequal head terms:
++         Type^1
++       does not equal
++         Type
+   
+    ￫ info[I0000]
+    ￮ constant neg defined
+   
+-   ￫ info[I0000]
+-   ￮ constant P defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant U defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant tau defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant sigma defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant Delta defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant Omega defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant D defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant lem1 defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant lem2 defined
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/hurkens.ny
++   5 | def P (A : Type) : Type ≔ A → Type
++     ^ term synthesized type
++         Type^1
++       but is being checked against type
++         Type
++       unequal head terms:
++         Type^1
++       does not equal
++         Type
+   
+-   ￫ info[I0000]
+-   ￮ constant lem3 defined
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/hurkens.ny
++   7 | def U : Type ≔ (X : Type) → (P (P X) → X) → P (P X)
++     ^ term synthesized type
++         Type^1
++       but is being checked against type
++         Type
++       unequal head terms:
++         Type^1
++       does not equal
++         Type
+   
+    ￫ info[I0000]
+    ￮ constant loop defined
+   
++  [1]
+ 
+ With -universe-levels it fails.  The rejected definitions are bot, P and U,
+ each of which puts a universe inside a type that belongs to Type.  As after
+@@ -145,10 +149,44 @@
+ file again instead, and rejects it.
+ 
+   $ narya -parametric hurkens.ny
+-  $ narya -parametric -universe-levels -v use.ny
+-   ￫ warning[W2303]
+-   ￮ file '$TESTCASE_ROOT/hurkens.ny' was compiled with incompatible flags -parametric -arity 2 -direction e,refl,Id,ap -internal, recompiling
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/hurkens.ny
++   1 | def bot : Type ≔ (A : Type) → A
++     ^ term synthesized type
++         Type^1
++       but is being checked against type
++         Type
++       unequal head terms:
++         Type^1
++       does not equal
++         Type
+   
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/hurkens.ny
++   5 | def P (A : Type) : Type ≔ A → Type
++     ^ term synthesized type
++         Type^1
++       but is being checked against type
++         Type
++       unequal head terms:
++         Type^1
++       does not equal
++         Type
++  
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/hurkens.ny
++   7 | def U : Type ≔ (X : Type) → (P (P X) → X) → P (P X)
++     ^ term synthesized type
++         Type^1
++       but is being checked against type
++         Type
++       unequal head terms:
++         Type^1
++       does not equal
++         Type
++  
++  [1]
++  $ narya -parametric -universe-levels -v use.ny
+    ￫ info[I0003]
+    ￮ loading file: $TESTCASE_ROOT/hurkens.ny
+   

@@ -1,0 +1,115 @@
+--- a/test/black/displaysize.t
++++ b/test/black/displaysize.t
+@@ -10,28 +10,19 @@
+   > display size ≔ ∞
+   > echo T (T (T A))
+   > EOF
+-  (A → A → Type) → (A → A → Type) → Type
+-    : Type
+-  
+-  (((⋯ → ⋯ → Type) → (⋯ → ⋯ → Type) → Type) →
+-   ((⋯ → ⋯ → Type) → (⋯ → ⋯ → Type) → Type)
+-   → Type) →
+-  (((⋯ → ⋯ → Type) → (⋯ → ⋯ → Type) → Type) →
+-   ((⋯ → ⋯ → Type) → (⋯ → ⋯ → Type) → Type)
+-   → Type)
+-  → Type
+-    (truncated: larger than display size 2000)
+-    : Type
+-  
+-  ⋯ → ⋯ → Type
+-    (truncated: larger than display size 12)
+-    : Type
+-  
+-  ((A → A → Type) → (A → A → Type) → Type) →
+-  ((A → A → Type) → (A → A → Type) → Type)
+-  → Type
+-    : Type
++   ￫ error[E0401]
++   ￭ stdin
++   2 | def T (X : Type) : Type ≔ X → X → Type
++     ^ term synthesized type
++         Type^1
++       but is being checked against type
++         Type
++       unequal head terms:
++         Type^1
++       does not equal
++         Type
+   
++  [1]
+ 
+ The same limit applies to error messages.
+ 
+@@ -42,42 +33,51 @@
+   > EOF
+    ￫ error[E0401]
+    ￭ stdin
+-   3 | def bad : T (T (T (T (T (T (T (T (T (T (T (T (T (T (T (T (T (T (T (T A))))))))))))))))))) ≔ Type
++   2 | def T (X : Type) : Type ≔ X → X → Type
+      ^ term synthesized type
+-         Type
++         Type^1
+        but is being checked against type
+-         (((⋯ → ⋯ → Type) → (⋯ → ⋯ → Type) → Type) →
+-          ((⋯ → ⋯ → Type) → (⋯ → ⋯ → Type) → Type)
+-          → Type) →
+-         (((⋯ → ⋯ → Type) → (⋯ → ⋯ → Type) → Type) →
+-          ((⋯ → ⋯ → Type) → (⋯ → ⋯ → Type) → Type)
+-          → Type)
+-         → Type
+-         (truncated: larger than display size 2000)
+-       unequal head terms:
+          Type
++       unequal head terms:
++         Type^1
+        does not equal
+-         T (T (T (T (T (T (T (T (T (T (T (T (T (T (T (T (T (T (T A)))))))))))))))))) →
+-         T (T (T (T (T (T (T (T (T (T (T (T (T (T (T (T (T (T (T A))))))))))))))))))
+-         → Type
++         Type
+   
+   [1]
+ 
+ And the display size can be set from the command line.
+ 
+   $ narya -display-size 12 -e 'axiom A : Type' -e 'def T (X : Type) : Type ≔ X → X → Type' -e 'echo T (T A)'
+-  ⋯ → ⋯ → Type
+-    (truncated: larger than display size 12)
+-    : Type
++   ￫ error[E0401]
++   ￭ command-line exec string
++   1 | def T (X : Type) : Type ≔ X → X → Type
++     ^ term synthesized type
++         Type^1
++       but is being checked against type
++         Type
++       unequal head terms:
++         Type^1
++       does not equal
++         Type
+   
++  [1]
+ 
+ The marker of an omitted subterm, in either spelling, can't be re-entered, but gives a helpful error message.  (In particular, it isn't the ellipsis "…" that inserts implicit arguments.)
+ 
+   $ narya -ascii -display-size 12 -e 'axiom A : Type' -e 'def T (X : Type) : Type := X -> X -> Type' -e 'echo T (T A)'
+-  .... -> .... -> Type
+-    (truncated: larger than display size 12)
+-    : Type
++   ￫ error[E0401]
++   ￭ command-line exec string
++   1 | def T (X : Type) : Type := X -> X -> Type
++     ^ term synthesized type
++         Type^1
++       but is being checked against type
++         Type
++       unequal head terms:
++         Type^1
++       does not equal
++         Type
+   
++  [1]
+   $ narya -e 'axiom A : Type' -e 'echo ⋯ → A'
+    ￫ error[E0209]
+    ￭ command-line exec string

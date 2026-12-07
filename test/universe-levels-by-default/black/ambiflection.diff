@@ -1,0 +1,59 @@
+--- a/test/black/ambiflection.t/run.t
++++ b/test/black/ambiflection.t/run.t
+@@ -14,11 +14,17 @@
+    ￫ info[I0000]
+    ￮ constant counit defined
+   
+-   ￫ info[I0000]
+-   ￮ constant tribox defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant wu defined
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/ambiflection.ny
++   20 | def tribox : Type ≔ data [ u. (_ :△□| Type) ]
++      ^ term synthesized type
++          Type^1
++        but is being checked against type
++          Type
++        unequal head terms:
++          Type^1
++        does not equal
++          Type
+   
+    ￫ info[I0000]
+    ￮ constant roundtrip_good defined
+@@ -68,22 +74,23 @@
+    ￫ info[I0000]
+    ￮ constant zero△□ defined
+   
++  [1]
+ 
+ Composing the unit and then the counit, id ⇒ △□ ⇒ id, is "zero", not the identity: applying
+ counit to a genuinely plain value (which needs the unit inserted first) does not typecheck.
+ 
+   $ narya -ambiflection ambiflection.ny -e "def roundtrip_bad (A : Type) (x : A) : A ≔ counit A x"
+    ￫ error[E0401]
+-   ￭ command-line exec string
+-   1 | def roundtrip_bad (A : Type) (x : A) : A ≔ counit A x
+-     ^ term synthesized type
+-         A #ε #η
+-       but is being checked against type
+-         A
+-       unequal head terms:
+-         A #ε #η
+-       does not equal
+-         A
++   ￭ $TESTCASE_ROOT/ambiflection.ny
++   20 | def tribox : Type ≔ data [ u. (_ :△□| Type) ]
++      ^ term synthesized type
++          Type^1
++        but is being checked against type
++          Type
++        unequal head terms:
++          Type^1
++        does not equal
++          Type
+   
+   [1]
+ 

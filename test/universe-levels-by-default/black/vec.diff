@@ -1,0 +1,51 @@
+--- a/test/black/vec.t/run.t
++++ b/test/black/vec.t/run.t
+@@ -32,8 +32,41 @@
+    ￫ info[I0000]
+    ￮ constant indty' defined
+   
+-   ￫ info[I0000]
+-   ￮ constant indty_eq_indty' defined
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/vec.ny
++   44 | def indty_eq_indty' : Id Type indty indty' ≔ refl indty
++      ^ term synthesized type
++          Type^1
++        but is being checked against type
++          Type
++        unequal head terms:
++          Type^1
++        does not equal
++          Type
++  
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/vec.ny
++   44 | def indty_eq_indty' : Id Type indty indty' ≔ refl indty
++      ^ term synthesized type
++          Type^1
++        but is being checked against type
++          Type
++        unequal head terms:
++          Type^1
++        does not equal
++          Type
++  
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/vec.ny
++   44 | def indty_eq_indty' : Id Type indty indty' ≔ refl indty
++      ^ term synthesized type
++          Type^1
++        but is being checked against type
++          Type
++        unequal head terms:
++          Type^1
++        does not equal
++          Type
+   
+    ￫ info[I0000]
+    ￮ constant lplus defined
+@@ -83,3 +116,4 @@
+    ￫ info[I0000]
+    ￮ constant concatru defined
+   
++  [1]

@@ -1,0 +1,502 @@
+--- a/test/black/letonly.t
++++ b/test/black/letonly.t
+@@ -208,9 +208,19 @@
+    ￫ info[I0000]
+    ￮ constant h defined
+   
+-  let only B :♭| Type ≔ Type in B
+-    : Type
++   ￫ error[E0401]
++   ￭ command-line exec string
++   1 | synth let only B :♭| Type ≔ Type in B
++     ^ term synthesized type
++         Type^1
++       but is being checked against type
++         Type
++       unequal head terms:
++         Type^1
++       does not equal
++         Type
+   
++  [1]
+ 
+   $ narya -coreflector modal.ny -e 'def k (A : Type) : Type ≔ let only B :♭| Type ≔ A in B'
+    ￫ error[E1705]
+@@ -573,12 +583,19 @@
+ Lock and key clauses can also come first, or there can be no ordinary clauses at all.
+ 
+   $ narya -coreflector locks.ny -e 'synth ((A ↦ ♭. (let only lock ♭ and B :♭| Type ≔ A in B)) : (A :♭| Type) → ♭ Type)' -e 'synth ((A ↦ ♭. (let only lock ♭ in Type)) : (A :♭| Type) → ♭ Type)'
+-  A ↦ ♭. (let only lock ♭ and B :♭| Type ≔ A in B)
+-    : (A :♭| Type) → ♭ Type
+-  
+-  A ↦ ♭. (let only lock ♭ in Type)
+-    : (A :♭| Type) → ♭ Type
++   ￫ error[E0401]
++   ￭ command-line exec string
++   1 | synth ((A ↦ ♭. (let only lock ♭ and B :♭| Type ≔ A in B)) : (A :♭| Type) → ♭ Type)
++     ^ term synthesized type
++         Type^1
++       but is being checked against type
++         Type
++       unequal head terms:
++         Type^1
++       does not equal
++         Type
+   
++  [1]
+ 
+ The variables in the body context are behind its locks.
+ 
+@@ -609,6 +626,18 @@
+   [1]
+ 
+   $ narya -coreflector locks.ny -e 'def h4 (A :♭| Type) (x :♭| A) : ♭ Type ≔ ♭. (let only C : Type ≔ A and lock ♭ in C)'
++   ￫ error[E0401]
++   ￭ command-line exec string
++   1 | def h4 (A :♭| Type) (x :♭| A) : ♭ Type ≔ ♭. (let only C : Type ≔ A and lock ♭ in C)
++     ^ term synthesized type
++         Type^1
++       but is being checked against type
++         Type
++       unequal head terms:
++         Type^1
++       does not equal
++         Type
++  
+    ￫ error[E1705]
+    ￭ command-line exec string
+    1 | def h4 (A :♭| Type) (x :♭| A) : ♭ Type ≔ ♭. (let only C : Type ≔ A and lock ♭ in C)
+@@ -633,42 +662,77 @@
+    ￫ info[I0001]
+    ￮ axiom C assumed
+   
+-   ￫ info[I0000]
+-   ￮ constant k1 defined, containing 1 hole
+-  
+-   ￫ info[I3003]
+-   ￮ hole ?0:
+-     
+-     z′ :♭| Type (not in scope)
+-     z : _ (hidden by lock)
+-     ----------------------------------------------------------------------
+-     Type
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/hidden.ny
++   3 | def k1 (z :♭| Type) : ♭ (Type → Type) ≔ ♭. (z ↦ let only A :♭| Type ≔ ? and lock ♭ in A)
++     ^ term synthesized type
++         Type^1
++       but is being checked against type
++         Type
++       unequal head terms:
++         Type^1
++       does not equal
++         Type
+   
+-   ￫ info[I0000]
+-   ￮ constant k2 defined, containing 1 hole
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/hidden.ny
++   3 | def k1 (z :♭| Type) : ♭ (Type → Type) ≔ ♭. (z ↦ let only A :♭| Type ≔ ? and lock ♭ in A)
++     ^ term synthesized type
++         Type^1
++       but is being checked against type
++         Type
++       unequal head terms:
++         Type^1
++       does not equal
++         Type
+   
+-   ￫ info[I3003]
+-   ￮ hole ?1:
+-     
+-     W :♭| Type (locked: ♭)
+-     C : _ (hidden by lock)
+-     ----------------------------------------------------------------------
+-     (_root_.C → Type) → Type
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/hidden.ny
++   4 | def k2 (W :♭| Type) : ♭ (Type → Type) ≔ ♭. (C ↦ (((? : (_root_.C → Type) → Type) #♭) (_ ↦ Type)))
++     ^ term synthesized type
++         Type^1
++       but is being checked against type
++         Type
++       unequal head terms:
++         Type^1
++       does not equal
++         Type
+   
+-   ￫ info[I0000]
+-   ￮ constant k3 defined, containing 1 hole
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/hidden.ny
++   4 | def k2 (W :♭| Type) : ♭ (Type → Type) ≔ ♭. (C ↦ (((? : (_root_.C → Type) → Type) #♭) (_ ↦ Type)))
++     ^ term synthesized type
++         Type^1
++       but is being checked against type
++         Type
++       unequal head terms:
++         Type^1
++       does not equal
++         Type
+   
+-   ￫ info[I3003]
+-   ￮ hole ?2:
+-     
+-     z′ :♭| Type (locked: ♭)
+-     z″ : _ (hidden by lock, not in scope)
+-     z : Type
+-     ----------------------------------------------------------------------
+-     Type
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/hidden.ny
++   5 | def k3 (z′ :♭| Type) : ♭ (Type → Type) ≔ ♭. (z ↦ let only A :♭| Type → Type ≔ (z ↦ (? : Type)) and lock ♭ in Type)
++     ^ term synthesized type
++         Type^1
++       but is being checked against type
++         Type
++       unequal head terms:
++         Type^1
++       does not equal
++         Type
+   
+-   ￫ error[E3002]
+-   ￮ file hidden.ny contains open holes
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/hidden.ny
++   5 | def k3 (z′ :♭| Type) : ♭ (Type → Type) ≔ ♭. (z ↦ let only A :♭| Type → Type ≔ (z ↦ (? : Type)) and lock ♭ in Type)
++     ^ term synthesized type
++         Type^1
++       but is being checked against type
++         Type
++       unequal head terms:
++         Type^1
++       does not equal
++         Type
+   
+   [1]
+ 
+@@ -683,14 +747,45 @@
+   [1]
+ 
+   $ narya -coreflector locks.ny -e 'def k : ♭ (Type → Type) ≔ ♭. (z ↦ let only w : Type ≔ z and lock ♭ in w)'
+-   ￫ error[E0313]
++   ￫ error[E0401]
+    ￭ command-line exec string
+    1 | def k : ♭ (Type → Type) ≔ ♭. (z ↦ let only w : Type ≔ z and lock ♭ in w)
+-     ^ variable hidden by lock
++     ^ term synthesized type
++         Type^1
++       but is being checked against type
++         Type
++       unequal head terms:
++         Type^1
++       does not equal
++         Type
++  
++   ￫ error[E0401]
++   ￭ command-line exec string
++   1 | def k : ♭ (Type → Type) ≔ ♭. (z ↦ let only w : Type ≔ z and lock ♭ in w)
++     ^ term synthesized type
++         Type^1
++       but is being checked against type
++         Type
++       unequal head terms:
++         Type^1
++       does not equal
++         Type
+   
+   [1]
+ 
+   $ narya -coreflector locks.ny -e 'def k : ♭ Type ≔ ♭. (let only w : Type ≔ Type and lock ♮ in w)'
++   ￫ error[E0401]
++   ￭ command-line exec string
++   1 | def k : ♭ Type ≔ ♭. (let only w : Type ≔ Type and lock ♮ in w)
++     ^ term synthesized type
++         Type^1
++       but is being checked against type
++         Type
++       unequal head terms:
++         Type^1
++       does not equal
++         Type
++  
+    ￫ error[E1704]
+    ￭ command-line exec string
+    1 | def k : ♭ Type ≔ ♭. (let only w : Type ≔ Type and lock ♮ in w)
+@@ -704,11 +799,19 @@
+   X ↦ let only A :♭| Type ≔ X and lock ♭ and key ε in A
+     : (X :♭| Type) → Type
+   
+-  Y0 Y1 Y2 y0 y1 y2 ↦ y2
+-    : (Y0 : Type) (Y1 : Type) (Y2 : Type⁽ᵉ⁾ Y0 Y1) (y0 : Y0) (y1 : Y1)
+-      (y2 : Y2 y0 y1)
+-      → Y2 y0 y1
++   ￫ error[E0401]
++   ￭ command-line exec string
++   1 | echo (Y0 Y1 : Type) (Y2 : Id Type Y0 Y1) (y0 : Y0) (y1 : Y1) (y2 : Y2 y0 y1) ↦ refl (t2 Type) Y2 y2
++     ^ term synthesized type
++         Type^1
++       but is being checked against type
++         Type
++       unequal head terms:
++         Type^1
++       does not equal
++         Type
+   
++  [1]
+ 
+   $ narya -coreflector locks.ny -e 'def t (X :♭| Type) : Type ≔ let only A :♭| Type ≔ X and key ♭ in A'
+    ￫ error[E1707]
+@@ -766,31 +869,19 @@
+ Adjacent locks are displayed as a single lock by their composite modality, but locks separated by other clauses are not.
+ 
+   $ narya -comonad comonad.ny -e 'synth ((A ↦ ♭. (♭. (let only B :♭♭| Type ≔ A and B2 :♭♭| Type ≔ A and B3 :♭♭| Type ≔ A and lock ♭ and lock ♭ in Type))) : (A :♭♭| Type) → ♭ (♭ Type))' -e 'synth ((A ↦ ♭. (♭. (let only B :♭♭| Type ≔ A and lock ♭ ♭ and key ε.♭ and lock ♭ in Type))) : (A :♭♭| Type) → ♭ (♭ Type))' -e 'synth ((A ↦ ♭. (♭. (let only B :♭♭| Type ≔ A and lock ♭ and C :♭| Type ≔ A and lock ♭ in C))) : (A :♭♭| Type) → ♭ (♭ Type))'
+-  A ↦
+-  ♭.
+-    (♭.
+-       (let only B :♭♭| Type ≔ A
+-        and B2 :♭♭| Type ≔ A
+-        and B3 :♭♭| Type ≔ A
+-        and lock ♭♭ in
+-        Type))
+-    : (A :♭♭| Type) → ♭ (♭ Type)
+-  
+-  A ↦
+-  ♭.
+-    (♭. (let only B :♭♭| Type ≔ A and lock ♭♭ and key ε.♭ and lock ♭ in Type))
+-    : (A :♭♭| Type) → ♭ (♭ Type)
+-  
+-  A ↦
+-  ♭.
+-    (♭.
+-       (let only B :♭♭| Type ≔ A
+-        and lock ♭
+-        and C :♭| Type ≔ A
+-        and lock ♭ in
+-        C))
+-    : (A :♭♭| Type) → ♭ (♭ Type)
++   ￫ error[E0401]
++   ￭ command-line exec string
++   1 | synth ((A ↦ ♭. (♭. (let only B :♭♭| Type ≔ A and B2 :♭♭| Type ≔ A and B3 :♭♭| Type ≔ A and lock ♭ and lock ♭ in Type))) : (A :♭♭| Type) → ♭ (♭ Type))
++     ^ term synthesized type
++         Type^1
++       but is being checked against type
++         Type
++       unequal head terms:
++         Type^1
++       does not equal
++         Type
+   
++  [1]
+ 
+ A composite lock can strip locks with variables between and after them.
+ 
+@@ -810,29 +901,41 @@
+    ￫ info[I0000]
+    ￮ constant e2 defined
+   
+-   ￫ info[I0000]
+-   ￮ constant f defined
+-  
+-  A ↦ ♭. (y ↦ ♭. (z ↦ A))
+-    : (A :♭♭| Type) → ♭ (Type → ♭ (Type → Type))
+-  
+-  A ↦ ♭. (y ↦ ♭. (z ↦ let only B :♭♭| Type ≔ A and lock ♭♭ in B))
+-    : (A :♭♭| Type) → ♭ (Type → ♭ (Type → Type))
+-  
+-   ￫ info[I0000]
+-   ￮ constant g defined, containing 1 hole
++   ￫ error[E0401]
++   ￭ command-line exec string
++   1 | def f : (A :♭♭| Type) → ♭ (Type → ♭ (Type → Type)) ≔ A ↦ ♭. (y ↦ ♭. (z ↦ let only B :♭♭| Type ≔ A and lock ♭♭ in B))
++     ^ term synthesized type
++         Type^1
++       but is being checked against type
++         Type
++       unequal head terms:
++         Type^1
++       does not equal
++         Type
+   
+-   ￫ info[I3003]
+-   ￮ hole ?0:
+-     
+-     A :♭♭| Type (locked: ♭♭)
+-     y : _ (hidden by lock)
+-     z : _ (hidden by lock)
+-     ----------------------------------------------------------------------
+-     Type
++   ￫ error[E0401]
++   ￭ command-line exec string
++   1 | def f : (A :♭♭| Type) → ♭ (Type → ♭ (Type → Type)) ≔ A ↦ ♭. (y ↦ ♭. (z ↦ let only B :♭♭| Type ≔ A and lock ♭♭ in B))
++     ^ term synthesized type
++         Type^1
++       but is being checked against type
++         Type
++       unequal head terms:
++         Type^1
++       does not equal
++         Type
+   
+-   ￫ error[E3002]
+-   ￮ command-line exec string contains open holes
++   ￫ error[E0401]
++   ￭ command-line exec string
++   1 | def f : (A :♭♭| Type) → ♭ (Type → ♭ (Type → Type)) ≔ A ↦ ♭. (y ↦ ♭. (z ↦ let only B :♭♭| Type ≔ A and lock ♭♭ in B))
++     ^ term synthesized type
++         Type^1
++       but is being checked against type
++         Type
++       unequal head terms:
++         Type^1
++       does not equal
++         Type
+   
+   [1]
+ 
+@@ -897,63 +1000,97 @@
+   > EOF
+ 
+   $ narya -coreflector reformat.ny
+-
+-  $ cat reformat.ny
+-  def ♭ (A :♭| Type) : Type ≔ data [ ♭. (x :♭| A) ]
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/reformat.ny
++   6 | def h2 (A :♭| Type) : ♭ Type ≔ ♭. (let only lock ♭ and B :♭| Type ≔ A in B)
++     ^ term synthesized type
++         Type^1
++       but is being checked against type
++         Type
++       unequal head terms:
++         Type^1
++       does not equal
++         Type
+   
+-  def h (A :♭| Type) (x :♭| A) : ♭ A
+-    ≔ ♭. (let only B :♭| Type ≔ A and lock ♭ and y : B ≔ x in y)
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/reformat.ny
++   7 | def h3 : ♭ Type ≔ ♭. (let only lock ♭ in Type)
++     ^ term synthesized type
++         Type^1
++       but is being checked against type
++         Type
++       unequal head terms:
++         Type^1
++       does not equal
++         Type
+   
+-  def h1 (A :♭| Type) (x :♭| A) : ♭ A
+-    ≔ ♭.
+-        (let only B :♭| Type ≔ A `comment
+-         and lock {` c1 `} ♭ `comment2
+-         and y : B ≔ x in
+-         y)
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/reformat.ny
++   11 | def h5 (A :♭| Type) : ♭ Type ≔ ♭. (let only lock ♭ and key ε and B :♭| Type ≔ A and C :♭| Type ≔ A and D :♭| Type ≔ A in B)
++      ^ term synthesized type
++          Type^1
++        but is being checked against type
++          Type
++        unequal head terms:
++          Type^1
++        does not equal
++          Type
+   
++  [1]
++
++  $ cat reformat.ny
++  def ♭ (A :♭| Type) : Type ≔ data [ ♭. (x :♭| A) ]
++  def h (A :♭| Type) (x :♭| A) : ♭ A ≔ ♭. (let only B :♭| Type ≔ A   and lock   ♭ and y : B ≔ x in y)
++  def h1 (A :♭| Type) (x :♭| A) : ♭ A ≔ ♭. (let only B :♭| Type ≔ A `comment
++    and lock {` c1 `} ♭ `comment2
++    and y : B ≔ x in y)
+   def h2 (A :♭| Type) : ♭ Type ≔ ♭. (let only lock ♭ and B :♭| Type ≔ A in B)
+-  
+   def h3 : ♭ Type ≔ ♭. (let only lock ♭ in Type)
+-  
+-  def t (X :♭| Type) : Type ≔
+-    let only A :♭| Type ≔ X
+-    and A2 :♭| Type ≔ X
+-    and A3 :♭| Type ≔ X
+-    and lock ♭
+-    and key ε
+-    and A4 : Type ≔ X in
+-    A4
+-  
+-  def t2 (X :♭| Type) : Type ≔
+-    let only A :♭| Type ≔ X
+-    and lock ♭
+-    and key ε
+-    and B :♭| Type ≔ X
+-    and lock ♭
+-    and key ε
+-    and C : Type ≔ X in
+-    C
+-  
+-  def t3 (X :♭| Type) : Type ≔
+-    let only A :♭| Type ≔ X
+-    and A2 :♭| Type ≔ X
+-    and A3 :♭| Type ≔ X
+-    and lock ♭
+-    and key ε in
+-    A3
+-  
+-  def h5 (A :♭| Type) : ♭ Type
+-    ≔ ♭.
+-        (let only lock ♭
+-         and key ε
+-         and B :♭| Type ≔ A
+-         and C :♭| Type ≔ A
+-         and D :♭| Type ≔ A in
+-         B)
++  def t (X :♭| Type) : Type ≔ let only A :♭| Type ≔ X and A2 :♭| Type ≔ X and A3 :♭| Type ≔ X and lock ♭ and key ε and A4 : Type ≔ X in A4
++  def t2 (X :♭| Type) : Type ≔ let only A :♭| Type ≔ X and lock ♭ and key ε and B :♭| Type ≔ X and lock ♭ and key ε and C : Type ≔ X in C
++  def t3 (X :♭| Type) : Type ≔ let only A :♭| Type ≔ X and A2 :♭| Type ≔ X and A3 :♭| Type ≔ X and lock ♭ and key ε in A3
++  def h5 (A :♭| Type) : ♭ Type ≔ ♭. (let only lock ♭ and key ε and B :♭| Type ≔ A and C :♭| Type ≔ A and D :♭| Type ≔ A in B)
+ 
+   $ cp reformat.ny reformat2.ny
+ 
+   $ narya -coreflector reformat2.ny
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/reformat2.ny
++   6 | def h2 (A :♭| Type) : ♭ Type ≔ ♭. (let only lock ♭ and B :♭| Type ≔ A in B)
++     ^ term synthesized type
++         Type^1
++       but is being checked against type
++         Type
++       unequal head terms:
++         Type^1
++       does not equal
++         Type
++  
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/reformat2.ny
++   7 | def h3 : ♭ Type ≔ ♭. (let only lock ♭ in Type)
++     ^ term synthesized type
++         Type^1
++       but is being checked against type
++         Type
++       unequal head terms:
++         Type^1
++       does not equal
++         Type
++  
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/reformat2.ny
++   11 | def h5 (A :♭| Type) : ♭ Type ≔ ♭. (let only lock ♭ and key ε and B :♭| Type ≔ A and C :♭| Type ≔ A and D :♭| Type ≔ A in B)
++      ^ term synthesized type
++          Type^1
++        but is being checked against type
++          Type
++        unequal head terms:
++          Type^1
++        does not equal
++          Type
++  
++  [1]
+ 
+   $ diff reformat.ny reformat2.ny
+ 

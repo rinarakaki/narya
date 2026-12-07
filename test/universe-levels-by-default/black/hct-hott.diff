@@ -1,0 +1,1182 @@
+--- a/test/black/hct-hott.t/run.t
++++ b/test/black/hct-hott.t/run.t
+@@ -7,56 +7,17 @@
+    ￫ info[I0000]
+    ￮ constant isFibrant defined
+   
+-   ￫ info[I0000]
+-   ￮ constant Fib defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant Id𝕗 defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant Idd𝕗 defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant transport defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant concat defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant inverse defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant transport2 defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant refl_transport_1 defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant refl_transport_2 defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant Id𝕗2 defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant concat_p1 defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant J defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant Sq𝕗 defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant conn defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant coconn defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant concat_1p defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant Jβ defined
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/isfibrant.ny
++   12 | def Fib : Type ≔ sig ( t : Type, f : isFibrant t )
++      ^ term synthesized type
++          Type^1
++        but is being checked against type
++          Type
++        unequal head terms:
++          Type^1
++        does not equal
++          Type
+   
+    ￫ info[I0004]
+    ￮ file loaded: $TESTCASE_ROOT/isfibrant.ny (source)
+@@ -221,9 +182,6 @@
+    ￮ constant 𝕗⊤ defined
+   
+    ￫ info[I0000]
+-   ￮ constant ⊤𝕗 defined
+-  
+-   ￫ info[I0000]
+    ￮ constant prod defined
+   
+    ￫ info[I0002]
+@@ -235,9 +193,6 @@
+    ￫ info[I0000]
+    ￮ constant 𝕗prod defined
+   
+-   ￫ info[I0000]
+-   ￮ constant prod𝕗 defined
+-  
+    ￫ info[I0002]
+    ￮ notation «_ ×𝕗 _» defined
+   
+@@ -251,19 +206,43 @@
+    ￮ constant 𝕗Σ defined
+   
+    ￫ info[I0000]
+-   ￮ constant Σ𝕗 defined
+-  
+-   ￫ info[I0000]
+    ￮ constant Π defined
+   
+-   ￫ info[I0000]
+-   ￮ constant id_Π_iso defined
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/fibrant_types.ny
++   117 |   (B2 : Br Π A2 {_ ↦ Type} {_ ↦ Type} (_ ⤇ rel Type) B0 B1)
++       ^ term synthesized type
++           Type^1
++         but is being checked against type
++           Type
++         unequal head terms:
++           Type^1
++         does not equal
++           Type
+   
+-   ￫ info[I0000]
+-   ￮ constant 𝕗Π defined
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/fibrant_types.ny
++   117 |   (B2 : Br Π A2 {_ ↦ Type} {_ ↦ Type} (_ ⤇ rel Type) B0 B1)
++       ^ term synthesized type
++           Type^1
++         but is being checked against type
++           Type
++         unequal head terms:
++           Type^1
++         does not equal
++           Type
+   
+-   ￫ info[I0000]
+-   ￮ constant Π𝕗 defined
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/fibrant_types.ny
++   117 |   (B2 : Br Π A2 {_ ↦ Type} {_ ↦ Type} (_ ⤇ rel Type) B0 B1)
++       ^ term synthesized type
++           Type^1
++         but is being checked against type
++           Type
++         unequal head terms:
++           Type^1
++         does not equal
++           Type
+   
+    ￫ info[I0000]
+    ￮ constant ∅ defined
+@@ -354,241 +333,583 @@
+    ￫ info[I0001]
+    ￮ axiom funext assumed
+   
+-   ￫ info[I0000]
+-   ￮ constant funext_refl defined
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/fibrant_types.ny
++   309 |   (B1 : A1 → Type) (B2 : rel ((X ↦ X → Type) : Type → Type) A2 B0 B1)
++       ^ term synthesized type
++           Type^1
++         but is being checked against type
++           Type
++         unequal head terms:
++           Type^1
++         does not equal
++           Type
+   
+    ￫ info[I0007]
+    ￮ section Indexed_𝕎 opened
+   
+-   ￫ info[I0000]
+-   ￮ constant 𝕎spec defined
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/fibrant_types.ny
++   331 |     I : Type,
++       ^ term synthesized type
++           Type^1
++         but is being checked against type
++           Type
++         unequal head terms:
++           Type^1
++         does not equal
++           Type
++  
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/fibrant_types.ny
++   332 |     A : Type,
++       ^ term synthesized type
++           Type^1
++         but is being checked against type
++           Type
++         unequal head terms:
++           Type^1
++         does not equal
++           Type
++  
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/fibrant_types.ny
++   333 |     B : A → Type,
++       ^ term synthesized type
++           Type^1
++         but is being checked against type
++           Type
++         unequal head terms:
++           Type^1
++         does not equal
++           Type
++  
++   ￫ info[I0008]
++   ￮ section Indexed_𝕎 closed
+   
+    ￫ info[I0000]
+    ￮ constant 𝕎 defined
+   
+-   ￫ info[I0000]
+-   ￮ constant code_spec defined
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/fibrant_types.ny
++   476 |   (B1 : A1 → Type) (B2 : rel ((X ↦ X → Type) : Type → Type) A2 B0 B1)
++       ^ term synthesized type
++           Type^1
++         but is being checked against type
++           Type
++         unequal head terms:
++           Type^1
++         does not equal
++           Type
+   
+-   ￫ info[I0000]
+-   ￮ constant 𝕎_encode defined
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/fibrant_types.ny
++   489 |   (B1 : A1 → Type) (B2 : rel ((X ↦ X → Type) : Type → Type) A2 B0 B1)
++       ^ term synthesized type
++           Type^1
++         but is being checked against type
++           Type
++         unequal head terms:
++           Type^1
++         does not equal
++           Type
+   
+-   ￫ info[I0000]
+-   ￮ constant 𝕎_decode defined
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/fibrant_types.ny
++   498 |   (B1 : A1 → Type) (B2 : rel ((X ↦ X → Type) : Type → Type) A2 B0 B1)
++       ^ term synthesized type
++           Type^1
++         but is being checked against type
++           Type
++         unequal head terms:
++           Type^1
++         does not equal
++           Type
+   
+-   ￫ info[I0000]
+-   ￮ constant 𝕎_decode_encode defined
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/fibrant_types.ny
++   508 |   (B1 : A1 → Type) (B2 : rel ((X ↦ X → Type) : Type → Type) A2 B0 B1)
++       ^ term synthesized type
++           Type^1
++         but is being checked against type
++           Type
++         unequal head terms:
++           Type^1
++         does not equal
++           Type
+   
+-   ￫ info[I0000]
+-   ￮ constant 𝕎_encode_decode defined
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/fibrant_types.ny
++   530 |   (B1 : A1 → Type) (B2 : rel ((X ↦ X → Type) : Type → Type) A2 B0 B1)
++       ^ term synthesized type
++           Type^1
++         but is being checked against type
++           Type
++         unequal head terms:
++           Type^1
++         does not equal
++           Type
+   
+-   ￫ info[I0000]
+-   ￮ constant id_𝕎_iso defined
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/fibrant_types.ny
++   583 |   (B1 : A1 → Type) (B2 : rel ((X ↦ X → Type) : Type → Type) A2 B0 B1)
++       ^ term synthesized type
++           Type^1
++         but is being checked against type
++           Type
++         unequal head terms:
++           Type^1
++         does not equal
++           Type
++  
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/fibrant_types.ny
++   594 |   (B1 : A1 → Type) (B2 : rel ((X ↦ X → Type) : Type → Type) A2 B0 B1)
++       ^ term synthesized type
++           Type^1
++         but is being checked against type
++           Type
++         unequal head terms:
++           Type^1
++         does not equal
++           Type
++  
++   ￫ info[I0007]
++   ￮ section Parametrized_W opened
++  
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/fibrant_types.ny
++   674 |     R : Type,
++       ^ term synthesized type
++           Type^1
++         but is being checked against type
++           Type
++         unequal head terms:
++           Type^1
++         does not equal
++           Type
+   
+    ￫ info[I0008]
+-   ￮ section Indexed_𝕎 closed
++   ￮ section Parametrized_W closed
+   
+-   ￫ info[I0000]
+-   ￮ constant 𝕎 defined
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/fibrant_types.ny
++   881 |   R : Type,
++       ^ term synthesized type
++           Type^1
++         but is being checked against type
++           Type
++         unequal head terms:
++           Type^1
++         does not equal
++           Type
+   
+-   ￫ info[I0000]
+-   ￮ constant 𝕎_code defined
++   ￫ info[I0004]
++   ￮ file loaded: $TESTCASE_ROOT/fibrant_types.ny (source)
+   
+-   ￫ info[I0000]
+-   ￮ constant 𝕎_encode defined
++   ￫ info[I0003]
++   ￮ loading file: $TESTCASE_ROOT/homotopy.ny
++  
++   ￫ info[I0004]
++   ￮ file loaded: $TESTCASE_ROOT/homotopy.ny (source)
++  
++  [1]
++
++  $ narya -v -parametric -direction p,rel,Br univalence_ee.ny
++   ￫ info[I0003]
++   ￮ loading file: $TESTCASE_ROOT/isfibrant.ny
+   
+    ￫ info[I0000]
+-   ￮ constant 𝕎_decode defined
++   ￮ constant isFibrant defined
++  
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/isfibrant.ny
++   12 | def Fib : Type ≔ sig ( t : Type, f : isFibrant t )
++      ^ term synthesized type
++          Type^1
++        but is being checked against type
++          Type
++        unequal head terms:
++          Type^1
++        does not equal
++          Type
++  
++   ￫ info[I0004]
++   ￮ file loaded: $TESTCASE_ROOT/isfibrant.ny (source)
++  
++   ￫ info[I0004]
++   ￮ file loaded: $TESTCASE_ROOT/bookhott.ny (compiled)
++  
++   ￫ info[I0003]
++   ￮ loading file: $TESTCASE_ROOT/hott_bookhott.ny
+   
+    ￫ info[I0000]
+-   ￮ constant 𝕎_decode_encode defined
++   ￮ constant Id_eq defined
+   
+    ￫ info[I0000]
+-   ￮ constant 𝕎_encode_decode defined
++   ￮ constant Id_eqv defined
+   
+    ￫ info[I0000]
+-   ￮ constant Id_𝕎_iso defined
++   ￮ constant 𝕗eqv defined
+   
+    ￫ info[I0000]
+-   ￮ constant 𝕗_𝕎_code defined
++   ￮ constant sym_eqv defined
+   
+    ￫ info[I0000]
+-   ￮ constant 𝕗𝕎 defined
++   ￮ constant 312_eqv defined
+   
+-   ￫ info[I0007]
+-   ￮ section Parametrized_W opened
++   ￫ info[I0004]
++   ￮ file loaded: $TESTCASE_ROOT/hott_bookhott.ny (source)
+   
+-   ￫ info[I0000]
+-   ￮ constant 𝕎_spec defined
++   ￫ info[I0003]
++   ￮ loading file: $TESTCASE_ROOT/fibrant_types.ny
+   
+    ￫ info[I0000]
+-   ￮ constant 𝕎 defined
++   ￮ constant ⊤ defined
+   
+    ￫ info[I0000]
+-   ￮ constant 𝕎_proj1 defined
++   ￮ constant id_⊤_iso defined
+   
+    ￫ info[I0000]
+-   ￮ constant 𝕎_proj2 defined
++   ￮ constant 𝕗⊤ defined
+   
+    ￫ info[I0000]
+-   ￮ constant 𝕎_code_spec defined
++   ￮ constant prod defined
++  
++   ￫ info[I0002]
++   ￮ notation «_ × _» defined
+   
+    ￫ info[I0000]
+-   ￮ constant 𝕎_encode defined
++   ￮ constant id_prod_iso defined
+   
+    ￫ info[I0000]
+-   ￮ constant 𝕎_decode defined
++   ￮ constant 𝕗prod defined
++  
++   ￫ info[I0002]
++   ￮ notation «_ ×𝕗 _» defined
+   
+    ￫ info[I0000]
+-   ￮ constant 𝕎_decode_encode defined
++   ￮ constant Σ defined
+   
+    ￫ info[I0000]
+-   ￮ constant 𝕎_encode_decode defined
++   ￮ constant id_Σ_iso defined
+   
+    ￫ info[I0000]
+-   ￮ constant Id_𝕎_iso defined
++   ￮ constant 𝕗Σ defined
+   
+    ￫ info[I0000]
+-   ￮ constant 𝕗𝕎 defined
++   ￮ constant Π defined
+   
+-   ￫ info[I0008]
+-   ￮ section Parametrized_W closed
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/fibrant_types.ny
++   117 |   (B2 : Br Π A2 {_ ↦ Type} {_ ↦ Type} (_ ⤇ rel Type) B0 B1)
++       ^ term synthesized type
++           Type^1
++         but is being checked against type
++           Type
++         unequal head terms:
++           Type^1
++         does not equal
++           Type
+   
+-   ￫ info[I0000]
+-   ￮ constant 𝕄_spec defined
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/fibrant_types.ny
++   117 |   (B2 : Br Π A2 {_ ↦ Type} {_ ↦ Type} (_ ⤇ rel Type) B0 B1)
++       ^ term synthesized type
++           Type^1
++         but is being checked against type
++           Type
++         unequal head terms:
++           Type^1
++         does not equal
++           Type
+   
+-   ￫ info[I0000]
+-   ￮ constant 𝕄 defined
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/fibrant_types.ny
++   117 |   (B2 : Br Π A2 {_ ↦ Type} {_ ↦ Type} (_ ⤇ rel Type) B0 B1)
++       ^ term synthesized type
++           Type^1
++         but is being checked against type
++           Type
++         unequal head terms:
++           Type^1
++         does not equal
++           Type
+   
+    ￫ info[I0000]
+-   ￮ constant 𝕄_code_spec defined
++   ￮ constant ∅ defined
+   
+    ￫ info[I0000]
+-   ￮ constant 𝕄_encode defined
++   ￮ constant 𝕗∅ defined
+   
+    ￫ info[I0000]
+-   ￮ constant 𝕄_decode defined
++   ￮ constant Gel defined
+   
+    ￫ info[I0000]
+-   ￮ constant 𝕄_bisim defined
++   ￮ constant Gel_iso defined
+   
+-   ￫ info[I0001]
+-   ￮ axiom 𝕄_ext assumed
++   ￫ info[I0000]
++   ￮ constant 𝕗Gel defined
+   
+    ￫ info[I0000]
+-   ￮ constant 𝕄_encode_decode_bisim defined
++   ￮ constant sum defined
++  
++   ￫ info[I0002]
++   ￮ notation «_ ⊔ _» defined
+   
+    ￫ info[I0000]
+-   ￮ constant 𝕄_encode_decode defined
++   ￮ constant sum_code defined
+   
+    ￫ info[I0000]
+-   ￮ constant refl_𝕄_bisim defined
++   ￮ constant id_sum_iso defined
+   
+-   ￫ info[I0001]
+-   ￮ axiom refl_𝕄_ext assumed
++   ￫ hint[H0403]
++   ￭ $TESTCASE_ROOT/fibrant_types.ny
++   247 |       (match u0, u1 [
++   248 |        | left. a0, left. a1 ↦ 𝕗A.2 .id a0 a1
++   249 |        | left. _, right. _ ↦ 𝕗∅
++   250 |        | right. _, left. _ ↦ 𝕗∅
++   251 |        | right. b0, right. b1 ↦ 𝕗B.2 .id b0 b1]))]
++       ^ match encountered outside case tree, wrapping in implicit let-binding
+   
+    ￫ info[I0000]
+-   ￮ constant 𝕄_decode_encode_bisim defined
++   ￮ constant 𝕗sum defined
+   
+    ￫ info[I0000]
+-   ￮ constant 𝕄_decode_encode defined
++   ￮ constant ℕ defined
+   
+    ￫ info[I0000]
+-   ￮ constant Id_𝕄_iso defined
++   ￮ constant ℕ_code defined
+   
+-   ￫ info[I0000]
+-   ￮ constant 𝕗𝕄 defined
++   ￫ hint[H0403]
++   ￭ $TESTCASE_ROOT/fibrant_types.ny
++   266 |        match n0, n1 [
++   267 |        | zero., zero. ↦ zero.
++   268 |        | zero., suc. n1 ↦ match m2 [ ]
++   269 |        | suc. n0, zero. ↦ match m2 [ ]
++   270 |        | suc. n0, suc. n1 ↦ suc. (id_ℕ_iso n0 n1 .to m2)])
++       ^ match encountered outside case tree, wrapping in implicit let-binding
+   
+-   ￫ info[I0004]
+-   ￮ file loaded: $TESTCASE_ROOT/fibrant_types.ny (source)
++   ￫ hint[H0403]
++   ￭ $TESTCASE_ROOT/fibrant_types.ny
++   271 |       ([ zero. ⤇ () | suc. m ⤇ id_ℕ_iso m.0 m.1 .fro m.2 ])
++       ^ match encountered outside case tree, wrapping in implicit let-binding
+   
+-   ￫ info[I0003]
+-   ￮ loading file: $TESTCASE_ROOT/homotopy.ny
++   ￫ hint[H0403]
++   ￭ $TESTCASE_ROOT/fibrant_types.ny
++   273 |        match n0, n1 [
++   274 |        | zero., zero. ↦ rfl.
++   275 |        | zero., suc. n1 ↦ match m2 [ ]
++   276 |        | suc. n0, zero. ↦ match m2 [ ]
++   277 |        | suc. n0, suc. n1 ↦ id_ℕ_iso n0 n1 .fro_to m2])
++       ^ match encountered outside case tree, wrapping in implicit let-binding
+   
+-   ￫ info[I0000]
+-   ￮ constant isContr defined
++   ￫ hint[H0403]
++   ￭ $TESTCASE_ROOT/fibrant_types.ny
++   278 |       ([ zero. ⤇ rfl.
++   279 |        | suc. m ⤇
++   280 |            eq.ap (Br ℕ m.0 m.1) (Br ℕ (suc. m.0) (suc. m.1)) (x ↦ suc. x)
++   281 |              (id_ℕ_iso m.0 m.1 .to (id_ℕ_iso m.0 m.1 .fro m.2)) m.2
++   282 |              (id_ℕ_iso m.0 m.1 .to_fro m.2)])
++       ^ match encountered outside case tree, wrapping in implicit let-binding
+   
+    ￫ info[I0000]
+-   ￮ constant iscontr_idfrom defined
++   ￮ constant id_ℕ_iso defined
+   
+    ￫ info[I0000]
+-   ￮ constant iscontr_idto defined
++   ￮ constant 𝕗_ℕ_code defined
+   
+    ￫ info[I0000]
+-   ￮ constant is11 defined
++   ￮ constant 𝕗ℕ defined
+   
+-   ￫ info[I0000]
+-   ￮ constant is11_Id defined
++   ￫ info[I0001]
++   ￮ axiom funext assumed
+   
+-   ￫ info[I0000]
+-   ￮ constant isBisim defined
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/fibrant_types.ny
++   309 |   (B1 : A1 → Type) (B2 : rel ((X ↦ X → Type) : Type → Type) A2 B0 B1)
++       ^ term synthesized type
++           Type^1
++         but is being checked against type
++           Type
++         unequal head terms:
++           Type^1
++         does not equal
++           Type
+   
+-   ￫ info[I0000]
+-   ￮ constant bisim_of_11 defined
++   ￫ info[I0007]
++   ￮ section Indexed_𝕎 opened
+   
+-   ￫ info[I0000]
+-   ￮ constant isbisim_eqv defined
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/fibrant_types.ny
++   331 |     I : Type,
++       ^ term synthesized type
++           Type^1
++         but is being checked against type
++           Type
++         unequal head terms:
++           Type^1
++         does not equal
++           Type
+   
+-   ￫ info[I0000]
+-   ￮ constant bisim_of_Id defined
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/fibrant_types.ny
++   332 |     A : Type,
++       ^ term synthesized type
++           Type^1
++         but is being checked against type
++           Type
++         unequal head terms:
++           Type^1
++         does not equal
++           Type
+   
+-   ￫ info[I0004]
+-   ￮ file loaded: $TESTCASE_ROOT/homotopy.ny (source)
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/fibrant_types.ny
++   333 |     B : A → Type,
++       ^ term synthesized type
++           Type^1
++         but is being checked against type
++           Type
++         unequal head terms:
++           Type^1
++         does not equal
++           Type
+   
+-   ￫ info[I0000]
+-   ￮ constant pre_univalence defined
++   ￫ info[I0008]
++   ￮ section Indexed_𝕎 closed
+   
+    ￫ info[I0000]
+-   ￮ constant univalence_bisim defined
++   ￮ constant 𝕎 defined
+   
+-   ￫ info[I0000]
+-   ￮ constant univalence_11 defined
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/fibrant_types.ny
++   476 |   (B1 : A1 → Type) (B2 : rel ((X ↦ X → Type) : Type → Type) A2 B0 B1)
++       ^ term synthesized type
++           Type^1
++         but is being checked against type
++           Type
++         unequal head terms:
++           Type^1
++         does not equal
++           Type
+   
+-   ￫ info[I0000]
+-   ￮ constant is11_Id𝕗 defined
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/fibrant_types.ny
++   489 |   (B1 : A1 → Type) (B2 : rel ((X ↦ X → Type) : Type → Type) A2 B0 B1)
++       ^ term synthesized type
++           Type^1
++         but is being checked against type
++           Type
++         unequal head terms:
++           Type^1
++         does not equal
++           Type
+   
+-   ￫ info[I0000]
+-   ￮ constant srefl defined
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/fibrant_types.ny
++   498 |   (B1 : A1 → Type) (B2 : rel ((X ↦ X → Type) : Type → Type) A2 B0 B1)
++       ^ term synthesized type
++           Type^1
++         but is being checked against type
++           Type
++         unequal head terms:
++           Type^1
++         does not equal
++           Type
+   
+-   ￫ info[I0000]
+-   ￮ constant srefl_is_strict defined
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/fibrant_types.ny
++   508 |   (B1 : A1 → Type) (B2 : rel ((X ↦ X → Type) : Type → Type) A2 B0 B1)
++       ^ term synthesized type
++           Type^1
++         but is being checked against type
++           Type
++         unequal head terms:
++           Type^1
++         does not equal
++           Type
+   
+-   ￫ info[I0000]
+-   ￮ constant univalence_vv defined
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/fibrant_types.ny
++   530 |   (B1 : A1 → Type) (B2 : rel ((X ↦ X → Type) : Type → Type) A2 B0 B1)
++       ^ term synthesized type
++           Type^1
++         but is being checked against type
++           Type
++         unequal head terms:
++           Type^1
++         does not equal
++           Type
+   
+-   ￫ info[I0000]
+-   ￮ constant univalence_is_left_definitional defined
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/fibrant_types.ny
++   583 |   (B1 : A1 → Type) (B2 : rel ((X ↦ X → Type) : Type → Type) A2 B0 B1)
++       ^ term synthesized type
++           Type^1
++         but is being checked against type
++           Type
++         unequal head terms:
++           Type^1
++         does not equal
++           Type
+   
+-   ￫ info[I0000]
+-   ￮ constant univalence_is_right_definitional defined
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/fibrant_types.ny
++   594 |   (B1 : A1 → Type) (B2 : rel ((X ↦ X → Type) : Type → Type) A2 B0 B1)
++       ^ term synthesized type
++           Type^1
++         but is being checked against type
++           Type
++         unequal head terms:
++           Type^1
++         does not equal
++           Type
+   
+-
+-  $ narya -v -parametric -direction p,rel,Br univalence_ee.ny
+-   ￫ info[I0004]
+-   ￮ file loaded: $TESTCASE_ROOT/isfibrant.ny (compiled)
++   ￫ info[I0007]
++   ￮ section Parametrized_W opened
+   
+-   ￫ info[I0004]
+-   ￮ file loaded: $TESTCASE_ROOT/bookhott.ny (compiled)
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/fibrant_types.ny
++   674 |     R : Type,
++       ^ term synthesized type
++           Type^1
++         but is being checked against type
++           Type
++         unequal head terms:
++           Type^1
++         does not equal
++           Type
+   
+-   ￫ info[I0004]
+-   ￮ file loaded: $TESTCASE_ROOT/hott_bookhott.ny (compiled)
++   ￫ info[I0008]
++   ￮ section Parametrized_W closed
+   
+-   ￫ info[I0004]
+-   ￮ file loaded: $TESTCASE_ROOT/fibrant_types.ny (compiled)
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/fibrant_types.ny
++   881 |   R : Type,
++       ^ term synthesized type
++           Type^1
++         but is being checked against type
++           Type
++         unequal head terms:
++           Type^1
++         does not equal
++           Type
+   
+    ￫ info[I0004]
+-   ￮ file loaded: $TESTCASE_ROOT/homotopy.ny (compiled)
++   ￮ file loaded: $TESTCASE_ROOT/fibrant_types.ny (source)
+   
+-   ￫ info[I0004]
+-   ￮ file loaded: $TESTCASE_ROOT/univalence.ny (compiled)
++   ￫ info[I0003]
++   ￮ loading file: $TESTCASE_ROOT/homotopy.ny
+   
+-   ￫ info[I0000]
+-   ￮ constant isBisim_ee defined
++   ￫ info[I0004]
++   ￮ file loaded: $TESTCASE_ROOT/homotopy.ny (source)
+   
+-   ￫ info[I0000]
+-   ￮ constant isbisim_ee_eqv defined
++   ￫ info[I0003]
++   ￮ loading file: $TESTCASE_ROOT/univalence.ny
+   
+-   ￫ info[I0000]
+-   ￮ constant pre_univalence_ee defined
++   ￫ info[I0004]
++   ￮ file loaded: $TESTCASE_ROOT/univalence.ny (source)
+   
+    ￫ info[I0000]
+    ￮ constant Gel_ee defined
+@@ -599,64 +920,259 @@
+    ￫ info[I0000]
+    ￮ constant 𝕗Gel_ee defined
+   
+-   ￫ info[I0000]
+-   ￮ constant univalence_ee defined
+-  
++  [1]
+ 
+   $ narya -parametric -direction p,rel,Br 2dpitr.ny
+-  B22 (A22 .f .liftl.1 a12) .f .trr.1 (f02 (A22 .f .trl.1 a12))
+-    : B12 a12
+-    .t (B20 (A20 .f .liftl a10) .f .trr (f00 (A20 .f .trl a10)))
+-      (B21 (A21 .f .liftl a11) .f .trr (f01 (A21 .f .trl a11)))
+-  
+-  B22 (A22 .f .id.1 (A02 .f .liftl a01) (A12 .f .liftl a11) .liftl a21)
+-    .f
+-    .id.1 (f02 (A02 .f .liftl a01)) (f12 (A12 .f .liftl a11))
+-    .trr
+-      (f20 (A22 .f .id.1 (A02 .f .liftl a01) (A12 .f .liftl a11) .trl a21))
+-    : B21 a21 .t (f01 a01) (f11 a11)
+-  
+-  B22 (A22 .f .id.1 (A02 .f .liftl a01) (A12 .f .liftl a11) .liftl a21)
+-    .f
+-    .id.1 (f02 (A02 .f .liftl a01)) (f12 (A12 .f .liftl a11))
+-    .trr
+-      (f20 (A22 .f .id.1 (A02 .f .liftl a01) (A12 .f .liftl a11) .trl a21))
+-    : B21 a21 .t (f01 a01) (f11 a11)
+-  
+-  A22 .f .id.1 (A02 .f .liftl a01) (A12 .f .liftl a11) .trl a21
+-    : A20 .t (A02 .f .trl a01) (A12 .f .trl a11)
+-  
+-  sym A22 .f .trl.1 a21
+-    : A20 .t (A02 .f .trl a01) (A12 .f .trl a11)
+-  
+-  A22 .f .id.1 (A02 .f .liftl a01) (A12 .f .liftl a11) .liftl a21
+-    : A22 .t (A02 .f .liftl a01) (A12 .f .liftl a11)
+-        (A22 .f .id.1 (A02 .f .liftl a01) (A12 .f .liftl a11) .trl a21) a21
+-  
+-  sym (sym A22 .f .liftl.1 a21)
+-    : A22 .t (A02 .f .liftl a01) (A12 .f .liftl a11) (sym A22 .f .trl.1 a21)
+-        a21
+-  
+-  B22 (sym (sym A22 .f .liftl.1 a21))
+-    .f
+-    .id.1 (f02 (A02 .f .liftl a01)) (f12 (A12 .f .liftl a11))
+-    .trr (f20 (sym A22 .f .trl.1 a21))
+-    : B21 a21 .t (f01 a01) (f11 a11)
+-  
+-  sym B22 (sym A22 .f .liftl.1 a21) .f .trr.1 (f20 (sym A22 .f .trl.1 a21))
+-    : B21 a21
+-    .t (B02 (A02 .f .liftl a01) .f .trr (f00 (A02 .f .trl a01)))
+-      (B12 (A12 .f .liftl a11) .f .trr (f10 (A12 .f .trl a11)))
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/isfibrant.ny
++   12 | def Fib : Type ≔ sig ( t : Type, f : isFibrant t )
++      ^ term synthesized type
++          Type^1
++        but is being checked against type
++          Type
++        unequal head terms:
++          Type^1
++        does not equal
++          Type
++  
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/fibrant_types.ny
++   117 |   (B2 : Br Π A2 {_ ↦ Type} {_ ↦ Type} (_ ⤇ rel Type) B0 B1)
++       ^ term synthesized type
++           Type^1
++         but is being checked against type
++           Type
++         unequal head terms:
++           Type^1
++         does not equal
++           Type
++  
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/fibrant_types.ny
++   117 |   (B2 : Br Π A2 {_ ↦ Type} {_ ↦ Type} (_ ⤇ rel Type) B0 B1)
++       ^ term synthesized type
++           Type^1
++         but is being checked against type
++           Type
++         unequal head terms:
++           Type^1
++         does not equal
++           Type
++  
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/fibrant_types.ny
++   117 |   (B2 : Br Π A2 {_ ↦ Type} {_ ↦ Type} (_ ⤇ rel Type) B0 B1)
++       ^ term synthesized type
++           Type^1
++         but is being checked against type
++           Type
++         unequal head terms:
++           Type^1
++         does not equal
++           Type
++  
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/fibrant_types.ny
++   309 |   (B1 : A1 → Type) (B2 : rel ((X ↦ X → Type) : Type → Type) A2 B0 B1)
++       ^ term synthesized type
++           Type^1
++         but is being checked against type
++           Type
++         unequal head terms:
++           Type^1
++         does not equal
++           Type
++  
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/fibrant_types.ny
++   331 |     I : Type,
++       ^ term synthesized type
++           Type^1
++         but is being checked against type
++           Type
++         unequal head terms:
++           Type^1
++         does not equal
++           Type
++  
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/fibrant_types.ny
++   332 |     A : Type,
++       ^ term synthesized type
++           Type^1
++         but is being checked against type
++           Type
++         unequal head terms:
++           Type^1
++         does not equal
++           Type
++  
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/fibrant_types.ny
++   333 |     B : A → Type,
++       ^ term synthesized type
++           Type^1
++         but is being checked against type
++           Type
++         unequal head terms:
++           Type^1
++         does not equal
++           Type
++  
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/fibrant_types.ny
++   476 |   (B1 : A1 → Type) (B2 : rel ((X ↦ X → Type) : Type → Type) A2 B0 B1)
++       ^ term synthesized type
++           Type^1
++         but is being checked against type
++           Type
++         unequal head terms:
++           Type^1
++         does not equal
++           Type
++  
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/fibrant_types.ny
++   489 |   (B1 : A1 → Type) (B2 : rel ((X ↦ X → Type) : Type → Type) A2 B0 B1)
++       ^ term synthesized type
++           Type^1
++         but is being checked against type
++           Type
++         unequal head terms:
++           Type^1
++         does not equal
++           Type
++  
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/fibrant_types.ny
++   498 |   (B1 : A1 → Type) (B2 : rel ((X ↦ X → Type) : Type → Type) A2 B0 B1)
++       ^ term synthesized type
++           Type^1
++         but is being checked against type
++           Type
++         unequal head terms:
++           Type^1
++         does not equal
++           Type
++  
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/fibrant_types.ny
++   508 |   (B1 : A1 → Type) (B2 : rel ((X ↦ X → Type) : Type → Type) A2 B0 B1)
++       ^ term synthesized type
++           Type^1
++         but is being checked against type
++           Type
++         unequal head terms:
++           Type^1
++         does not equal
++           Type
++  
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/fibrant_types.ny
++   530 |   (B1 : A1 → Type) (B2 : rel ((X ↦ X → Type) : Type → Type) A2 B0 B1)
++       ^ term synthesized type
++           Type^1
++         but is being checked against type
++           Type
++         unequal head terms:
++           Type^1
++         does not equal
++           Type
++  
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/fibrant_types.ny
++   583 |   (B1 : A1 → Type) (B2 : rel ((X ↦ X → Type) : Type → Type) A2 B0 B1)
++       ^ term synthesized type
++           Type^1
++         but is being checked against type
++           Type
++         unequal head terms:
++           Type^1
++         does not equal
++           Type
++  
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/fibrant_types.ny
++   594 |   (B1 : A1 → Type) (B2 : rel ((X ↦ X → Type) : Type → Type) A2 B0 B1)
++       ^ term synthesized type
++           Type^1
++         but is being checked against type
++           Type
++         unequal head terms:
++           Type^1
++         does not equal
++           Type
+   
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/fibrant_types.ny
++   674 |     R : Type,
++       ^ term synthesized type
++           Type^1
++         but is being checked against type
++           Type
++         unequal head terms:
++           Type^1
++         does not equal
++           Type
++  
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/fibrant_types.ny
++   881 |   R : Type,
++       ^ term synthesized type
++           Type^1
++         but is being checked against type
++           Type
++         unequal head terms:
++           Type^1
++         does not equal
++           Type
++  
++  [1]
+   $ narya -v -parametric -direction p,rel,Br fibrant_sqrt.ny
++   ￫ info[I0003]
++   ￮ loading file: $TESTCASE_ROOT/isfibrant.ny
++  
++   ￫ info[I0000]
++   ￮ constant isFibrant defined
++  
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/isfibrant.ny
++   12 | def Fib : Type ≔ sig ( t : Type, f : isFibrant t )
++      ^ term synthesized type
++          Type^1
++        but is being checked against type
++          Type
++        unequal head terms:
++          Type^1
++        does not equal
++          Type
++  
+    ￫ info[I0004]
+-   ￮ file loaded: $TESTCASE_ROOT/isfibrant.ny (compiled)
++   ￮ file loaded: $TESTCASE_ROOT/isfibrant.ny (source)
+   
+    ￫ info[I0004]
+    ￮ file loaded: $TESTCASE_ROOT/bookhott.ny (compiled)
+   
++   ￫ info[I0003]
++   ￮ loading file: $TESTCASE_ROOT/hott_bookhott.ny
++  
++   ￫ info[I0000]
++   ￮ constant Id_eq defined
++  
++   ￫ info[I0000]
++   ￮ constant Id_eqv defined
++  
++   ￫ info[I0000]
++   ￮ constant 𝕗eqv defined
++  
++   ￫ info[I0000]
++   ￮ constant sym_eqv defined
++  
++   ￫ info[I0000]
++   ￮ constant 312_eqv defined
++  
+    ￫ info[I0004]
+-   ￮ file loaded: $TESTCASE_ROOT/hott_bookhott.ny (compiled)
++   ￮ file loaded: $TESTCASE_ROOT/hott_bookhott.ny (source)
+   
+    ￫ info[I0007]
+    ￮ section single opened
+@@ -754,24 +1270,7 @@
+    ￫ info[I0000]
+    ￮ constant √A defined
+   
+-   ￫ info[I0000]
+-   ￮ constant 𝕗√A defined, containing 1 hole
+-  
+-   ￫ info[I3003]
+-   ￮ hole ?3:
+-     
+-     x.0 : Γ
+-     x.1 : Γ
+-     x.2 : Br Γ x.0 x.1
+-     a₀ : √A x.0
+-     a₁ : √A x.1
+-     ----------------------------------------------------------------------
+-     isFibrant (√A⁽ᵖ⁾ x.2 a₀ a₁)
+-  
+    ￫ info[I0008]
+    ￮ section parametrized closed
+   
+-   ￫ error[E3002]
+-   ￮ file fibrant_sqrt.ny contains open holes
+-  
+   [1]

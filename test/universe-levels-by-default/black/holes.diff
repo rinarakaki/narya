@@ -1,0 +1,346 @@
+--- a/test/black/holes.t/run.t
++++ b/test/black/holes.t/run.t
+@@ -139,35 +139,29 @@
+    ￫ info[I0000]
+    ￮ constant Σ defined
+   
+-   ￫ info[I0000]
+-   ￮ constant pp defined, containing 2 holes
+-  
+-   ￫ info[I3003]
+-   ￮ hole ?9:
+-     
+-     ----------------------------------------------------------------------
+-     Type
+-  
+-   ￫ info[I3003]
+-   ￮ hole ?10:
+-     
+-     ----------------------------------------------------------------------
+-     pp .fst
+-  
+-   ￫ info[I0000]
+-   ￮ constant pp' defined, containing 2 holes
+-  
+-   ￫ info[I3003]
+-   ￮ hole ?11:
+-     
+-     ----------------------------------------------------------------------
+-     Type
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/holes.ny
++   53 | def pp : Σ Type (X ↦ X) ≔ (?, ?)
++      ^ term synthesized type
++          Type^1
++        but is being checked against type
++          Type
++        unequal head terms:
++          Type^1
++        does not equal
++          Type
+   
+-   ￫ info[I3003]
+-   ￮ hole ?12:
+-     
+-     ----------------------------------------------------------------------
+-     ?11
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/holes.ny
++   56 | def pp' : Σ Type (X ↦ X) ≔ (id ?, ?)
++      ^ term synthesized type
++          Type^1
++        but is being checked against type
++          Type
++        unequal head terms:
++          Type^1
++        does not equal
++          Type
+   
+    ￫ info[I0000]
+    ￮ constant foo defined, containing 1 hole
+@@ -179,16 +173,17 @@
+      ----------------------------------------------------------------------
+      Type
+   
+-   ￫ info[I0000]
+-   ￮ constant foo' defined, containing 1 hole
+-  
+-   ￫ info[I3003]
+-   ￮ hole ?14:
+-     
+-     bar : Type
+-     x : bar
+-     ----------------------------------------------------------------------
+-     Type
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/holes.ny
++   64 | def foo' : Type ≔ sig ( bar : Type, baz : (x : bar) → ? )
++      ^ term synthesized type
++          Type^1
++        but is being checked against type
++          Type
++        unequal head terms:
++          Type^1
++        does not equal
++          Type
+   
+    ￫ info[I0000]
+    ￮ constant gel0 defined, containing 1 hole
+@@ -204,19 +199,17 @@
+      ----------------------------------------------------------------------
+      Type
+   
+-   ￫ info[I0000]
+-   ￮ constant gel1 defined, containing 1 hole
+-  
+-   ￫ info[I3003]
+-   ￮ hole ?16:
+-     
+-     A : Type
+-     B : Type
+-     x.0 : A
+-     x.1 : B
+-     x.2 : gel1 A B x.0 x.1
+-     ----------------------------------------------------------------------
+-     Type
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/holes.ny
++   68 | def gel1 (A B : Type) : Id Type A B ≔ sig ( x .one : Type, x .two : ? )
++      ^ term synthesized type
++          Type^1
++        but is being checked against type
++          Type
++        unequal head terms:
++          Type^1
++        does not equal
++          Type
+   
+    ￫ info[I0000]
+    ￮ constant gel2 defined, containing 2 holes
+@@ -387,9 +380,6 @@
+      ----------------------------------------------------------------------
+      prod'
+   
+-   ￫ error[E3002]
+-   ￮ file holes.ny contains open holes
+-  
+   [1]
+ 
+   $ narya -v -dtt dtt-holes.ny
+@@ -447,21 +437,23 @@
+    ￫ info[I0000]
+    ￮ constant J defined
+   
++   ￫ error[E0401]
++   ￭ command line fake-interact
++   2 | def t1 (b : B) : B ≔ ((p ↦ true.) : J Type (match b [ true. ↦ B | false. ↦ Type ]) B → B) ?
++     ^ term synthesized type
++         Type^1
++       but is being checked against type
++         Type
++       unequal head terms:
++         Type^1
++       does not equal
++         Type
++  
+    ￫ hint[H0403]
+    ￭ command line fake-interact
+    2 | def t1 (b : B) : B ≔ ((p ↦ true.) : J Type (match b [ true. ↦ B | false. ↦ Type ]) B → B) ?
+      ^ match encountered outside case tree, wrapping in implicit let-binding
+   
+-   ￫ info[I0000]
+-   ￮ constant t1 defined, containing 1 hole
+-  
+-   ￫ info[I3003]
+-   ￮ hole ?0:
+-     
+-     b : B
+-     ----------------------------------------------------------------------
+-     J Type (match #(gen) b [ false. ↦ Type | true. ↦ B ]) B
+-  
+    ￫ hint[H0403]
+    ￭ command line fake-interact
+    3 | def t2 (b : B) : B ≔ ((p ↦ true.) : J (B → B) [ true. ↦ b | false. ↦ true. ] (x ↦ x) → B) ?
+@@ -471,65 +463,63 @@
+    ￮ constant t2 defined, containing 1 hole
+   
+    ￫ info[I3003]
+-   ￮ hole ?1:
++   ￮ hole ?0:
+      
+      b : B
+      ----------------------------------------------------------------------
+      J (B → B) (𝑥 ↦ match #(gen) 𝑥 [ false. ↦ true. | true. ↦ b ]) (x ↦ x)
+   
++   ￫ error[E0401]
++   ￭ command line fake-interact
++   4 | def t3 (X : Type) : B ≔ ((p ↦ true.) : J Type (sig (x : X, y : B)) X → B) ?
++     ^ term synthesized type
++         Type^1
++       but is being checked against type
++         Type
++       unequal head terms:
++         Type^1
++       does not equal
++         Type
++  
+    ￫ hint[H0403]
+    ￭ command line fake-interact
+    4 | def t3 (X : Type) : B ≔ ((p ↦ true.) : J Type (sig (x : X, y : B)) X → B) ?
+      ^ sig encountered outside case tree, wrapping in implicit let-binding
+   
+-   ￫ info[I0000]
+-   ￮ constant t3 defined, containing 1 hole
+-  
+-   ￫ info[I3003]
+-   ￮ hole ?2:
+-     
+-     X : Type
+-     ----------------------------------------------------------------------
+-     J Type (sig #(gen) ( x : X, y : B )) X
++   ￫ error[E0401]
++   ￭ command line fake-interact
++   5 | def t4 (X : Type) : B ≔ ((p ↦ true.) : J Type (data [ a. | b. (_ : X) ]) X → B) ?
++     ^ term synthesized type
++         Type^1
++       but is being checked against type
++         Type
++       unequal head terms:
++         Type^1
++       does not equal
++         Type
+   
+    ￫ hint[H0403]
+    ￭ command line fake-interact
+    5 | def t4 (X : Type) : B ≔ ((p ↦ true.) : J Type (data [ a. | b. (_ : X) ]) X → B) ?
+      ^ data encountered outside case tree, wrapping in implicit let-binding
+   
+-   ￫ info[I0000]
+-   ￮ constant t4 defined, containing 1 hole
+-  
+-   ￫ info[I3003]
+-   ￮ hole ?3:
+-     
+-     X : Type
+-     ----------------------------------------------------------------------
+-     J Type (data #(gen) [ a. | b. (𝑥 : X) ]) X
++   ￫ error[E0401]
++   ￭ command line fake-interact
++   6 | def t5 (X : Type) : B ≔ ((p ↦ true.) : J Type (codata [ x .head : X | x .tail : ? ]) X → B) ?
++     ^ term synthesized type
++         Type^1
++       but is being checked against type
++         Type
++       unequal head terms:
++         Type^1
++       does not equal
++         Type
+   
+    ￫ hint[H0403]
+    ￭ command line fake-interact
+    6 | def t5 (X : Type) : B ≔ ((p ↦ true.) : J Type (codata [ x .head : X | x .tail : ? ]) X → B) ?
+      ^ codata encountered outside case tree, wrapping in implicit let-binding
+   
+-   ￫ info[I0000]
+-   ￮ constant t5 defined, containing 2 holes
+-  
+-   ￫ info[I3003]
+-   ￮ hole ?4:
+-     
+-     X : Type
+-     x : codata #(gen) [ x′ .head : X | x′ .tail : ?4 ]
+-     ----------------------------------------------------------------------
+-     Type
+-  
+-   ￫ info[I3003]
+-   ￮ hole ?5:
+-     
+-     X : Type
+-     ----------------------------------------------------------------------
+-     J Type (codata #(gen) [ x .head : X | x .tail : ?4 ]) X
+-  
+ 
+ If such a metavariable has a nontrivial environment, its definition is wrapped in a let-only binding the variables of its context, which by default displays only their names.
+ 
+@@ -545,49 +535,52 @@
+    ￫ info[I0000]
+    ￮ constant J defined
+   
++   ￫ error[E0401]
++   ￭ command line fake-interact
++   2 | def t (b : B) : B ≔ ((y p ↦ true.) : (y : B) → J Type (match y [ true. ↦ B | false. ↦ Type ]) B → B) b ?
++     ^ term synthesized type
++         Type^1
++       but is being checked against type
++         Type
++       unequal head terms:
++         Type^1
++       does not equal
++         Type
++  
+    ￫ hint[H0403]
+    ￭ command line fake-interact
+    2 | def t (b : B) : B ≔ ((y p ↦ true.) : (y : B) → J Type (match y [ true. ↦ B | false. ↦ Type ]) B → B) b ?
+      ^ match encountered outside case tree, wrapping in implicit let-binding
+   
+-   ￫ info[I0000]
+-   ￮ constant t defined, containing 1 hole
+-  
+-   ￫ info[I3003]
+-   ￮ hole ?0:
+-     
+-     b : B
+-     ----------------------------------------------------------------------
+-     J Type
+-       (let only b, y ≔ ⋯ in (match #(gen) y [ false. ↦ Type | true. ↦ B ] : Type))
+-       B
+-  
+    ￫ info[I0001]
+    ￮ axiom u assumed
+   
++   ￫ error[E0401]
++   ￭ command line fake-interact
++   4 | def f (x : B) : Type ≔ J Type (match x [ true. ↦ B | false. ↦ Type ]) B
++     ^ term synthesized type
++         Type^1
++       but is being checked against type
++         Type
++       unequal head terms:
++         Type^1
++       does not equal
++         Type
++  
+    ￫ hint[H0403]
+    ￭ command line fake-interact
+    4 | def f (x : B) : Type ≔ J Type (match x [ true. ↦ B | false. ↦ Type ]) B
+      ^ match encountered outside case tree, wrapping in implicit let-binding
+   
+-   ￫ info[I0000]
+-   ￮ constant f defined
+-  
+-  J Type
+-    (let only x ≔ ⋯ in (match #(gen) x [ false. ↦ Type | true. ↦ B ] : Type))
+-    B
+-    : Type
++   ￫ error[E0300]
++   ￭ command line fake-interact
++   5 | echo f u
++     ^ unbound variable: f
+   
+-  J⁽ᵉ⁾ Type⁽ᵉ⁾
+-    (let⁽ᵉ⁾ only x ≔ ⋯ in
+-     (match #(gen) x [ false. ↦ Type | true. ↦ B ] : Type)) B⁽ᵉ⁾
+-    : Type⁽ᵉ⁾
+-        (J Type
+-           (let only x ≔ ⋯ in
+-            (match #(gen) x [ false. ↦ Type | true. ↦ B ] : Type)) B)
+-        (J Type
+-           (let only x ≔ ⋯ in
+-            (match #(gen) x [ false. ↦ Type | true. ↦ B ] : Type)) B)
++   ￫ error[E0300]
++   ￭ command line fake-interact
++   6 | echo refl f (refl u)
++     ^ unbound variable: f
+   
+ 
+ Reformatting preserves the contents of holes, including nested ones.

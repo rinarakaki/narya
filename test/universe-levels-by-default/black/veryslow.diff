@@ -1,0 +1,10 @@
+--- a/test/black/veryslow.t/run.t
++++ b/test/black/veryslow.t/run.t
+@@ -23,6 +23,7 @@
+ re-baseline it.
+ 
+   $ OCAMLRUNPARAM=v=0x400 narya -no-reformat -source-only veryslow.ny 2>gc.log
++  [1]
+   $ awk '/allocated_words:/ { a = $2 } /top_heap_words:/ { h = $2 } END {
+   >   alloc_budget = 5000000000
+   >   heap_budget  = 500000000

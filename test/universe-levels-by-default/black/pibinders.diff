@@ -1,0 +1,100 @@
+--- a/test/black/pibinders.t
++++ b/test/black/pibinders.t
+@@ -9,7 +9,7 @@
+ 
+   $ narya pi.ny -e 'echo (A y : A) → Type  echo (x y : A) (z : B) → A → B'
+   (A′ : A) (y : A) → Type
+-    : Type
++    : Type^1
+   
+   (x : A) (y : A) (z : B) → A → B
+     : Type
+@@ -37,7 +37,7 @@
+    ￮ hole ?0:
+      
+      ----------------------------------------------------------------------
+-     Type
++     a type
+   
+    ￫ info[I3003]
+    ￮ hole ?1:
+@@ -74,7 +74,7 @@
+    ￮ hole ?0:
+      
+      ----------------------------------------------------------------------
+-     Type
++     a type
+   
+    ￫ info[I3003]
+    ￮ hole ?1:
+@@ -100,7 +100,7 @@
+      
+      x : A (locked: ♭♭)
+      ----------------------------------------------------------------------
+-     Type
++     a type
+   
+    ￫ info[I3003]
+    ￮ hole ?1:
+@@ -140,8 +140,17 @@
+ The same goes for the parameters of a definition or axiom, and the arguments of a constructor.
+ 
+   $ narya pi.ny -e 'def t (A y : A) : Type ≔ Type  echo t  axiom u (A y : A) : Type  echo u  def D : Type ≔ data [ c. (A y : A) ]  echo (c. a a : D)'
+-  t
+-    : (A′ : A) (y : A) → Type
++   ￫ error[E0401]
++   ￭ command-line exec string
++   1 | def t (A y : A) : Type ≔ Type  echo t  axiom u (A y : A) : Type  echo u  def D : Type ≔ data [ c. (A y : A) ]  echo (c. a a : D)
++     ^ term synthesized type
++         Type^1
++       but is being checked against type
++         Type
++       unequal head terms:
++         Type^1
++       does not equal
++         Type
+   
+   u
+     : (A′ : A) (y : A) → Type
+@@ -149,6 +158,7 @@
+   c. a a
+     : D
+   
++  [1]
+ 
+   $ narya -v pi.ny -fake-interact 'def t (x y : ?) : Type ≔ Type  solve 0 ≔ A  echo t'
+    ￫ info[I0001]
+@@ -163,20 +173,20 @@
+    ￫ info[I0001]
+    ￮ axiom b assumed
+   
+-   ￫ info[I0000]
+-   ￮ constant t defined, containing 1 hole
+-  
+-   ￫ info[I3003]
+-   ￮ hole ?0:
+-     
+-     ----------------------------------------------------------------------
+-     Type
+-  
+-   ￫ info[I0005]
+-   ￮ hole solved
++   ￫ error[E0401]
++   ￭ command line fake-interact
++   1 | def t (x y : ?) : Type ≔ Type  solve 0 ≔ A  echo t
++     ^ term synthesized type
++         Type^1
++       but is being checked against type
++         Type
++       unequal head terms:
++         Type^1
++       does not equal
++         Type
+   
+-  t
+-    : (x : A) (y : A) → Type
++   ￫ error[E3001]
++   ￮ no open hole numbered 0
+   
+ 
+ A match on a parameter refines the types of the parameters that share a type depending on it.

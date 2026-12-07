@@ -1,0 +1,243 @@
+--- a/test/black/dtt.t/run.t
++++ b/test/black/dtt.t/run.t
+@@ -2,174 +2,64 @@
+    ￫ info[I0000]
+    ￮ constant Gel defined
+   
+-   ￫ info[I0000]
+-   ￮ constant SST defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant 0s defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant 1s defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant 2s defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant 3s defined
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/sst.ny
++   7 | def SST : Type ≔ codata [ X .z : Type | X .s : (X .z) → SST⁽ᵈ⁾ X ]
++     ^ term synthesized type
++         Type^1
++       but is being checked against type
++         Type
++       unequal head terms:
++         Type^1
++       does not equal
++         Type
+   
+    ￫ info[I0000]
+    ￮ constant eq defined
+   
+-   ￫ info[I0000]
+-   ￮ constant Sing defined
+-  
+    ￫ info[I0001]
+    ￮ axiom A assumed
+   
+-  A
+-    : Type
+-  
+    ￫ info[I0001]
+    ￮ axiom a₀ assumed
+   
+    ￫ info[I0001]
+    ￮ axiom a₁ assumed
+   
+-  Gel A (y ↦ eq A a₀ y) a₁
+-    : Type
+-  
+-   ￫ info[I0001]
+-   ￮ axiom a₀₁ assumed
+-  
+    ￫ info[I0001]
+    ￮ axiom a₂ assumed
+   
+    ￫ info[I0001]
+-   ￮ axiom a₀₂ assumed
+-  
+-   ￫ info[I0001]
+-   ￮ axiom a₁₂ assumed
+-  
+-  Gel⁽ᵈ⁾ (Gel A (y ↦ eq A a₀ y)) {y ↦ eq A a₁ y}
+-    (y ⤇ eq⁽ᵈ⁾ (Gel A (y′ ↦ eq A a₀ y′)) a₀₁ y.1) a₀₂ a₁₂
+-    : Type
+-  
+-   ￫ info[I0001]
+-   ￮ axiom a₀₁₂ assumed
+-  
+-   ￫ info[I0001]
+    ￮ axiom a₃ assumed
+   
+-   ￫ info[I0001]
+-   ￮ axiom a₀₃ assumed
+-  
+-   ￫ info[I0001]
+-   ￮ axiom a₁₃ assumed
+-  
+-   ￫ info[I0001]
+-   ￮ axiom a₀₁₃ assumed
+-  
+-   ￫ info[I0001]
+-   ￮ axiom a₂₃ assumed
+-  
+-   ￫ info[I0001]
+-   ￮ axiom a₀₂₃ assumed
+-  
+-   ￫ info[I0001]
+-   ￮ axiom a₁₂₃ assumed
+-  
+-  Gel⁽ᵈᵈ⁾
+-    (Gel⁽ᵈ⁾ (Gel A (y ↦ eq A a₀ y)) {y ↦ eq A a₁ y}
+-       (y ⤇ eq⁽ᵈ⁾ (Gel A (y′ ↦ eq A a₀ y′)) a₀₁ y.1)) {y ↦ eq A a₂ y}
+-    {y ⤇ eq⁽ᵈ⁾ (Gel A (y′ ↦ eq A a₀ y′)) a₀₂ y.1}
+-    {y ⤇ eq⁽ᵈ⁾ (Gel A (y′ ↦ eq A a₁ y′)) a₁₂ y.1}
+-    (y ⤇
+-     eq⁽ᵈᵈ⁾
+-       (Gel⁽ᵈ⁾ (Gel A (y′ ↦ eq A a₀ y′)) {y′ ↦ eq A a₁ y′}
+-          (y′ ⤇ eq⁽ᵈ⁾ (Gel A (y″ ↦ eq A a₀ y″)) a₀₁ y′.1)) a₀₁₂ y.11) a₀₁₃
+-    a₀₂₃ a₁₂₃
+-    : Type
+-  
+-   ￫ info[I0000]
+-   ￮ constant sst.∅ defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant sst.𝟙 defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant sst.prod defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant sst.Σ defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant sst.const defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant sst.sum defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant sst.discprod defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant ASST defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant asst.Int defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant asst.Fib defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant sst.Fib defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant sst.Fib′ defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant sst.pt defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant sst.hom defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant sst.id defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant sst.comp defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant sst.abort defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant sst.uniq defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant sst.pair defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant sst.abortz defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant sst.const_abort defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant sst.copair defined
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/sst.ny
++   135 | def ASST : Type ≔ codata [ X .z : Type | X .s : ASST⁽ᵈ⁾ X ]
++       ^ term synthesized type
++           Type^1
++         but is being checked against type
++           Type
++         unequal head terms:
++           Type^1
++         does not equal
++           Type
+   
++  [1]
+ 
+   $ narya -parametric -arity 2 -direction p -v sct.ny
+-   ￫ info[I0000]
+-   ￮ constant SCT defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant 0s defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant 1s defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant 2s defined
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/sct.ny
++   6 | def SCT : Type ≔ codata [ X .z : Type | X .s : SCT⁽ᵖ⁾ X X ]
++     ^ term synthesized type
++         Type^1
++       but is being checked against type
++         Type
++       unequal head terms:
++         Type^1
++       does not equal
++         Type
+   
++  [1]
+   $ narya -dtt -e "def foo (X:Type) : Type^^(d) X := X^^(d)"
+    ￫ error[E1705]
+    ￭ command-line exec string
+@@ -181,19 +71,17 @@
+ We check that a family of mutual definitions can apply external degeneracies to each other.  This was an issue once because they are temporarily defined as "axioms" during definition, and by default axioms don't admit external degeneracies.
+ 
+   $ narya -dtt -v -e "def X : Type ≔ Type and Y : (x : X) → X⁽ᵈ⁾ x ≔ ?"
+-   ￫ info[I0000]
+-   ￮ constants defined mutually, containing 1 hole:
+-       X
+-       Y
+-  
+-   ￫ info[I3003]
+-   ￮ hole ?0:
+-     
+-     ----------------------------------------------------------------------
+-     (x : Type) → Type⁽ᵈ⁾ x
+-  
+-   ￫ error[E3002]
+-   ￮ command-line exec string contains open holes
++   ￫ error[E0401]
++   ￭ command-line exec string
++   1 | def X : Type ≔ Type and Y : (x : X) → X⁽ᵈ⁾ x ≔ ?
++     ^ term synthesized type
++         Type^1
++       but is being checked against type
++         Type
++       unequal head terms:
++         Type^1
++       does not equal
++         Type
+   
+   [1]
+ 

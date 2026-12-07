@@ -1,0 +1,23 @@
+--- a/test/black/display.t
++++ b/test/black/display.t
+@@ -8,17 +8,17 @@
+ 
+   $ narya -fake-interact=display.ny
+   Type → Type
+-    : Type
++    : Type^1
+   
+    ￫ info[I0101]
+    ￮ display set chars to ASCII
+   
+   Type -> Type
+-    : Type
++    : Type^1
+   
+    ￫ info[I0101]
+    ￮ display set chars to unicode
+   
+   Type → Type
+-    : Type
++    : Type^1
+   

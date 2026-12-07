@@ -1,0 +1,129 @@
+--- a/test/black/redef.t
++++ b/test/black/redef.t
+@@ -11,8 +11,17 @@
+    ￫ info[I0003]
+    ￮ loading file: $TESTCASE_ROOT/one.ny
+   
+-   ￫ info[I0000]
+-   ￮ constant A defined
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/one.ny
++   1 | def A : Type ≔ Type
++     ^ term synthesized type
++         Type^1
++       but is being checked against type
++         Type
++       unequal head terms:
++         Type^1
++       does not equal
++         Type
+   
+    ￫ info[I0004]
+    ￮ file loaded: $TESTCASE_ROOT/one.ny (source)
+@@ -20,6 +29,7 @@
+    ￫ info[I0000]
+    ￮ constant A defined
+   
++  [1]
+ 
+   $ cat >three.ny <<EOF
+   > export "one"
+@@ -27,8 +37,23 @@
+   > EOF
+ 
+   $ narya -v three.ny
++   ￫ info[I0003]
++   ￮ loading file: $TESTCASE_ROOT/one.ny
++  
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/one.ny
++   1 | def A : Type ≔ Type
++     ^ term synthesized type
++         Type^1
++       but is being checked against type
++         Type
++       unequal head terms:
++         Type^1
++       does not equal
++         Type
++  
+    ￫ info[I0004]
+-   ￮ file loaded: $TESTCASE_ROOT/one.ny (compiled)
++   ￮ file loaded: $TESTCASE_ROOT/one.ny (source)
+   
+    ￫ warning[E2100]
+    ￭ $TESTCASE_ROOT/three.ny
+@@ -41,6 +66,7 @@
+    ￫ info[I0000]
+    ￮ constant A defined
+   
++  [1]
+ 
+   $ cat >oneone.ny <<EOF
+   > def A : Type ≔ Type
+@@ -48,6 +74,18 @@
+   > EOF
+ 
+   $ narya oneone.ny
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/oneone.ny
++   1 | def A : Type ≔ Type
++     ^ term synthesized type
++         Type^1
++       but is being checked against type
++         Type
++       unequal head terms:
++         Type^1
++       does not equal
++         Type
++  
+    ￫ warning[E2100]
+    ￭ $TESTCASE_ROOT/oneone.ny
+    1 | def A : Type ≔ Type
+@@ -55,6 +93,7 @@
+    2 | def A : Type ≔ sig ()
+      ^ redefining constant: A
+   
++  [1]
+ 
+   $ cat >onesect.ny <<EOF
+   > def A : Type ≔ Type
+@@ -70,8 +109,17 @@
+   > EOF
+ 
+   $ narya -v onesect.ny
+-   ￫ info[I0000]
+-   ￮ constant A defined
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/onesect.ny
++   1 | def A : Type ≔ Type
++     ^ term synthesized type
++         Type^1
++       but is being checked against type
++         Type
++       unequal head terms:
++         Type^1
++       does not equal
++         Type
+   
+    ￫ info[I0007]
+    ￮ section foo opened
+@@ -102,6 +150,16 @@
+    10 | def C : Type := sig ( one : Type )
+       ^ redefining constant: C
+   
+-   ￫ info[I0000]
+-   ￮ constant C defined
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/onesect.ny
++   10 | def C : Type := sig ( one : Type )
++      ^ term synthesized type
++          Type^1
++        but is being checked against type
++          Type
++        unequal head terms:
++          Type^1
++        does not equal
++          Type
+   
++  [1]

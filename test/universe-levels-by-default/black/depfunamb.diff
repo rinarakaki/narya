@@ -1,0 +1,18 @@
+--- a/test/black/depfunamb.t
++++ b/test/black/depfunamb.t
+@@ -6,7 +6,7 @@
+ 
+   $ narya -e 'def A := Type axiom x : Type axiom B : Type echo (x:A) -> B'
+   (x : Type) → B
+-    : Type
++    : Type^1
+   
+ 
+   $ narya -e 'def A := Type axiom x : Type axiom B : Type echo ((x:A)) -> B'
+@@ -23,5 +23,5 @@
+ 
+   $ narya -e "echo (A:Type) → (A:Type) → A"
+   (A : Type) (A′ : Type) → A′
+-    : Type
++    : Type^1
+   

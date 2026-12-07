@@ -1,0 +1,21 @@
+--- a/test/black/hdpi.t
++++ b/test/black/hdpi.t
+@@ -11,6 +11,16 @@
+   > EOF
+ 
+   $ narya hdpi.ny
+-  (x : E) ⇒ E' x.2
+-    : Type⁽ᵉ⁾ ((x : A) → A' x) ((x : B) → B' x)
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/hdpi.ny
++   6 | axiom E' : refl ((X ↦ X → Type) : Type → Type) E A' B'
++     ^ term synthesized type
++         Type^1
++       but is being checked against type
++         Type
++       unequal head terms:
++         Type^1
++       does not equal
++         Type
+   
++  [1]

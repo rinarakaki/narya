@@ -1,0 +1,46 @@
+--- a/test/black/discrete.t/run.t
++++ b/test/black/discrete.t/run.t
+@@ -76,9 +76,19 @@
+ The filtered reflexivity computes correctly when applied to an argument.
+ 
+   $ narya -parametric -direction p,rel,Br -discrete-coreflector discrete.ny -e "echo rel ♭ Type"
+-  ♭⁽ᵖ⁾ Type
+-    : Type⁽ᵖ⁾ (♭ Type) (♭ Type)
++   ￫ error[E0401]
++   ￭ command-line exec string
++   1 | echo rel ♭ Type
++     ^ term synthesized type
++         Type^1
++       but is being checked against type
++         Type
++       unequal head terms:
++         Type^1
++       does not equal
++         Type
+   
++  [1]
+ 
+ The filtered higher pi-type can be written explicitly, and refl ♭ checks
+ against it.
+@@ -143,9 +153,19 @@
+   
+ 
+   $ narya -parametric -direction p,rel,Br -discrete-coreflector discrete.ny -e "echo rel ((A : ♭| Type) ↦ ♭ A) Type"
+-  ♭⁽ᵖ⁾ Type
+-    : Type⁽ᵖ⁾ (♭ Type) (♭ Type)
++   ￫ error[E0401]
++   ￭ command-line exec string
++   1 | echo rel ((A : ♭| Type) ↦ ♭ A) Type
++     ^ term synthesized type
++         Type^1
++       but is being checked against type
++         Type
++       unequal head terms:
++         Type^1
++       does not equal
++         Type
+   
++  [1]
+ 
+   $ narya -parametric -direction p,rel,Br -discrete-coreflector discrete.ny -e "echo rel (rel ((A : ♭| Type) ↦ ♭ A))"
+   A ↦ ♭⁽ᵖᵖ⁾ A

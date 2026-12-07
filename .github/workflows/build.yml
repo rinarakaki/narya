@@ -14,7 +14,7 @@ jobs:
     - run: env CACHIX_AUTH_TOKEN=${{ secrets.CACHIX_AUTH_TOKEN }} cachix watch-exec narya -- nix develop --accept-flake-config .#proofgeneral --command dune test
   # The tests again, with Narya built to enforce universe levels by default.
   # The tests that use Type : Type change; the script checks that they are the
-  # ones it lists.
+  # ones it lists, and that they change exactly as it has recorded.
   test-universe-levels:
     runs-on: ubuntu-latest
     steps:

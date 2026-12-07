@@ -1,0 +1,189 @@
+--- a/test/black/bugs.t/run.t
++++ b/test/black/bugs.t/run.t
+@@ -702,24 +702,31 @@
+ compute a type whose boundary was permuted twice.
+ 
+   $ narya -v -parametric -direction p,rel,Br permuted_field.ny
+-   ￫ info[I0000]
+-   ￮ constant connectable defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant gHasConn defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant connectable_Br defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant connectableᵈ defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant gHasConnᵈ defined
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/permuted_field.ny
++   4 | | c .lconn.p : Br (Br Type) (Br A.0) A.2 (Br A.0) A.2 ]
++     ^ term synthesized type
++         Type^1
++       but is being checked against type
++         Type
++       unequal head terms:
++         Type^1
++       does not equal
++         Type
+   
+-   ￫ info[I0000]
+-   ￮ constant connectableᵈ_Br defined
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/permuted_field.ny
++   24 |   : ((X ↦ X → Type) : Type → Type)⁽ᵖᵖ⁾ (bA.2 .lconn) (Br B.0) B.2 (Br B.0)
++      ^ term synthesized type
++          Type^1
++        but is being checked against type
++          Type
++        unequal head terms:
++          Type^1
++        does not equal
++          Type
+   
++  [1]
+ 
+ A head variable that is a field variable of a record type declared with
+ field-variable syntax used to be displayed as unprintable, since only the
+@@ -788,25 +795,85 @@
+    ￭ $TESTCASE_ROOT/field_var_deg_type.ny
+    2 | def T : Type := sig ( X : Type, q : Id (Id Type X X) (refl X) (refl X), s : Id (Id Type C C) (refl C) (refl C), t : Id (Id (Id Type X X) (refl X) (refl X)) q s)
+      ^ term synthesized type
+-         Type⁽ᵉᵉ⁾ (Id C) (Id C) (Id C) (Id C)
++         Type^1
++       but is being checked against type
++         Type
++       unequal head terms:
++         Type^1
++       does not equal
++         Type
++  
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/field_var_deg_type.ny
++   2 | def T : Type := sig ( X : Type, q : Id (Id Type X X) (refl X) (refl X), s : Id (Id Type C C) (refl C) (refl C), t : Id (Id (Id Type X X) (refl X) (refl X)) q s)
++     ^ term synthesized type
++         Type^1
++       but is being checked against type
++         Type
++       unequal head terms:
++         Type^1
++       does not equal
++         Type
++  
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/field_var_deg_type.ny
++   2 | def T : Type := sig ( X : Type, q : Id (Id Type X X) (refl X) (refl X), s : Id (Id Type C C) (refl C) (refl C), t : Id (Id (Id Type X X) (refl X) (refl X)) q s)
++     ^ term synthesized type
++         Type^1
+        but is being checked against type
+-         Type⁽ᵉᵉ⁾ (Id X) (Id X) (Id X) (Id X)
++         Type
+        unequal head terms:
+-         C
++         Type^1
+        does not equal
+-         X
++         Type
++  
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/field_var_deg_type.ny
++   2 | def T : Type := sig ( X : Type, q : Id (Id Type X X) (refl X) (refl X), s : Id (Id Type C C) (refl C) (refl C), t : Id (Id (Id Type X X) (refl X) (refl X)) q s)
++     ^ term synthesized type
++         Type^1
++       but is being checked against type
++         Type
++       unequal head terms:
++         Type^1
++       does not equal
++         Type
++  
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/field_var_deg_type.ny
++   3 | def U (X : Type) : Type := sig ( q : Id (Id Type X X) (refl X) (refl X), s : Id (Id Type C C) (refl C) (refl C), t : Id (Id (Id Type X X) (refl X) (refl X)) q s)
++     ^ term synthesized type
++         Type^1
++       but is being checked against type
++         Type
++       unequal head terms:
++         Type^1
++       does not equal
++         Type
+   
+    ￫ error[E0401]
+    ￭ $TESTCASE_ROOT/field_var_deg_type.ny
+    3 | def U (X : Type) : Type := sig ( q : Id (Id Type X X) (refl X) (refl X), s : Id (Id Type C C) (refl C) (refl C), t : Id (Id (Id Type X X) (refl X) (refl X)) q s)
+      ^ term synthesized type
+-         Type⁽ᵉᵉ⁾ (Id C) (Id C) (Id C) (Id C)
++         Type^1
+        but is being checked against type
+-         Type⁽ᵉᵉ⁾ (Id X) (Id X) (Id X) (Id X)
++         Type
+        unequal head terms:
+-         C
++         Type^1
+        does not equal
+-         X
++         Type
++  
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/field_var_deg_type.ny
++   3 | def U (X : Type) : Type := sig ( q : Id (Id Type X X) (refl X) (refl X), s : Id (Id Type C C) (refl C) (refl C), t : Id (Id (Id Type X X) (refl X) (refl X)) q s)
++     ^ term synthesized type
++         Type^1
++       but is being checked against type
++         Type
++       unequal head terms:
++         Type^1
++       does not equal
++         Type
+   
+   [1]
+ 
+@@ -815,20 +882,28 @@
+ on a field variable is displayed on the projection.
+ 
+   $ narya -show-implicits field_var_deg_self.ny -e "about T" -e "about T'"
+-  X ↦
+-  sig (
+-    𝑥 .X : Type,
+-    𝑥 .q : Type⁽ᵉᵉᵉ⁾ {𝑥 .X} {𝑥 .X} {Id (𝑥 .X)} {𝑥 .X} {𝑥 .X} {Id (𝑥 .X)}
+-             {Id (𝑥 .X)} {Id (𝑥 .X)} (𝑥 .X)⁽ᵉᵉ⁾ {𝑥 .X} {𝑥 .X} {Id (𝑥 .X)}
+-             {𝑥 .X} {𝑥 .X} {Id (𝑥 .X)} {Id (𝑥 .X)} {Id (𝑥 .X)} (𝑥 .X)⁽ᵉᵉ⁾
+-             {Id (𝑥 .X)} {Id (𝑥 .X)} (𝑥 .X)⁽ᵉᵉ⁾ {Id (𝑥 .X)} {Id (𝑥 .X)}
+-             (𝑥 .X)⁽ᵉᵉ⁾ (𝑥 .X)⁽ᵉᵉ⁾ (𝑥 .X)⁽ᵉᵉ⁾ )
+-    : (X : Type) → Type
+-  
+-  sig (
+-    X : Type,
+-    q : Type⁽ᵉᵉᵉ⁾ {X} {X} {Id X} {X} {X} {Id X} {Id X} {Id X} X⁽ᵉᵉ⁾ {X} {X}
+-          {Id X} {X} {X} {Id X} {Id X} {Id X} X⁽ᵉᵉ⁾ {Id X} {Id X} X⁽ᵉᵉ⁾
+-          {Id X} {Id X} X⁽ᵉᵉ⁾ X⁽ᵉᵉ⁾ X⁽ᵉᵉ⁾ )
+-    : Type
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/field_var_deg_self.ny
++   2 |   X : Type,
++     ^ term synthesized type
++         Type^1
++       but is being checked against type
++         Type
++       unequal head terms:
++         Type^1
++       does not equal
++         Type
+   
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/field_var_deg_self.ny
++   6 |   X : Type,
++     ^ term synthesized type
++         Type^1
++       but is being checked against type
++         Type
++       unequal head terms:
++         Type^1
++       does not equal
++         Type
++  
++  [1]

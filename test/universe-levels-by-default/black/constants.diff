@@ -1,0 +1,280 @@
+--- a/test/black/constants.t/run.t
++++ b/test/black/constants.t/run.t
+@@ -1,36 +1,15 @@
+   $ narya -v constants.ny
+-   ￫ info[I0000]
+-   ￮ constant CN defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant zero defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant one defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant two defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant three defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant four defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant one_eq defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant cplus defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant cplus_one_one_eq_two defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant ctimes defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant ctimes_two_two_eq_four defined
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/constants.ny
++   2 | def CN : Type ≔ (A : Type) → (A → A) → (A → A)
++     ^ term synthesized type
++         Type^1
++       but is being checked against type
++         Type
++       unequal head terms:
++         Type^1
++       does not equal
++         Type
+   
+    ￫ info[I0000]
+    ￮ constant Σ defined
+@@ -38,12 +17,6 @@
+    ￫ info[I0000]
+    ￮ constant zero_zero defined
+   
+-   ￫ info[I0000]
+-   ￮ constant zero_zero_fst_eq_zero defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant zero_zero_snd_eq_zero defined
+-  
+    ￫ info[I0001]
+    ￮ axiom A assumed
+   
+@@ -75,36 +48,15 @@
+    ￮ constant zero_zero' defined
+   
+    ￫ info[I0000]
+-   ￮ constant zero_zero_eq_zero_zero' defined
+-  
+-   ￫ info[I0000]
+    ￮ constant Stream defined
+   
+    ￫ info[I0000]
+    ￮ constant zeros defined
+   
+    ￫ info[I0000]
+-   ￮ constant zeros_first_term_eq_zero defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant zeros_second_term_eq_zero defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant zeros_third_term_eq_zero defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant zeros_fourth_term_eq_zero defined
+-  
+-   ￫ info[I0000]
+    ￮ constant nats defined
+   
+    ￫ info[I0000]
+-   ￮ constant nats_zero_third_term_eq_two defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant nats_zero_fifth_term_eq_four defined
+-  
+-   ￫ info[I0000]
+    ￮ constant ∞eta defined
+   
+    ￫ info[I0000]
+@@ -242,8 +194,17 @@
+    ￫ info[I0000]
+    ￮ constant mtchbd0'' defined
+   
+-   ￫ info[I0000]
+-   ￮ constant mtchtup defined
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/constants.ny
++   176 | def mtchtup : ℕ → Σ Type (X ↦ (X → X)) ≔ n ↦ (
++       ^ term synthesized type
++           Type^1
++         but is being checked against type
++           Type
++         unequal head terms:
++           Type^1
++         does not equal
++           Type
+   
+    ￫ info[I0000]
+    ￮ constant mtchtup2 defined
+@@ -269,83 +230,108 @@
+    ￫ info[I0000]
+    ￮ constant coconcat defined
+   
++  [1]
+   $ narya constants.ny -e "def one_eq_zero : Id CN one zero := refl one" 
+    ￫ error[E0401]
+-   ￭ command-line exec string
+-   1 | def one_eq_zero : Id CN one zero := refl one
++   ￭ $TESTCASE_ROOT/constants.ny
++   2 | def CN : Type ≔ (A : Type) → (A → A) → (A → A)
+      ^ term synthesized type
+-         {A₀ : Type} {A₁ : Type} (A₂ : Type⁽ᵉ⁾ A₀ A₁) {𝑥₀ : A₀ → A₀} {𝑥₁ : A₁ → A₁}
+-         (𝑥₂ : {𝑦₀ : A₀} {𝑦₁ : A₁} (𝑦₂ : A₂ 𝑦₀ 𝑦₁) →⁽ᵉ⁾ A₂ (𝑥₀ 𝑦₀) (𝑥₁ 𝑦₁)) {𝑦₀ : A₀}
+-         {𝑦₁ : A₁} (𝑦₂ : A₂ 𝑦₀ 𝑦₁)
+-         →⁽ᵉ⁾ A₂ (𝑥₀ 𝑦₀) (𝑥₁ 𝑦₁)
++         Type^1
+        but is being checked against type
+-         {A₀ : Type} {A₁ : Type} (A₂ : Type⁽ᵉ⁾ A₀ A₁) {𝑥₀ : A₀ → A₀} {𝑥₁ : A₁ → A₁}
+-         (𝑥₂ : {𝑦₀ : A₀} {𝑦₁ : A₁} (𝑦₂ : A₂ 𝑦₀ 𝑦₁) →⁽ᵉ⁾ A₂ (𝑥₀ 𝑦₀) (𝑥₁ 𝑦₁)) {𝑦₀ : A₀}
+-         {𝑦₁ : A₁} (𝑦₂ : A₂ 𝑦₀ 𝑦₁)
+-         →⁽ᵉ⁾ A₂ (𝑥₀ 𝑦₀) 𝑦₁
+-       unequal head variables:
+-         𝑥
++         Type
++       unequal head terms:
++         Type^1
+        does not equal
+-         𝑦
++         Type
++  
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/constants.ny
++   176 | def mtchtup : ℕ → Σ Type (X ↦ (X → X)) ≔ n ↦ (
++       ^ term synthesized type
++           Type^1
++         but is being checked against type
++           Type
++         unequal head terms:
++           Type^1
++         does not equal
++           Type
+   
+   [1]
+   $ narya constants.ny -e "def cplus_one_two_eq_two : Id CN (cplus one two) two := refl two"
+    ￫ error[E0401]
+-   ￭ command-line exec string
+-   1 | def cplus_one_two_eq_two : Id CN (cplus one two) two := refl two
++   ￭ $TESTCASE_ROOT/constants.ny
++   2 | def CN : Type ≔ (A : Type) → (A → A) → (A → A)
+      ^ term synthesized type
+-         {A₀ : Type} {A₁ : Type} (A₂ : Type⁽ᵉ⁾ A₀ A₁) {𝑥₀ : A₀ → A₀} {𝑥₁ : A₁ → A₁}
+-         (𝑥₂ : {𝑦₀ : A₀} {𝑦₁ : A₁} (𝑦₂ : A₂ 𝑦₀ 𝑦₁) →⁽ᵉ⁾ A₂ (𝑥₀ 𝑦₀) (𝑥₁ 𝑦₁)) {𝑦₀ : A₀}
+-         {𝑦₁ : A₁} (𝑦₂ : A₂ 𝑦₀ 𝑦₁)
+-         →⁽ᵉ⁾ A₂ (𝑥₀ (𝑥₀ 𝑦₀)) (𝑥₁ (𝑥₁ 𝑦₁))
++         Type^1
+        but is being checked against type
+-         {A₀ : Type} {A₁ : Type} (A₂ : Type⁽ᵉ⁾ A₀ A₁) {𝑥₀ : A₀ → A₀} {𝑥₁ : A₁ → A₁}
+-         (𝑥₂ : {𝑦₀ : A₀} {𝑦₁ : A₁} (𝑦₂ : A₂ 𝑦₀ 𝑦₁) →⁽ᵉ⁾ A₂ (𝑥₀ 𝑦₀) (𝑥₁ 𝑦₁)) {𝑦₀ : A₀}
+-         {𝑦₁ : A₁} (𝑦₂ : A₂ 𝑦₀ 𝑦₁)
+-         →⁽ᵉ⁾ A₂ (𝑥₀ (𝑥₀ (𝑥₀ 𝑦₀))) (𝑥₁ (𝑥₁ 𝑦₁))
+-       unequal head variables:
+-         𝑦
++         Type
++       unequal head terms:
++         Type^1
+        does not equal
+-         𝑥
++         Type
++  
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/constants.ny
++   176 | def mtchtup : ℕ → Σ Type (X ↦ (X → X)) ≔ n ↦ (
++       ^ term synthesized type
++           Type^1
++         but is being checked against type
++           Type
++         unequal head terms:
++           Type^1
++         does not equal
++           Type
+   
+   [1]
+   $ narya constants.ny -e "def ∞eta_bisim' : Id (Stream A → Stream A) (s ↦ s) (s ↦ ∞eta s) ≔ refl (s ↦ ∞eta s)"
+    ￫ error[E0401]
+-   ￭ command-line exec string
+-   1 | def ∞eta_bisim' : Id (Stream A → Stream A) (s ↦ s) (s ↦ ∞eta s) ≔ refl (s ↦ ∞eta s)
++   ￭ $TESTCASE_ROOT/constants.ny
++   2 | def CN : Type ≔ (A : Type) → (A → A) → (A → A)
+      ^ term synthesized type
+-         {𝑥₀ : Stream A} {𝑥₁ : Stream A} (𝑥₂ : Stream⁽ᵉ⁾ (Id A) 𝑥₀ 𝑥₁)
+-         →⁽ᵉ⁾ Stream⁽ᵉ⁾ (Id A) (∞eta 𝑥₀) (∞eta 𝑥₁)
++         Type^1
+        but is being checked against type
+-         {𝑥₀ : Stream A} {𝑥₁ : Stream A} (𝑥₂ : Stream⁽ᵉ⁾ (Id A) 𝑥₀ 𝑥₁)
+-         →⁽ᵉ⁾ Stream⁽ᵉ⁾ (Id A) 𝑥₀ (∞eta 𝑥₁)
++         Type
+        unequal head terms:
+-         ∞eta
++         Type^1
+        does not equal
+-         𝑥
++         Type
++  
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/constants.ny
++   176 | def mtchtup : ℕ → Σ Type (X ↦ (X → X)) ≔ n ↦ (
++       ^ term synthesized type
++           Type^1
++         but is being checked against type
++           Type
++         unequal head terms:
++           Type^1
++         does not equal
++           Type
+   
+   [1]
+   $ narya constants.ny -e "def refl_nat_eq_sample : Id (ℕ → Id ((x:A)→B x) f f) (refl_nat_f) (refl_nat_f_cube) ≔ refl refl_nat_f"
+    ￫ error[E0401]
+-   ￭ command-line exec string
+-   1 | def refl_nat_eq_sample : Id (ℕ → Id ((x:A)→B x) f f) (refl_nat_f) (refl_nat_f_cube) ≔ refl refl_nat_f
++   ￭ $TESTCASE_ROOT/constants.ny
++   2 | def CN : Type ≔ (A : Type) → (A → A) → (A → A)
+      ^ term synthesized type
+-         {𝑥₀ : ℕ} {𝑥₁ : ℕ} (𝑥₂ : ℕ⁽ᵉ⁾ 𝑥₀ 𝑥₁)
+-         →⁽ᵉ⁾ {x₀₀ : A} {x₀₁ : A} {x₀₂ : Id A x₀₀ x₀₁} {x₁₀ : A} {x₁₁ : A}
+-              {x₁₂ : Id A x₁₀ x₁₁} {x₂₀ : Id A x₀₀ x₁₀} {x₂₁ : Id A x₀₁ x₁₁}
+-              (x₂₂ : A⁽ᵉᵉ⁾ x₀₂ x₁₂ x₂₀ x₂₁)
+-              →⁽ᵉᵉ⁾ B⁽ᵉᵉ⁾ x₂₂ (ap f x₀₂) (ap f x₁₂) (refl_nat_f 𝑥₀ x₂₀)
+-                      (refl_nat_f 𝑥₁ x₂₁)
++         Type^1
+        but is being checked against type
+-         {𝑥₀ : ℕ} {𝑥₁ : ℕ} (𝑥₂ : ℕ⁽ᵉ⁾ 𝑥₀ 𝑥₁)
+-         →⁽ᵉ⁾ {x₀₀ : A} {x₀₁ : A} {x₀₂ : Id A x₀₀ x₀₁} {x₁₀ : A} {x₁₁ : A}
+-              {x₁₂ : Id A x₁₀ x₁₁} {x₂₀ : Id A x₀₀ x₁₀} {x₂₁ : Id A x₀₁ x₁₁}
+-              (x₂₂ : A⁽ᵉᵉ⁾ x₀₂ x₁₂ x₂₀ x₂₁)
+-              →⁽ᵉᵉ⁾ B⁽ᵉᵉ⁾ x₂₂ (ap f x₀₂) (ap f x₁₂) (refl_nat_f 𝑥₀ x₂₀)
+-                      (refl_nat_f_cube 𝑥₁ x₂₁)
+-       unequal head constants:
+-         refl_nat_f
++         Type
++       unequal head terms:
++         Type^1
+        does not equal
+-         refl_nat_f_cube
++         Type
++  
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/constants.ny
++   176 | def mtchtup : ℕ → Σ Type (X ↦ (X → X)) ≔ n ↦ (
++       ^ term synthesized type
++           Type^1
++         but is being checked against type
++           Type
++         unequal head terms:
++           Type^1
++         does not equal
++           Type
+   
+   [1]

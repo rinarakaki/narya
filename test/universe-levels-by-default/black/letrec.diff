@@ -1,0 +1,30 @@
+--- a/test/black/letrec.t
++++ b/test/black/letrec.t
+@@ -62,15 +62,19 @@
+   > EOF
+ 
+   $ narya -v letrec-ty.ny -e "echo ℕadder .plus (ℕadder .one) (ℕadder .one)"
+-   ￫ info[I0000]
+-   ￮ constant adder defined
+-  
+-   ￫ info[I0000]
+-   ￮ constant ℕadder defined
+-  
+-  2
+-    : ℕadder._ℕ
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/letrec-ty.ny
++   1 | def adder : Type ≔ sig (t : Type, one : t, plus : t → t → t)
++     ^ term synthesized type
++         Type^1
++       but is being checked against type
++         Type
++       unequal head terms:
++         Type^1
++       does not equal
++         Type
+   
++  [1]
+ 
+ Local mutually recursive definitions
+ 

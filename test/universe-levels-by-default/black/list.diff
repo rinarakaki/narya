@@ -1,0 +1,51 @@
+--- a/test/black/list.t/run.t
++++ b/test/black/list.t/run.t
+@@ -26,8 +26,41 @@
+    ￫ info[I0000]
+    ￮ constant indty' defined
+   
+-   ￫ info[I0000]
+-   ￮ constant indty_eq_indty' defined
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/list.ny
++   29 | def indty_eq_indty' : Id Type indty indty' ≔ refl indty
++      ^ term synthesized type
++          Type^1
++        but is being checked against type
++          Type
++        unequal head terms:
++          Type^1
++        does not equal
++          Type
++  
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/list.ny
++   29 | def indty_eq_indty' : Id Type indty indty' ≔ refl indty
++      ^ term synthesized type
++          Type^1
++        but is being checked against type
++          Type
++        unequal head terms:
++          Type^1
++        does not equal
++          Type
++  
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/list.ny
++   29 | def indty_eq_indty' : Id Type indty indty' ≔ refl indty
++      ^ term synthesized type
++          Type^1
++        but is being checked against type
++          Type
++        unequal head terms:
++          Type^1
++        does not equal
++          Type
+   
+    ￫ info[I0000]
+    ￮ constant concat defined
+@@ -71,3 +104,4 @@
+    ￫ info[I0000]
+    ￮ constant concatassoc defined
+   
++  [1]

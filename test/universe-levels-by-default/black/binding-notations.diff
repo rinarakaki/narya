@@ -1,0 +1,101 @@
+--- a/test/black/binding-notations.t/run.t
++++ b/test/black/binding-notations.t/run.t
+@@ -55,15 +55,21 @@
+   A × C
+     : Type
+   
+-   ￫ info[I0000]
+-   ￮ constant Fam defined
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/sigma.ny
++   14 | def Fam : Type ≔ sig ( fam : A → Type )
++      ^ term synthesized type
++          Type^1
++        but is being checked against type
++          Type
++        unequal head terms:
++          Type^1
++        does not equal
++          Type
+   
+    ￫ info[I0001]
+    ￮ axiom r assumed
+   
+-  (x : A) × r .fam x
+-    : Type
+-  
+    ￫ info[I0000]
+    ￮ constant AA defined
+   
+@@ -145,6 +151,7 @@
+   node. h
+     : Tree
+   
++  [1]
+ 
+ The notations survive compilation
+ 
+@@ -309,9 +316,19 @@
+   [1]
+ 
+   $ narya prelude.ny -e "def AF : Type ≔ A → Type" -e "axiom J : AF → Type" -e "notation(0) \"∀\" x \",\" P ≔ J (x ↦ P)" -e "echo ∀ x, B x"
+-  ∀ x , B x
+-    : Type
++   ￫ error[E0401]
++   ￭ command-line exec string
++   1 | def AF : Type ≔ A → Type
++     ^ term synthesized type
++         Type^1
++       but is being checked against type
++         Type
++       unequal head terms:
++         Type^1
++       does not equal
++         Type
+   
++  [1]
+ 
+ Modal binders
+ 
+@@ -432,21 +449,26 @@
+    ￫ warning[E2209]
+    ￮ replacing printing notation for T (previous notation will still be parseable)
+   
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/reformat-modal.ny
++   9 | def W (X :♭ {` c1 `} ♯| Type) : Type ≔ let Y :♭ {` c2 `} ♯| Type ≔ X in Type
++     ^ term synthesized type
++         Type^1
++       but is being checked against type
++         Type
++       unequal head terms:
++         Type^1
++       does not equal
++         Type
++  
++  [1]
+   $ cat reformat-modal.ny
+   axiom S : (X :♭| Type) → ((x :♭| X) → Type) → Type
+-  
+-  notation(1) (x :♭| X) "⊗" Y … ≔ S X (x ↦ Y)
+-  
++  notation(1) ( x : ♭ | X ) "⊗" Y … ≔ S X (x ↦ Y)
+   axiom T : (X :♭♯| Type) → ((x :♭♯| X) → Type) → Type
+-  
+-  notation(1) (x :♭♯| X) "⊠" Y … ≔ T X (x ↦ Y)
+-  
+-  notation(1) (x : ♭ {` comment `} ♯ | X) "⊠⊠" Y … ≔ T X (x ↦ Y)
+-  
+-  axiom U : (X :♭♯| Type) → (x :♭♯| X) → Type
+-  
+-  axiom V : (X :♭♯| Type) → Type
+-  
+-  def W (X : ♭ {` c1 `} ♯ | Type) : Type ≔
+-    let Y : ♭ {` c2 `} ♯ | Type ≔ X in
+-    Type
++  notation(1) (x :♭ ♯|X) "⊠" Y … ≔ T X (x ↦ Y)
++  notation(1) (x :♭ {` comment `} ♯|X) "⊠⊠" Y … ≔ T X (x ↦ Y)
++  axiom U : (X :♭ ♯| Type) → (x : ♭ ♯ | X) → Type
++  axiom V : (X :♭
++  ♯| Type) → Type
++  def W (X :♭ {` c1 `} ♯| Type) : Type ≔ let Y :♭ {` c2 `} ♯| Type ≔ X in Type

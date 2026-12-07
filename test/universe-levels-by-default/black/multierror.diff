@@ -1,0 +1,739 @@
+--- a/test/black/multierror.t
++++ b/test/black/multierror.t
+@@ -670,17 +670,10 @@
+    ￫ info[I0001]
+    ￮ axiom a assumed
+   
+-   ￫ error[E0401]
++   ￫ error[E0406]
+    ￭ $TESTCASE_ROOT/multierr.ny
+    3 | echo a a : a
+-     ^ term synthesized type
+-         A
+-       but is being checked against type
+-         Type
+-       unequal head terms:
+-         A
+-       does not equal
+-         Type
++     ^ expected a type, got a term of type A
+   
+    ￫ error[E0701]
+    ￭ $TESTCASE_ROOT/multierr.ny
+@@ -706,17 +699,10 @@
+    ￫ info[I0001]
+    ￮ axiom a assumed
+   
+-   ￫ error[E0401]
++   ￫ error[E0406]
+    ￭ $TESTCASE_ROOT/multierr.ny
+    3 | def foo : A ≔ (a, a) : a
+-     ^ term synthesized type
+-         A
+-       but is being checked against type
+-         Type
+-       unequal head terms:
+-         A
+-       does not equal
+-         Type
++     ^ expected a type, got a term of type A
+   
+    ￫ error[E0900]
+    ￭ $TESTCASE_ROOT/multierr.ny
+@@ -951,11 +937,11 @@
+    ￭ command-line exec string
+    1 | def t3 : prod (P false.) Bool ≔ ((q : P true.), Type)
+      ^ term synthesized type
+-         Type
++         Type^1
+        but is being checked against type
+          Bool
+        unequal head terms:
+-         Type
++         Type^1
+        does not equal
+          Bool
+   
+@@ -993,20 +979,20 @@
+ If the ascribed type itself has an error, the term is checked against the checking type instead, so that its errors are also reported.  This applies even when the error in the ascription is inside a part, like a record field, that accumulates its errors.
+ 
+   $ narya ascmismatch.ny -e 'def t5 : Bool ≔ (Type : sig (x : Bool, y : true.))'
+-   ￫ error[E1000]
++   ￫ error[E0406]
+    ￭ command-line exec string
+    1 | def t5 : Bool ≔ (Type : sig (x : Bool, y : true.))
+-     ^ non-datatype Type has no constructor named true
++     ^ expected a type, got a constructor
+   
+    ￫ error[E0401]
+    ￭ command-line exec string
+    1 | def t5 : Bool ≔ (Type : sig (x : Bool, y : true.))
+      ^ term synthesized type
+-         Type
++         Type^1
+        but is being checked against type
+          Bool
+        unequal head terms:
+-         Type
++         Type^1
+        does not equal
+          Bool
+   
+@@ -1039,11 +1025,11 @@
+    ￭ command-line exec string
+    1 | def f (b : Bool) : Bool → Bool ≔ match b [ true. ↦ [ ] | false. ↦ x ↦ Type ]
+      ^ term synthesized type
+-         Type
++         Type^1
+        but is being checked against type
+          Bool
+        unequal head terms:
+-         Type
++         Type^1
+        does not equal
+          Bool
+   
+@@ -1517,11 +1503,11 @@
+    ￭ command-line exec string
+    1 | def f : A ≔ true. and g : A ≔ f and h : A ≔ Type
+      ^ term synthesized type
+-         Type
++         Type^1
+        but is being checked against type
+          A
+        unequal head terms:
+-         Type
++         Type^1
+        does not equal
+          A
+   
+@@ -1532,11 +1518,11 @@
+    ￭ command-line exec string
+    1 | def f : Bool ≔ Type and g : P f ≔ a and h : A ≔ Type
+      ^ term synthesized type
+-         Type
++         Type^1
+        but is being checked against type
+          Bool
+        unequal head terms:
+-         Type
++         Type^1
+        does not equal
+          Bool
+   
+@@ -1544,11 +1530,11 @@
+    ￭ command-line exec string
+    1 | def f : Bool ≔ Type and g : P f ≔ a and h : A ≔ Type
+      ^ term synthesized type
+-         Type
++         Type^1
+        but is being checked against type
+          A
+        unequal head terms:
+-         Type
++         Type^1
+        does not equal
+          A
+   
+@@ -1557,44 +1543,30 @@
+ If its type fails, then anything that uses its type fails silently.  But its type still records its parameters, so an application of it still checks its arguments.  And its term is still checked, against the failed type, so that errors in the parts of the term that don't need to inspect that type are reported.
+ 
+   $ narya failed.ny -e 'def f : a ≔ a and g : f ≔ a and h : A ≔ Type'
+-   ￫ error[E0401]
++   ￫ error[E0406]
+    ￭ command-line exec string
+    1 | def f : a ≔ a and g : f ≔ a and h : A ≔ Type
+-     ^ term synthesized type
+-         A
+-       but is being checked against type
+-         Type
+-       unequal head terms:
+-         A
+-       does not equal
+-         Type
++     ^ expected a type, got a term of type A
+   
+    ￫ error[E0401]
+    ￭ command-line exec string
+    1 | def f : a ≔ a and g : f ≔ a and h : A ≔ Type
+      ^ term synthesized type
+-         Type
++         Type^1
+        but is being checked against type
+          A
+        unequal head terms:
+-         Type
++         Type^1
+        does not equal
+          A
+   
+   [1]
+ 
+   $ narya failed.ny -e 'def f (x : Bool) : a ≔ match x [ true. ↦ a | false. ↦ a a ] and g : A ≔ f Type and h : A ≔ Type'
+-   ￫ error[E0401]
++   ￫ error[E0406]
+    ￭ command-line exec string
+    1 | def f (x : Bool) : a ≔ match x [ true. ↦ a | false. ↦ a a ] and g : A ≔ f Type and h : A ≔ Type
+-     ^ term synthesized type
+-         A
+-       but is being checked against type
+-         Type
+-       unequal head terms:
+-         A
+-       does not equal
+-         Type
++     ^ expected a type, got a term of type A
+   
+    ￫ error[E0701]
+    ￭ command-line exec string
+@@ -1609,11 +1581,11 @@
+    ￭ command-line exec string
+    1 | def f (x : Bool) : a ≔ match x [ true. ↦ a | false. ↦ a a ] and g : A ≔ f Type and h : A ≔ Type
+      ^ term synthesized type
+-         Type
++         Type^1
+        but is being checked against type
+          Bool
+        unequal head terms:
+-         Type
++         Type^1
+        does not equal
+          Bool
+   
+@@ -1621,11 +1593,11 @@
+    ￭ command-line exec string
+    1 | def f (x : Bool) : a ≔ match x [ true. ↦ a | false. ↦ a a ] and g : A ≔ f Type and h : A ≔ Type
+      ^ term synthesized type
+-         Type
++         Type^1
+        but is being checked against type
+          A
+        unequal head terms:
+-         Type
++         Type^1
+        does not equal
+          A
+   
+@@ -1650,11 +1622,11 @@
+    ￭ command-line exec string
+    1 | def f ≔ (a : Bool) and h : A ≔ Type
+      ^ term synthesized type
+-         Type
++         Type^1
+        but is being checked against type
+          A
+        unequal head terms:
+-         Type
++         Type^1
+        does not equal
+          A
+   
+@@ -1677,11 +1649,11 @@
+    ￭ command-line exec string
+    1 | def f (x : Bool) ≔ (a : Bool) and g : A ≔ f Type and h : A ≔ Type
+      ^ term synthesized type
+-         Type
++         Type^1
+        but is being checked against type
+          Bool
+        unequal head terms:
+-         Type
++         Type^1
+        does not equal
+          Bool
+   
+@@ -1701,11 +1673,11 @@
+    ￭ command-line exec string
+    1 | def f (x : Bool) ≔ (a : Bool) and g : A ≔ f Type and h : A ≔ Type
+      ^ term synthesized type
+-         Type
++         Type^1
+        but is being checked against type
+          A
+        unequal head terms:
+-         Type
++         Type^1
+        does not equal
+          A
+   
+@@ -1745,39 +1717,25 @@
+    ￫ info[I0000]
+    ￮ constant g defined
+   
+-   ￫ error[E0401]
++   ￫ error[E0406]
+    ￭ $TESTCASE_ROOT/cmds.ny
+    7 | axiom b : a
+-     ^ term synthesized type
+-         A
+-       but is being checked against type
+-         Type
+-       unequal head terms:
+-         A
+-       does not equal
+-         Type
++     ^ expected a type, got a term of type A
+   
+-   ￫ error[E0401]
++   ￫ error[E0406]
+    ￭ $TESTCASE_ROOT/cmds.ny
+    9 | axiom c (x : Bool) : a
+-     ^ term synthesized type
+-         A
+-       but is being checked against type
+-         Type
+-       unequal head terms:
+-         A
+-       does not equal
+-         Type
++     ^ expected a type, got a term of type A
+   
+    ￫ error[E0401]
+    ￭ $TESTCASE_ROOT/cmds.ny
+    10 | def m : A ≔ c Type
+       ^ term synthesized type
+-          Type
++          Type^1
+         but is being checked against type
+           Bool
+         unequal head terms:
+-          Type
++          Type^1
+         does not equal
+           Bool
+   
+@@ -1785,11 +1743,11 @@
+    ￭ $TESTCASE_ROOT/cmds.ny
+    11 | def k : A ≔ Type
+       ^ term synthesized type
+-          Type
++          Type^1
+         but is being checked against type
+           A
+         unequal head terms:
+-          Type
++          Type^1
+         does not equal
+           A
+   
+@@ -1958,17 +1916,10 @@
+   [1]
+ 
+   $ narya let.ny -e 'def t : A ≔ let x : b ≔ a in (b : A)'
+-   ￫ error[E0401]
++   ￫ error[E0406]
+    ￭ command-line exec string
+    1 | def t : A ≔ let x : b ≔ a in (b : A)
+-     ^ term synthesized type
+-         B
+-       but is being checked against type
+-         Type
+-       unequal head terms:
+-         B
+-       does not equal
+-         Type
++     ^ expected a type, got a term of type B
+   
+    ￫ error[E0401]
+    ￭ command-line exec string
+@@ -2157,38 +2108,14 @@
+    ￭ command-line exec string
+    1 | def D : Type ≔ data [ c. (X : Type) (x : X) (f : Id X x x → A) (y : A) ]  def d : D ≔ c. a b (e ↦ b) b
+      ^ term synthesized type
+-         A
++         Type^1
+        but is being checked against type
+          Type
+        unequal head terms:
+-         A
++         Type^1
+        does not equal
+          Type
+   
+-   ￫ error[E0401]
+-   ￭ command-line exec string
+-   1 | def D : Type ≔ data [ c. (X : Type) (x : X) (f : Id X x x → A) (y : A) ]  def d : D ≔ c. a b (e ↦ b) b
+-     ^ term synthesized type
+-         B
+-       but is being checked against type
+-         A
+-       unequal head constants:
+-         B
+-       does not equal
+-         A
+-  
+-   ￫ error[E0401]
+-   ￭ command-line exec string
+-   1 | def D : Type ≔ data [ c. (X : Type) (x : X) (f : Id X x x → A) (y : A) ]  def d : D ≔ c. a b (e ↦ b) b
+-     ^ term synthesized type
+-         B
+-       but is being checked against type
+-         A
+-       unequal head constants:
+-         B
+-       does not equal
+-         A
+-  
+   [1]
+ 
+ Comparing a failed value with a constructor also fails silently, even where the resulting error message wouldn't display the failed value.
+@@ -2335,17 +2262,10 @@
+ A variable whose type fails to typecheck has a failed type, so checking its value against it fails silently (although a synthesizing value is still synthesized), and the later types, values, and parts of the body that need to inspect it fail silently, while the others can still be checked.
+ 
+   $ narya let.ny -e 'axiom h : A → A → A' -e 'def t : A ≔ let rec x : b ≔ a and y : x ≔ a and z : A ≔ (b : A) in h x (b : A)'
+-   ￫ error[E0401]
++   ￫ error[E0406]
+    ￭ command-line exec string
+    1 | def t : A ≔ let rec x : b ≔ a and y : x ≔ a and z : A ≔ (b : A) in h x (b : A)
+-     ^ term synthesized type
+-         B
+-       but is being checked against type
+-         Type
+-       unequal head terms:
+-         B
+-       does not equal
+-         Type
++     ^ expected a type, got a term of type B
+   
+    ￫ error[E0401]
+    ￭ command-line exec string
+@@ -2376,94 +2296,45 @@
+ If some parameters of a definition or axiom fail to typecheck, the later parameters and the type are still checked, although those that use the failed parameters fail silently.
+ 
+   $ narya let.ny -e 'def t (x : b) (y : x) (z : a) : b ≔ a  axiom u (x : b) (z : a) : b  echo t'
+-   ￫ error[E0401]
++   ￫ error[E0406]
+    ￭ command-line exec string
+    1 | def t (x : b) (y : x) (z : a) : b ≔ a  axiom u (x : b) (z : a) : b  echo t
+-     ^ term synthesized type
+-         B
+-       but is being checked against type
+-         Type
+-       unequal head terms:
+-         B
+-       does not equal
+-         Type
++     ^ expected a type, got a term of type B
+   
+-   ￫ error[E0401]
++   ￫ error[E0406]
+    ￭ command-line exec string
+    1 | def t (x : b) (y : x) (z : a) : b ≔ a  axiom u (x : b) (z : a) : b  echo t
+-     ^ term synthesized type
+-         A
+-       but is being checked against type
+-         Type
+-       unequal head terms:
+-         A
+-       does not equal
+-         Type
++     ^ expected a type, got a term of type A
+   
+-   ￫ error[E0401]
++   ￫ error[E0406]
+    ￭ command-line exec string
+    1 | def t (x : b) (y : x) (z : a) : b ≔ a  axiom u (x : b) (z : a) : b  echo t
+-     ^ term synthesized type
+-         B
+-       but is being checked against type
+-         Type
+-       unequal head terms:
+-         B
+-       does not equal
+-         Type
++     ^ expected a type, got a term of type B
+   
+-   ￫ error[E0401]
++   ￫ error[E0406]
+    ￭ command-line exec string
+    1 | def t (x : b) (y : x) (z : a) : b ≔ a  axiom u (x : b) (z : a) : b  echo t
+-     ^ term synthesized type
+-         B
+-       but is being checked against type
+-         Type
+-       unequal head terms:
+-         B
+-       does not equal
+-         Type
++     ^ expected a type, got a term of type B
+   
+-   ￫ error[E0401]
++   ￫ error[E0406]
+    ￭ command-line exec string
+    1 | def t (x : b) (y : x) (z : a) : b ≔ a  axiom u (x : b) (z : a) : b  echo t
+-     ^ term synthesized type
+-         A
+-       but is being checked against type
+-         Type
+-       unequal head terms:
+-         A
+-       does not equal
+-         Type
++     ^ expected a type, got a term of type A
+   
+-   ￫ error[E0401]
++   ￫ error[E0406]
+    ￭ command-line exec string
+    1 | def t (x : b) (y : x) (z : a) : b ≔ a  axiom u (x : b) (z : a) : b  echo t
+-     ^ term synthesized type
+-         B
+-       but is being checked against type
+-         Type
+-       unequal head terms:
+-         B
+-       does not equal
+-         Type
++     ^ expected a type, got a term of type B
+   
+   [1]
+ 
+ The term of a definition with a failed parameter is also checked, in a context where the failed parameters are variables of failed type, so that only the parts of it that need to inspect their types fail silently.  This works across matches, let-bindings, and canonical types too.
+ 
+   $ narya let.ny -e 'def f (x : a) (n : Bool) : A ≔ match n [ true. ↦ b | false. ↦ x ]  def g (x : a) : Bool → A ≔ let rec h : Bool → A ≔ [ true. ↦ b | false. ↦ x ] in h  def S (x : a) : Type ≔ sig (y : x, z : b)'
+-   ￫ error[E0401]
++   ￫ error[E0406]
+    ￭ command-line exec string
+    1 | def f (x : a) (n : Bool) : A ≔ match n [ true. ↦ b | false. ↦ x ]  def g (x : a) : Bool → A ≔ let rec h : Bool → A ≔ [ true. ↦ b | false. ↦ x ] in h  def S (x : a) : Type ≔ sig (y : x, z : b)
+-     ^ term synthesized type
+-         A
+-       but is being checked against type
+-         Type
+-       unequal head terms:
+-         A
+-       does not equal
+-         Type
++     ^ expected a type, got a term of type A
+   
+    ￫ error[E0401]
+    ￭ command-line exec string
+@@ -2477,17 +2348,10 @@
+        does not equal
+          A
+   
+-   ￫ error[E0401]
++   ￫ error[E0406]
+    ￭ command-line exec string
+    1 | def f (x : a) (n : Bool) : A ≔ match n [ true. ↦ b | false. ↦ x ]  def g (x : a) : Bool → A ≔ let rec h : Bool → A ≔ [ true. ↦ b | false. ↦ x ] in h  def S (x : a) : Type ≔ sig (y : x, z : b)
+-     ^ term synthesized type
+-         A
+-       but is being checked against type
+-         Type
+-       unequal head terms:
+-         A
+-       does not equal
+-         Type
++     ^ expected a type, got a term of type A
+   
+    ￫ error[E0401]
+    ￭ command-line exec string
+@@ -2501,17 +2365,10 @@
+        does not equal
+          A
+   
+-   ￫ error[E0401]
++   ￫ error[E0406]
+    ￭ command-line exec string
+    1 | def f (x : a) (n : Bool) : A ≔ match n [ true. ↦ b | false. ↦ x ]  def g (x : a) : Bool → A ≔ let rec h : Bool → A ≔ [ true. ↦ b | false. ↦ x ] in h  def S (x : a) : Type ≔ sig (y : x, z : b)
+-     ^ term synthesized type
+-         A
+-       but is being checked against type
+-         Type
+-       unequal head terms:
+-         A
+-       does not equal
+-         Type
++     ^ expected a type, got a term of type A
+   
+    ￫ error[E0401]
+    ￭ command-line exec string
+@@ -2542,34 +2399,20 @@
+        does not equal
+          A
+   
+-   ￫ error[E0401]
++   ￫ error[E0406]
+    ￭ command-line exec string
+    1 | axiom P : A → Type  def f (z : P b) (s : b) : A ≔ a
+-     ^ term synthesized type
+-         B
+-       but is being checked against type
+-         Type
+-       unequal head terms:
+-         B
+-       does not equal
+-         Type
++     ^ expected a type, got a term of type B
+   
+   [1]
+ 
+ The type of the constant records the failed parameters as failed, so an application of it still checks all the arguments, except that checking an argument against a failed parameter type fails silently.
+ 
+   $ narya let.ny -e 'axiom f (x : A) (y : a) (z : A) : A  def g : A ≔ f b b b  def h (x : A) (y : a) : A ≔ x  def k : A ≔ h b a'
+-   ￫ error[E0401]
++   ￫ error[E0406]
+    ￭ command-line exec string
+    1 | axiom f (x : A) (y : a) (z : A) : A  def g : A ≔ f b b b  def h (x : A) (y : a) : A ≔ x  def k : A ≔ h b a
+-     ^ term synthesized type
+-         A
+-       but is being checked against type
+-         Type
+-       unequal head terms:
+-         A
+-       does not equal
+-         Type
++     ^ expected a type, got a term of type A
+   
+    ￫ error[E0401]
+    ￭ command-line exec string
+@@ -2595,17 +2438,10 @@
+        does not equal
+          A
+   
+-   ￫ error[E0401]
++   ￫ error[E0406]
+    ￭ command-line exec string
+    1 | axiom f (x : A) (y : a) (z : A) : A  def g : A ≔ f b b b  def h (x : A) (y : a) : A ≔ x  def k : A ≔ h b a
+-     ^ term synthesized type
+-         A
+-       but is being checked against type
+-         Type
+-       unequal head terms:
+-         A
+-       does not equal
+-         Type
++     ^ expected a type, got a term of type A
+   
+    ￫ error[E0401]
+    ￭ command-line exec string
+@@ -2624,17 +2460,10 @@
+ The same goes for a synthesizing definition: its term is synthesized, and if that succeeds, its type records the failed parameter as failed.
+ 
+   $ narya let.ny -e 'def f (y : A) (x : a) ≔ let z : A ≔ b in (y : A)  def g : A ≔ f b a'
+-   ￫ error[E0401]
++   ￫ error[E0406]
+    ￭ command-line exec string
+    1 | def f (y : A) (x : a) ≔ let z : A ≔ b in (y : A)  def g : A ≔ f b a
+-     ^ term synthesized type
+-         A
+-       but is being checked against type
+-         Type
+-       unequal head terms:
+-         A
+-       does not equal
+-         Type
++     ^ expected a type, got a term of type A
+   
+    ￫ error[E0401]
+    ￭ command-line exec string
+@@ -2665,58 +2494,30 @@
+ Similarly, if the domain of a pi-type fails to typecheck, its codomain is still checked, although whatever needs to inspect the type of the variable fails silently.
+ 
+   $ narya let.ny -e 'def f : (x : a) → b ≔ ?  def g : (x : b) → A → x ≔ ?  echo g'
+-   ￫ error[E0401]
++   ￫ error[E0406]
+    ￭ command-line exec string
+    1 | def f : (x : a) → b ≔ ?  def g : (x : b) → A → x ≔ ?  echo g
+-     ^ term synthesized type
+-         A
+-       but is being checked against type
+-         Type
+-       unequal head terms:
+-         A
+-       does not equal
+-         Type
++     ^ expected a type, got a term of type A
+   
+-   ￫ error[E0401]
++   ￫ error[E0406]
+    ￭ command-line exec string
+    1 | def f : (x : a) → b ≔ ?  def g : (x : b) → A → x ≔ ?  echo g
+-     ^ term synthesized type
+-         B
+-       but is being checked against type
+-         Type
+-       unequal head terms:
+-         B
+-       does not equal
+-         Type
++     ^ expected a type, got a term of type B
+   
+-   ￫ error[E0401]
++   ￫ error[E0406]
+    ￭ command-line exec string
+    1 | def f : (x : a) → b ≔ ?  def g : (x : b) → A → x ≔ ?  echo g
+-     ^ term synthesized type
+-         B
+-       but is being checked against type
+-         Type
+-       unequal head terms:
+-         B
+-       does not equal
+-         Type
++     ^ expected a type, got a term of type B
+   
+   [1]
+ 
+ The pi-type is still formed, with a failed domain, so it can be used like the type of a constant with a failed parameter.
+ 
+   $ narya let.ny -e 'axiom f : (x : a) → A → B  def g : B ≔ f b b'
+-   ￫ error[E0401]
++   ￫ error[E0406]
+    ￭ command-line exec string
+    1 | axiom f : (x : a) → A → B  def g : B ≔ f b b
+-     ^ term synthesized type
+-         A
+-       but is being checked against type
+-         Type
+-       unequal head terms:
+-         A
+-       does not equal
+-         Type
++     ^ expected a type, got a term of type A
+   
+    ￫ error[E0401]
+    ￭ command-line exec string
+@@ -2786,17 +2587,10 @@
+    1 | def f (x : Foo) : Bar ≔ x  def g : A ≔ ((y ↦ y) : B → B) zz  def h : A ≔ b zz  def k (x : refl) (y : 1.2.3) : b ≔ a  echo qq
+      ^ invalid numeral: 1.2.3
+   
+-   ￫ error[E0401]
++   ￫ error[E0406]
+    ￭ command-line exec string
+    1 | def f (x : Foo) : Bar ≔ x  def g : A ≔ ((y ↦ y) : B → B) zz  def h : A ≔ b zz  def k (x : refl) (y : 1.2.3) : b ≔ a  echo qq
+-     ^ term synthesized type
+-         B
+-       but is being checked against type
+-         Type
+-       unequal head terms:
+-         B
+-       does not equal
+-         Type
++     ^ expected a type, got a term of type B
+   
+    ￫ error[E0300]
+    ￭ command-line exec string
+@@ -2913,11 +2707,23 @@
+    ￭ $TESTCASE_ROOT/badconstr.ny
+    4 | def V (n : A) : Type ≔ data [ e. (x : a) (y : Type) : V Type ]
+      ^ term synthesized type
++         Type^1
++       but is being checked against type
+          Type
++       unequal head terms:
++         Type^1
++       does not equal
++         Type
++  
++   ￫ error[E0401]
++   ￭ $TESTCASE_ROOT/badconstr.ny
++   4 | def V (n : A) : Type ≔ data [ e. (x : a) (y : Type) : V Type ]
++     ^ term synthesized type
++         Type^1
+        but is being checked against type
+          A
+        unequal head terms:
+-         Type
++         Type^1
+        does not equal
+          A
+   
