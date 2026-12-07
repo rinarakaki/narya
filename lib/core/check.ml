@@ -1000,7 +1000,10 @@ let rec check : type mode a b s.
                 let arg, carg =
                   match src with
                   | `Goal -> (
-                      (* The first argument must be a type. *)
+                      (* The first argument must be a type.  With universe levels, it must also belong to the universe of the function's first argument, which we don't check, so for now we don't allow this. *)
+                      if !Level.enabled then
+                        fatal ?loc:fn.loc
+                          (Unimplemented "implicit type arguments with universe levels");
                       match view_type dom "ImplicitApp argument" with
                       | Canonical (_, UU _, _, _) -> (ty, readback_val ctx ty)
                       | _ ->
@@ -4413,6 +4416,9 @@ and synth : type mode a b s.
                 Modality.compare_id modality )
             with
             | Eq, Canonical (_, UU _, _, _), Eq ->
+                (* With universe levels, the type of the argument must also belong to the universe of the function's first argument, which we don't check, so for now we don't allow this. *)
+                if !Level.enabled then
+                  fatal ?loc:fn.loc (Unimplemented "implicit type arguments with universe levels");
                 (* We build the implicit application term and its type. *)
                 let new_sfn =
                   locate_opt fn.loc
