@@ -596,6 +596,15 @@ let synthesized_mismatch : type mode a b.
   else
     Unequal_synthesized_type { got = PVal (ctx, sty); expected = PVal (ctx, ty); which = None; why }
 
+(* When a term checked against the sort of types has synthesized a universe, the level of that universe is the level of the term as a type, which we record (see Formation).  The universe can be the sort of types itself only for a pi-type, whose domains and codomain were then checked against the sort of types too (see check_of_synth), and have recorded their own levels. *)
+let record_synthesized_level : type mode. (mode, kinetic) value -> (mode, kinetic) value -> unit =
+ fun ty sty ->
+  if is_sort_of_types ty then
+    match view_type sty "record_synthesized_level" with
+    | Canonical (_, UU (_, _, level), _, _) ->
+        if not (Level.is_top level) then Formation.record level
+    | _ -> Formation.record_unknown ()
+
 (* Check a term or case tree (depending on the energy: terms are kinetic, case trees are potential). *)
 let rec check : type mode a b s.
     (mode, b, s) status ->
@@ -688,6 +697,7 @@ let rec check : type mode a b s.
                             (Modalcell.id2 (Ctx.mode ctx)) in
                         match subtype_of ctx sty ty with
                         | Ok () ->
+                            record_synthesized_level ty sty;
                             realize status
                               (Term.Act
                                  ( Kinetic,
@@ -702,7 +712,9 @@ let rec check : type mode a b s.
         let ctm, sty = synth_or_check_apps ctx fn args (Some ty) in
         (* We still have to check that the synthesized type is correct, as in check_of_synth. *)
         match subtype_of ctx sty ty with
-        | Ok () -> realize status ctm
+        | Ok () ->
+            record_synthesized_level ty sty;
+            realize status ctm
         | Error why -> fatal (synthesized_mismatch ctx sty ty why))
     | Lam { name = { value = x; loc = xloc }; cube; implicit; dom; body }, _ -> (
         match view_type ~severity ty "typechecking lambda" with
@@ -984,6 +996,8 @@ let rec check : type mode a b s.
     | Data _, Kinetic -> kinetic_of_potential ctx tm ty "data"
     (* If the user left a hole, we create an eternal metavariable. *)
     | Hole { scope = vars; loc = pos; li; ri; stops; num }, _ ->
+        (* A hole checked against the sort of types can be solved by a type of any level, so the level of the type it is part of is unknown (see Formation). *)
+        if is_sort_of_types ty then Formation.record_unknown ();
         (* Holes aren't numbered by the file they appear in. *)
         let meta =
           Meta.make_hole (Ctx.mode ctx) (Ctx.raw_length ctx) (Ctx.tctx ctx) (energy status) in
@@ -1242,7 +1256,9 @@ and check_of_synth : type mode a b s.
           let ety = eval_term (Ctx.env ctx) cty in
           (* It suffices for the synthesized type to be a subtype of the checking type. *)
           match subtype_of ctx ety ty with
-          | Ok () -> check status ctx ctm ety
+          | Ok () ->
+              record_synthesized_level ty ety;
+              check status ctx ctm ety
           | Error why -> (
               let mismatch = synthesized_mismatch ctx ety ty why in
               (* If the ascription is a valid type that disagrees with the checking type, we don't know which of them is wrong.  Thus, we check the term against both. *)
@@ -1270,7 +1286,7 @@ and check_of_synth : type mode a b s.
                   mortal mismatch;
                   Reporter.replay asc_errs)))
   | _ -> (
-      (* A pi-type checked against a zero-dimensional universe has its domain and codomain checked against that universe, so that those that don't synthesize, such as a record type, are checked at its level. *)
+      (* A pi-type checked against a zero-dimensional universe has its domain and codomain checked against that universe, so that those that don't synthesize, such as a record type, are checked at its level.  If that universe is the sort of types, they record their own levels as parts of any type that the pi-type is part of (see Formation). *)
       let universe =
         match stm with
         | Pi _ -> (
@@ -1284,7 +1300,9 @@ and check_of_synth : type mode a b s.
       let sval, sty = synth ?nosynth ?universe status ctx { value = stm; loc } in
       (* It suffices for the synthesized type to be a subtype of the checking type. *)
       match subtype_of ctx sty ty with
-      | Ok () -> sval
+      | Ok () ->
+          record_synthesized_level ty sty;
+          sval
       | Error why -> fatal (synthesized_mismatch ctx sty ty why))
 
 (* Deal with checking a potential term in kinetic position *)
@@ -1305,7 +1323,19 @@ and kinetic_of_potential : type mode a b.
   Global.add_meta meta ~termctx ~tm:`Axiom ~ty:vty ~energy:Potential;
   (* Then we check the value and redefine the metavariable to be that value. *)
   let tmstatus = Potential (Meta (meta, Ctx.env ctx), Emp, fun x -> x) in
-  let cv = check tmstatus ctx tm ty in
+  let cv =
+    if is_sort_of_types ty then (
+      (* A record type, datatype or match checked against the sort of types belongs to the universe at the largest of the levels of its parts, which we collect while checking it.  We give the metavariable that universe as its type, since nothing belongs to the sort of types, and record its level as part of any type that this one is part of.  If a part is a hole, the level is unknown, and the metavariable keeps the sort of types as its type; that can only happen in a file with holes, which is not compiled. *)
+      let cv, level = Formation.collect (fun () -> check tmstatus ctx tm ty) in
+      (match level with
+      | Known level ->
+          Global.add_meta meta ~termctx ~tm:`Axiom
+            ~ty:(UU (Ctx.mode ctx, D.zero, level))
+            ~energy:Potential;
+          Formation.record level
+      | Unknown -> Formation.record_unknown ());
+      cv)
+    else check tmstatus ctx tm ty in
   Global.set_meta meta cv;
   (* Finally, we return the metavariable. *)
   Term.Meta (meta, Kinetic)
@@ -1678,33 +1708,27 @@ and check_letonly_clause : type mode a b ea eb k.
       Checked_letonly_clauses (tmenv, venv, newbodyctx)
 
 (* Check the type of a let-only variable.  If it synthesizes, its type can be any fully instantiated universe, of some dimension n, in which case the variable will be an n-dimensional cube; otherwise it must check against the 0-dimensional universe. *)
-(* Check that a term is a zero-dimensional type, of any level: the judgement "is a type", used for the types of variables and constants, for ascriptions and the like, where the level doesn't matter.  Apart from match motives and check_type_level, every check against the sort of types goes through here. *)
+(* Check that a term is a zero-dimensional type, of any level: the judgement "is a type", used for the types of variables and constants, for ascriptions and the like, where the level doesn't matter.  Apart from match motives, every check against the sort of types goes through check_sort, from here or from check_type_level. *)
 and check_type : type mode a b. (mode, a, b) Ctx.t -> a check located -> (mode, b, kinetic) term =
- fun ctx ty -> check Kinetic ctx ty (universe_of_types (Ctx.mode ctx))
+ fun ctx ty -> fst (check_sort ctx ty)
 
-(* Check that a term is a zero-dimensional type, returning also the level of the universe it belongs to.  When universe levels are enforced, we synthesize the type of a synthesizing term, to find the least such level; any other term is checked against the universe of all types, so its level is the top level.  Otherwise there is only one level. *)
+(* Check a term against the sort of types, collecting the level of the type it turns out to be (see Formation).  The level is collected in a frame of its own, so that what is recorded while checking this type doesn't count towards the level of any type that this check is part of. *)
+and check_sort : type mode a b.
+    (mode, a, b) Ctx.t -> a check located -> (mode, b, kinetic) term * Formation.level =
+ fun ctx ty -> Formation.collect (fun () -> check Kinetic ctx ty (universe_of_types (Ctx.mode ctx)))
+
+(* Check that a term is a zero-dimensional type, returning also the level of the universe it belongs to.  If the level is known, as for the domain and codomain of a pi-type checked against a universe, we check the term against the universe at that level.  Otherwise we check it against the sort of types, collecting the least level of a universe that contains it: the level of its synthesized universe if it synthesizes, and otherwise the largest of the levels of its parts, such as the branches of a match (see Formation).  Without universe levels there is only one level. *)
 and check_type_level : type mode a b.
     ?level:Level.t -> (mode, a, b) Ctx.t -> a check located -> (mode, b, kinetic) term * Level.t =
  fun ?level ctx ty ->
-  let mode = Ctx.mode ctx in
-  match (level, ty.value) with
-  (* If the level is known, as for the domain and codomain of a pi-type checked against a universe, we check the term against the universe at that level. *)
-  | Some level, _ -> (check Kinetic ctx ty (universe_at level mode D.zero), level)
-  | None, Synth sty when !Level.enabled -> (
-      let cty, tyty = synth Kinetic ctx { value = sty; loc = ty.loc } in
-      with_loc ty.loc @@ fun () ->
-      let not_a_universe () =
-        let types = universe_of_types mode in
-        match subtype_of ctx tyty types with
-        | Ok () -> (cty, Level.top)
-        | Error why -> fatal (synthesized_mismatch ctx tyty types why) in
-      match view_type tyty "check_type_level" with
-      | Canonical (_, UU (_, n, level), _, _) -> (
-          match D.compare_zero n with
-          | Zero -> (cty, level)
-          | Pos _ -> not_a_universe ())
-      | _ -> not_a_universe ())
-  | None, _ -> (check_type ctx ty, Level.of_types ())
+  match level with
+  | Some level -> (check Kinetic ctx ty (universe_at level (Ctx.mode ctx) D.zero), level)
+  | None -> (
+      match check_sort ctx ty with
+      | cty, Known level -> (cty, level)
+      (* A hole, or a type containing one, where any type is allowed, has no level until it is solved. *)
+      | _, Unknown ->
+          fatal ?loc:ty.loc (Nonsynthesizing "function type whose universe depends on a hole"))
 
 and check_letonly_type : type mode a b.
     (mode, a, b) Ctx.t -> a check located -> (mode, b) letonly_type =
@@ -2110,7 +2134,9 @@ and synth_dep_match : type mode a b.
                    let emotivety =
                      eval_term (Ctx.env ctx)
                        (motive_of_family ctx window tyfam.tm (Lazy.force tyfam.ty)) in
-                   let cmotive = check Kinetic ctx motive emotivety in
+                   (* The motive's codomain is the sort of types, but the motive is not part of any type that the match is part of, so its levels are collected apart (see Formation). *)
+                   let cmotive, _ =
+                     Formation.collect (fun () -> check Kinetic ctx motive emotivety) in
                    let emotive = eval_term (Ctx.env ctx) cmotive in
                    (* Note that the motive object here is a *type family* value, not a single type.  Therefore, the "use" and "return" callbacks have to apply that function to appropriate arguments.  We keep the checked term alongside it, to be stored in the Match for display. *)
                    (Some (cmotive, emotive), Constr.Map.empty, user_branches));

@@ -611,8 +611,57 @@ That includes terms that can never be types, and the body of a match motive.
   
   [1]
 
+A record type, datatype or match where any type is allowed belongs to the
+universe at the largest of the levels of its parts, the branches of a match
+included.  So a function type that has one as its domain synthesizes that
+universe, which is also what a compiled file records.
+
+  $ narya -parametric -universe-levels formation.ny
+
+  $ narya -parametric -universe-levels -v -e 'import "levels" import "formation" synth Small synth Rec synth Dat synth Mat def Bad : Type ≔ Rec'
+   ￫ info[I0004]
+   ￮ file loaded: $TESTCASE_ROOT/levels.ny (compiled)
+  
+   ￫ info[I0004]
+   ￮ file loaded: $TESTCASE_ROOT/formation.ny (compiled)
+  
+  Small
+    : Type
+  
+  Rec
+    : Type^1
+  
+  Dat
+    : Type^1
+  
+  Mat
+    : (n : Nat) → Type^1
+  
+   ￫ error[E0401]
+   ￭ command-line exec string
+   1 | import "levels" import "formation" synth Small synth Rec synth Dat synth Mat def Bad : Type ≔ Rec
+     ^ term synthesized type
+         Type^1
+       but is being checked against type
+         Type
+       unequal head terms:
+         Type^1
+       does not equal
+         Type
+  
+  [1]
+
 Likewise, a hole where any type is allowed has the goal "a type": its
-solution can be a type of any level.
+solution can be a type of any level.  Until it is solved, it has no level, so a
+function type that has one as its domain doesn't synthesize.
+
+  $ narya -parametric -universe-levels -e 'def Bad ≔ (x : ?) → Type'
+   ￫ error[E0400]
+   ￭ command-line exec string
+   1 | def Bad ≔ (x : ?) → Type
+     ^ non-synthesizing term in synthesizing position (function type whose universe depends on a hole)
+  
+  [1]
 
   $ narya -parametric -universe-levels -v -e 'def f (A : Type) (X : ?) : ? ≔ ?'
    ￫ info[I0000]
