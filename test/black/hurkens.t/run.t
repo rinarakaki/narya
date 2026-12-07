@@ -94,3 +94,94 @@ still fails.
    ￮ constant loop defined
   
   [1]
+
+Two other routes to the paradox must be closed as well.  Both still succeed:
+the following commits close them.  They use -parametric, which those commits
+will require alongside -universe-levels.
+
+A file compiled without -universe-levels must not be loaded with it, or the
+paradox can be imported.
+
+  $ narya -parametric hurkens.ny
+  $ narya -parametric -universe-levels -v use.ny
+   ￫ info[I0004]
+   ￮ file loaded: $TESTCASE_ROOT/hurkens.ny (compiled)
+  
+   ￫ info[I0000]
+   ￮ constant Empty defined
+  
+   ￫ info[I0000]
+   ￮ constant contradiction defined
+  
+
+A displaced constant must stay displaced when its value is read back and
+evaluated again, as matching does.  Here a match inside the argument type of a
+constructor becomes a metavariable, and the displacement of that metavariable
+is lost when matching on a displaced instance of the datatype.
+
+  $ narya -parametric -universe-levels -v smuggle.ny
+   ￫ info[I0000]
+   ￮ constant Bool defined
+  
+   ￫ hint[H0403]
+   ￭ $TESTCASE_ROOT/smuggle.ny
+   5 | | box. (x : match b [ true. ↦ Type | false. ↦ Type ]) ]
+     ^ match encountered outside case tree, wrapping in implicit let-binding
+  
+   ￫ info[I0000]
+   ￮ constant Box defined
+  
+   ￫ info[I0000]
+   ￮ constant R defined
+  
+   ￫ info[I0000]
+   ￮ constant lower defined
+  
+   ￫ info[I0000]
+   ￮ constant TT defined
+  
+   ￫ info[I0000]
+   ￮ constant bot defined
+  
+   ￫ info[I0000]
+   ￮ constant neg defined
+  
+   ￫ info[I0000]
+   ￮ constant P defined
+  
+   ￫ info[I0000]
+   ￮ constant U defined
+  
+   ￫ info[I0000]
+   ￮ constant tau defined
+  
+   ￫ info[I0000]
+   ￮ constant sigma defined
+  
+   ￫ info[I0000]
+   ￮ constant Delta defined
+  
+   ￫ info[I0000]
+   ￮ constant Omega defined
+  
+   ￫ info[I0000]
+   ￮ constant D defined
+  
+   ￫ info[I0000]
+   ￮ constant lem1 defined
+  
+   ￫ info[I0000]
+   ￮ constant lem2 defined
+  
+   ￫ info[I0000]
+   ￮ constant lem3 defined
+  
+   ￫ info[I0000]
+   ￮ constant loop defined
+  
+   ￫ info[I0000]
+   ￮ constant Empty defined
+  
+   ￫ info[I0000]
+   ￮ constant contradiction defined
+  
