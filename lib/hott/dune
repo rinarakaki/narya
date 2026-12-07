@@ -21,6 +21,12 @@
  (action
   (run ./bootstrap.exe hott.nyb)))
 
+(rule
+ (deps bootstrap.exe)
+ (targets hott-levels.nyb)
+ (action
+  (run ./bootstrap.exe -universe-levels hott-levels.nyb)))
+
 (library
  (name hott)
  (public_name narya.hott)
@@ -29,4 +35,5 @@
  (preprocess
   (pps ppx_blob))
  (preprocessor_deps
-  (file hott.nyb)))
+  (file hott.nyb)
+  (file hott-levels.nyb)))

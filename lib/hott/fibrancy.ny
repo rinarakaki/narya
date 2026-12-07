@@ -70,7 +70,7 @@ def id_pi_rtr
   : (A0 : Type) (A1 : Type) (A2 : Id Type A0 A1) (B0 : A0 → Type)
     (B1 : A1 → Type)
     (B2
-    : Id ((X Y ↦ (x : X) → Y x) : (X : Type) → (X → Type) → Type) A2
+    : Id ((X Y ↦ (x : X) → Y x) : (X : Type) → (X → Type^1) → Type^1) A2
         {_ ↦ Type} {_ ↦ Type} (_ ⤇ refl Type) B0 B1)
     (f0 : (a0 : A0) → B0 a0) (f1 : (a1 : A1) → B1 a1)
     → rtr ((a0 : A0) (a1 : A1) (a2 : A2 a0 a1) → B2 a2 (f0 a0) (f1 a1))

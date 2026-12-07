@@ -46,6 +46,16 @@ let get name =
 (* MODALTODO: We need to do all of this separately for each mode, and in the case of pi-types separately for each modality.  At present, choosing the trivial mode theory here means that we at least get correct fibrancy behavior for any unimodal theory and non-modal pi-types. *)
 
 let () =
+  (* The bootstrap is checked separately with and without universe levels, giving a different output file for each, since a file checked without them cannot be trusted with them. *)
+  let ofile =
+    match Sys.argv with
+    | [| _; ofile |] -> ofile
+    | [| _; "-universe-levels"; ofile |] ->
+        Level.enabled := true;
+        ofile
+    | _ ->
+        print_endline "usage: bootstrap [-universe-levels] outfile";
+        exit 1 in
   Modal.Trivial.install [] [] [];
 
   (* Wrap everything in the standard effect handlers *)
@@ -708,9 +718,4 @@ let () =
         | _ -> fatal (Anomaly "fib_glue has wrong dimension"))
     | _ -> fatal (Anomaly "fib_glue has wrong shape") );
 
-  let ofile =
-    if Array.length Sys.argv <> 2 then (
-      print_endline "usage: bootstrap outfile";
-      exit 1)
-    else Sys.argv.(1) in
   Out_channel.with_open_bin ofile @@ fun chan -> Io.marshal chan isfibrant_file fibrancy_file
