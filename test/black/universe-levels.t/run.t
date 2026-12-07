@@ -895,3 +895,92 @@ checked with it.
   
   def V : Type^3 ≔ T^1
   $ narya -parametric -universe-levels fmt2.ny
+
+An explicit motive of a match is checked as a family of types: a dependent
+motive, one over the indices of an indexed datatype, one that is a match or a
+record type producing a type, large ones, and ones over the boundary of an
+identification and of a square, which bind a cube of variables.  They check
+in both modes, with the same results.
+
+  $ narya -parametric -universe-levels motives.ny
+  pair
+    : (n : Nat)
+      → let only n, x ≔ ⋯ in (sig #(gen) ( fst : P x, snd : Nat ) : Type)
+  
+  head
+    : (v : Vec Bool 1) → Bool
+  
+  $ narya -parametric motives.ny > plain.out
+  $ narya -parametric -universe-levels motives.ny | diff plain.out -
+
+A hole as a motive is a hole for a type.
+
+  $ narya -parametric -universe-levels -v motive_hole.ny
+   ￫ info[I0000]
+   ￮ constant Nat defined
+  
+   ￫ info[I0000]
+   ￮ constant h defined, containing 3 holes
+  
+   ￫ info[I3003]
+   ￮ hole ?0:
+     
+     n : Nat
+     𝑥 : Nat (not in scope)
+     ----------------------------------------------------------------------
+     a type
+  
+   ￫ info[I3003]
+   ￮ hole ?1:
+     
+     n : Nat
+     ----------------------------------------------------------------------
+     let only ⋯ in ?0
+  
+   ￫ info[I3003]
+   ￮ hole ?2:
+     
+     n : Nat
+     𝑥 : Nat (not in scope)
+     ----------------------------------------------------------------------
+     let only ⋯ in ?0
+  
+   ￫ error[E3002]
+   ￮ file motive_hole.ny contains open holes
+  
+  [1]
+
+A match outside a case tree is a metavariable of its own, so the motive here
+differs from the type of the definition.  The error ascribes the stuck match in
+the motive with its type.  With universe levels, that is currently the
+universe at the internal top level, Type^⊤, which users cannot write and error
+messages should not show (docs/universe-levels.md, section 2).
+
+  $ narya -parametric motive_mismatch.ny
+   ￫ error[E0401]
+   ￭ $TESTCASE_ROOT/motive_mismatch.ny
+   7 |   ≔ match n return x ↦ match x [ zero. ↦ Bool | suc. _ ↦ Nat ] [ zero. ↦ true. | suc. k ↦ k ]
+     ^ term synthesized type
+         let only n, x ≔ ⋯ in (match #(gen) x [ suc. 𝑥 ↦ Nat | zero. ↦ Bool ] : Type)
+       but is being checked against type
+         match #(gen) n [ suc. 𝑥 ↦ Nat | zero. ↦ Bool ]
+       unequal head metavariables:
+         by_match.__match.F0.1
+       does not equal
+         by_match.__match.F0.0
+  
+  [1]
+  $ narya -parametric -universe-levels motive_mismatch.ny
+   ￫ error[E0401]
+   ￭ $TESTCASE_ROOT/motive_mismatch.ny
+   7 |   ≔ match n return x ↦ match x [ zero. ↦ Bool | suc. _ ↦ Nat ] [ zero. ↦ true. | suc. k ↦ k ]
+     ^ term synthesized type
+         let only n, x ≔ ⋯ in (match #(gen) x [ suc. 𝑥 ↦ Nat | zero. ↦ Bool ] : Type^⊤)
+       but is being checked against type
+         match #(gen) n [ suc. 𝑥 ↦ Nat | zero. ↦ Bool ]
+       unequal head metavariables:
+         by_match.__match.F0.1
+       does not equal
+         by_match.__match.F0.0
+  
+  [1]
