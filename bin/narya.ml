@@ -91,6 +91,9 @@ let speclist =
     ( "-parametric",
       Arg.Clear hott,
       "Switch from higher observational type theory (fibrancy) to parametricity" );
+    ( "-universe-levels",
+      Arg.Set Level.enabled,
+      "Enforce universe levels instead of Type : Type (experimental)" );
     ("-hott", Arg.Set hott_deprecated, "");
     ("-deprecated-discreteness", Arg.Set old_discreteness, "");
     ("-discreteness", Arg.Set old_discreteness, "");

@@ -24,5 +24,6 @@
     fmlib_parse
     fileutils
     pprint
-    ppx_blob))
+    ppx_blob
+    mugen))
 (generate_opam_files)
