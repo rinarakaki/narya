@@ -613,13 +613,13 @@ let synthesized_mismatch : type mode a b.
   else
     Unequal_synthesized_type { got = PVal (ctx, sty); expected = PVal (ctx, ty); which = None; why }
 
-(* When a term checked against the sort of types has synthesized a universe, the level of that universe is the level of the term as a type, which we record (see Formation).  The universe can be the sort of types itself only for a pi-type, whose domains and codomain were then checked against the sort of types too (see check_of_synth), and have recorded their own levels. *)
+(* When a term checked against the sort of types has synthesized a universe, the level of that universe is the level of the term as a type, which we record (see Formation).  If it has synthesized the sort of types itself, its level is unknown.  That happens only for a pi-type containing a hole, whose domains and codomain were then checked against the sort of types too (see check_of_synth) and have already recorded that their level is unknown; but we record it again rather than rely on that, so that an unknown level can never become the least one. *)
 let record_synthesized_level : type mode. (mode, kinetic) value -> (mode, kinetic) value -> unit =
  fun ty sty ->
   if is_sort_of_types ty then
     match view_type sty "record_synthesized_level" with
     | Canonical (_, UU (_, _, level), _, _) ->
-        if not (Level.is_top level) then Formation.record level
+        if Level.is_top level then Formation.record_unknown () else Formation.record level
     | _ -> Formation.record_unknown ()
 
 (* Check a term or case tree (depending on the energy: terms are kinetic, case trees are potential). *)

@@ -116,7 +116,7 @@ Without `-universe-levels`, every universe belongs to itself (`Type : Type`), as
 | S1 users cannot write the sort of types | the parser has no syntax for `⊤` | |
 | S2 the sort of types has no type | planned | |
 | S3 the sort of types is not compiled | holes prevent compilation; `solve` is interactive | |
-| L1 unknown is not taken for known | holes record unknown; E0400 where a level is required; planned: a synthesised sort records unknown | `test/black/universe-levels.t` |
+| L1 unknown is not taken for known | holes record unknown; a part that synthesises the sort of types records unknown; E0400 where a level is required | `test/black/universe-levels.t` |
 | C1 a collected level is at least the level of each part | the frames of section 5; planned: an assertion against each part's own type | |
 | D1, D2 displacement | readback and evaluation of displacements | examples in `test/black/universe-levels.t` |
 | F1 coherence | the argument in section 8; planned: tests | |
