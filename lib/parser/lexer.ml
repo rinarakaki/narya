@@ -260,14 +260,12 @@ let caret_superscript =
 
 let superscript = utf8_superscript </> caret_superscript
 
-(* A caret followed immediately by a numeral raises the universe level of the term before it.  It is lexed only when universe levels are enforced: otherwise a caret is an ordinary operator character. *)
+(* A caret followed immediately by a numeral raises the universe level of the term before it.  It is lexed whether or not universe levels are enforced, so that the same files parse in both modes; when they aren't, the shift is erased (see Postprocess). *)
 let level_shift : Token.t t =
   backtrack
     (let* _ = char '^' in
-     if !Level.enabled then
-       let* n = word is_digit is_digit "level shift" in
-       return (Level_shift n)
-     else unexpected "level shift")
+     let* n = word is_digit is_digit "level shift" in
+     return (Level_shift n))
     "level shift"
 
 (* For other identifiers, we consume (utf-8) characters until we reach whitespace or a special symbol.  Here's the set of specials. *)

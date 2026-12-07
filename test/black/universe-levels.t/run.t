@@ -724,15 +724,50 @@ checked again if that has changed.
    ￮ file '$TESTCASE_ROOT/plain.ny' was compiled with incompatible flags -parametric -arity 2 -direction e,refl,Id,ap -internal -universe-levels, recompiling
   
 
-Without the flag, a caret is an ordinary operator character, as before.
+Without the flag, level shifts are parsed and checked to be well-formed in
+the same way, and then erased: every universe is the same, and so is every
+displacement of a constant.  So the same files can be checked in both modes.
 
   $ narya -e 'echo Type^1'
   Type
     : Type
   
+
+  $ narya -e 'axiom A : Type echo A^1 echo Type^1^2⁽ᵉ⁾'
+  A
+    : Type
+  
+  Type⁽ᵉ⁾
+    : Type⁽ᵉ⁾ Type Type
+  
+
+  $ narya -e 'def f (x : Type) : Type ≔ x^1'
    ￫ error[E0200]
    ￭ command-line exec string
-   1 | echo Type^1
-     ^ parse error: invalid syntax
+   1 | def f (x : Type) : Type ≔ x^1
+     ^ parse error: only a universe or a constant can be displaced
   
   [1]
+
+  $ narya -e 'echo Type^99999999999999999999'
+   ￫ error[E0200]
+   ￭ command-line exec string
+   1 | echo Type^99999999999999999999
+     ^ parse error: level shift too large
+  
+  [1]
+
+Formatting keeps them, so a file formatted without the flag can still be
+checked with it.
+
+  $ cat >fmt2.ny <<'EOF2'
+  > def T : Type^2 ≔ Type   ^1   → Type
+  > 
+  > def V : Type^3 ≔ T   ^1
+  > EOF2
+  $ narya fmt2.ny
+  $ cat fmt2.ny
+  def T : Type^2 ≔ Type^1 → Type
+  
+  def V : Type^3 ≔ T^1
+  $ narya -parametric -universe-levels fmt2.ny

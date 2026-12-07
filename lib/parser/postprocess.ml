@@ -146,7 +146,10 @@ let rec process : type n lt ls rt rs.
       | None -> fatal ?loc:str.loc (Invalid_degeneracy str.value))
   | Superscript (None, _, _) -> fatal (Anomaly "degeneracy is head")
   | Level_shift (x, s, _) -> (
-      match ((process ctx x).value, int_of_string_opt s.value) with
+      let x = process ctx x in
+      match (x.value, int_of_string_opt s.value) with
+      (* Without universe levels, every universe is the same and no constant is displaced, so a level shift is erased once we know it is well-formed.  The theory with one universe then never contains a level or a displacement. *)
+      | Synth (UU _ | Const _), Some _ when not !Level.enabled -> { x with loc }
       | Synth (UU (mode, level)), Some n ->
           { value = Synth (UU (mode, Level.shifted level (Level.shift_of_int n))); loc }
       (* A constant followed by ^n is displaced by n: every level in its definition is raised by n. *)
