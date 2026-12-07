@@ -56,3 +56,10 @@
  (_
   (flags
    (:standard -w -26 -w -27))))
+
+; The fibrancy of types of unknown level needs the HOTT library, which the other tests don't load.
+
+(test
+ (name unknown_fibrancy)
+ (modules unknown_fibrancy)
+ (libraries core parser testutil top hott))
