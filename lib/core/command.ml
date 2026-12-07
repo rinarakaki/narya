@@ -135,8 +135,8 @@ let check_type_of : type b c.
   (* If some of the parameters fail to typecheck, we go on to check the others, and the type in a context where the failed ones are variables of failed type, so as to report any other errors.  The failed parameters are then Failed in the type of the constant, so that an application of it can still check its other arguments, while checking an argument against a failed type fails silently.  Likewise, if the type fails to typecheck, it is Failed, so that an application of the constant can still check its arguments, while anything that needs to inspect its (eventual) type fails silently. *)
   let (Checked_tel (params, ctx)) = check_tel (Ctx.empty mode) params in
   let ty =
-    Reporter.mortalize ~fallback:(fun () -> Term.Failed Kinetic) @@ fun () ->
-    check Kinetic ctx ty (universe_of_types mode) in
+    Reporter.mortalize ~fallback:(fun () -> Term.Failed Kinetic) @@ fun () -> check_type ctx ty
+  in
   Checked_type { mode; params; ty }
 
 (* Check the parameters and type of one constant in a mutual "def", and define it as an axiom with that type. *)

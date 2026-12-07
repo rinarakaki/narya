@@ -565,21 +565,49 @@ Only a universe or a constant can be displaced.
   
   [1]
 
-Something that is not a type is reported as not belonging to the universe at
-the internal top level, which contains every universe and cannot be written.
+Where any type is allowed, as in the type of a variable or constant, Narya
+checks that a term is a type by checking it against a universe at an internal
+top level, which contains every universe.  Users cannot write that universe,
+and something that is not a type is reported as such, without mentioning it.
+That includes terms that can never be types, and the body of a match motive.
 
   $ narya -parametric -universe-levels -e 'def bad (A : Type) (a : A) : a ≔ a'
-   ￫ error[E0401]
+   ￫ error[E0406]
    ￭ command-line exec string
    1 | def bad (A : Type) (a : A) : a ≔ a
-     ^ term synthesized type
-         A
-       but is being checked against type
-         Type^⊤
-       unequal head terms:
-         A
-       does not equal
-         Type^⊤
+     ^ expected a type, got a term of type A
+  
+  [1]
+
+  $ narya -parametric -universe-levels -e 'def bad (F : x ↦ x) : Type ≔ F'
+   ￫ error[E0406]
+   ￭ command-line exec string
+   1 | def bad (F : x ↦ x) : Type ≔ F
+     ^ expected a type, got an abstraction
+  
+  [1]
+
+  $ narya -parametric -universe-levels -e 'def bad (t : (a ≔ Type)) : Type^1 ≔ Type'
+   ￫ error[E0406]
+   ￭ command-line exec string
+   1 | def bad (t : (a ≔ Type)) : Type^1 ≔ Type
+     ^ expected a type, got a tuple
+  
+  [1]
+
+  $ narya -parametric -universe-levels levels.ny -e 'def bad (n : zero.) : Type^1 ≔ Type'
+   ￫ error[E0406]
+   ￭ command-line exec string
+   1 | def bad (n : zero.) : Type^1 ≔ Type
+     ^ expected a type, got a constructor
+  
+  [1]
+
+  $ narya -parametric -universe-levels levels.ny -e 'def bad (n : Nat) : Nat ≔ match n return x ↦ (y : Nat) → y [ zero. ↦ zero. | suc. _ ↦ zero. ]'
+   ￫ error[E0406]
+   ￭ command-line exec string
+   1 | def bad (n : Nat) : Nat ≔ match n return x ↦ (y : Nat) → y [ zero. ↦ zero. | suc. _ ↦ zero. ]
+     ^ expected a type, got a term of type Nat
   
   [1]
 

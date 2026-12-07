@@ -573,6 +573,28 @@ and head_has_synth : type a. a check -> bool = function
   | Synth (Act (_, _, Some x)) -> head_has_synth x.value
   | tm -> check_has_synth tm
 
+(* With universe levels, the universe at the internal top level is the sort of types: checking a term against it checks that the term is a type, of any level.  Users cannot write that universe, so when a term turns out not to be a type, we say that a type was expected rather than display it.  Without universe levels, the sort of types is the universe Type, which is displayed as usual. *)
+let is_sort_of_types : type mode. (mode, kinetic) value -> bool =
+ fun ty ->
+  match view_type ty "is_sort_of_types" with
+  | Canonical (_, UU (_, n, level), _, _) -> (
+      match D.compare_zero n with
+      | Zero -> Level.is_top level
+      | Pos _ -> false)
+  | _ -> false
+
+(* The error for a term of the given form, such as an abstraction, that has been checked against a type it can't belong to. *)
+let unless_sort_of_types : type mode. (mode, kinetic) value -> string -> Code.t -> Code.t =
+ fun ty form err -> if is_sort_of_types ty then Not_a_type (`Form form) else err
+
+(* The error for a term whose synthesized type is not a subtype of the type it is checked against. *)
+let synthesized_mismatch : type mode a b.
+    (mode, a, b) Ctx.t -> (mode, kinetic) value -> (mode, kinetic) value -> Unequal.t -> Code.t =
+ fun ctx sty ty why ->
+  if is_sort_of_types ty then Not_a_type (`Synthesized (PVal (ctx, sty)))
+  else
+    Unequal_synthesized_type { got = PVal (ctx, sty); expected = PVal (ctx, ty); which = None; why }
+
 (* Check a term or case tree (depending on the energy: terms are kinetic, case trees are potential). *)
 let rec check : type mode a b s.
     (mode, b, s) status ->
@@ -672,15 +694,7 @@ let rec check : type mode a b s.
                                    fa,
                                    (sort_of_ty ctx (view_type ty "checking act"), canonical_head cx)
                                  ))
-                        | Error why ->
-                            fatal
-                              (Unequal_synthesized_type
-                                 {
-                                   got = PVal (ctx, sty);
-                                   expected = PVal (ctx, ty);
-                                   which = None;
-                                   why;
-                                 }))))))
+                        | Error why -> fatal (synthesized_mismatch ctx sty ty why))))))
     (* Similarly, an application can always synthesize, but can also check, as a non-dependent application, if enough domains are ascribed or arguments are synthesizing. *)
     | Synth (App _), _ -> (
         let fn, args = spine tm in
@@ -688,10 +702,7 @@ let rec check : type mode a b s.
         (* We still have to check that the synthesized type is correct, as in check_of_synth. *)
         match subtype_of ctx sty ty with
         | Ok () -> realize status ctm
-        | Error why ->
-            fatal
-              (Unequal_synthesized_type
-                 { got = PVal (ctx, sty); expected = PVal (ctx, ty); which = None; why }))
+        | Error why -> fatal (synthesized_mismatch ctx sty ty why))
     | Lam { name = { value = x; loc = xloc }; cube; implicit; dom; body }, _ -> (
         match view_type ~severity ty "typechecking lambda" with
         | Canonical
@@ -720,7 +731,7 @@ let rec check : type mode a b s.
                 | Error ((`Not_found _ | `Wrong_tgt _) as e) ->
                     modality_fatal "checking ascribed lambda" (e :> modality_error));
                 let (Locked (_, lctx)) = Ctx.lock ctx modality in
-                let cdom = check Kinetic lctx dom (universe_of_types (Modality.src modality)) in
+                let cdom = check_type lctx dom in
                 let edom = eval_term (Ctx.env lctx) cdom in
                 match subtype_of lctx (CubeOf.find_top doms) edom with
                 | Ok () -> ()
@@ -832,19 +843,25 @@ let rec check : type mode a b s.
                     in
                     let ctx = Ctx.cube_vis ctx modality x newnfs in
                     Lam (xs, m, filter, check (mkstatus xs status) ctx body output)))
-        | _ -> fatal (Checking_lambda_at_nonfunction (PVal (ctx, ty))))
+        | _ ->
+            fatal
+              (unless_sort_of_types ty "an abstraction"
+                 (Checking_lambda_at_nonfunction (PVal (ctx, ty)))))
     | Struct (Noeta, tms), Potential _ -> (
         match view_type ~severity ty "typechecking comatch" with
         | Canonical (name, Codata ({ eta = Noeta; _ } as codata_args), ins, tyargs) ->
             let mn = is_id_ins ins <|> Comatching_at_degenerated_codata (phead name) in
             check_struct status Noeta ctx ty (cod_left_ins ins) mn codata_args tyargs tms
-        | _ -> fatal (Comatching_at_noncodata (PVal (ctx, ty))))
+        | _ ->
+            fatal (unless_sort_of_types ty "a comatch" (Comatching_at_noncodata (PVal (ctx, ty)))))
     | Struct (Eta, tms), _ -> (
         match view_type ~severity ty "typechecking tuple" with
         | Canonical (name, Codata ({ eta = Eta; _ } as codata_args), ins, tyargs) ->
             let mn = is_id_ins ins <|> Checking_tuple_at_degenerated_record (phead name) in
             check_struct status Eta ctx ty (cod_left_ins ins) mn codata_args tyargs tms
-        | _ -> fatal (Checking_tuple_at_nonrecord (PVal (ctx, ty))))
+        | _ ->
+            fatal (unless_sort_of_types ty "a tuple" (Checking_tuple_at_nonrecord (PVal (ctx, ty))))
+        )
     | Constr (constr, args), _ -> check_constr status ctx tm.loc constr args ty
     | Numeral n, _ ->
         if n.num < Z.zero then fatal (Anomaly "negative numeral");
@@ -1058,7 +1075,9 @@ let rec check : type mode a b s.
         (* The errors from alternatives that failed are reported only if they all fail. *)
         let rec go errs = function
           | [] ->
-              if Bwd.is_empty errs then fatal (Choice_mismatch (PVal (ctx, ty)))
+              if Bwd.is_empty errs then
+                fatal
+                  (unless_sort_of_types ty "a multi-choice term" (Choice_mismatch (PVal (ctx, ty))))
               else Reporter.replay errs
           | (test, alt, passthru) :: alts -> (
               match (view_type ty "check_first", test) with
@@ -1176,7 +1195,10 @@ and check_constr : type mode a b s.
       check status ctx
         (locate_opt loc (Lam { name; cube; implicit = `Explicit; dom = None; body }))
         ty
-  | _ -> fatal (No_such_constructor (`Other (PVal (ctx, ty)), constr))
+  | _ ->
+      fatal
+        (unless_sort_of_types ty "a constructor"
+           (No_such_constructor (`Other (PVal (ctx, ty)), constr)))
 
 (* Check the type ascribed to a term speculatively, so that if it fails the caller can try something else.  If it fails only due to dependent errors, though, we fail right away, since the ascription might actually be correct once those errors are fixed. *)
 and check_ascription : type mode a b.
@@ -1184,7 +1206,7 @@ and check_ascription : type mode a b.
     a check located ->
     ((mode, b, kinetic) term, Reporter.pending Bwd.t) Result.t =
  fun ctx aty ->
-  match Control.speculate (fun () -> check Kinetic ctx aty (universe_of_types (Ctx.mode ctx))) with
+  match Control.speculate (fun () -> check_type ctx aty) with
   | Ok (cty, ps) ->
       Reporter.release ps;
       Ok cty
@@ -1221,9 +1243,7 @@ and check_of_synth : type mode a b s.
           match subtype_of ctx ety ty with
           | Ok () -> check status ctx ctm ety
           | Error why -> (
-              let mismatch =
-                Code.Unequal_synthesized_type
-                  { got = PVal (ctx, ety); expected = PVal (ctx, ty); which = None; why } in
+              let mismatch = synthesized_mismatch ctx ety ty why in
               (* If the ascription is a valid type that disagrees with the checking type, we don't know which of them is wrong.  Thus, we check the term against both. *)
               (* We only use the diagnostics from checking against the ascription, not the resulting term, so we always backtrack its effects on the state. *)
               let asc_result = Control.trial (fun () -> check status ctx ctm ety) in
@@ -1264,10 +1284,7 @@ and check_of_synth : type mode a b s.
       (* It suffices for the synthesized type to be a subtype of the checking type. *)
       match subtype_of ctx sty ty with
       | Ok () -> sval
-      | Error why ->
-          fatal
-            (Unequal_synthesized_type
-               { got = PVal (ctx, sty); expected = PVal (ctx, ty); which = None; why }))
+      | Error why -> fatal (synthesized_mismatch ctx sty ty why))
 
 (* Deal with checking a potential term in kinetic position *)
 and kinetic_of_potential : type mode a b.
@@ -1334,7 +1351,7 @@ and synth_or_check_let : type mode a b s p.
             match v.value with
             | Asc (vtm, rvty) ->
                 (* If the bound term is explicitly ascribed, then we can give the metavariable a type while checking its body.  This is probably mainly only useful with "let rec". *)
-                let vty = check Kinetic lctx rvty (universe_of_types (Ctx.mode lctx)) in
+                let vty = check_type lctx rvty in
                 Global.add_meta ?local meta ~termctx ~tm:`Axiom ~ty:vty ~energy:Potential;
                 let evty = eval_term (Ctx.env lctx) vty in
                 let cv = check tmstatus lctx vtm evty in
@@ -1440,7 +1457,7 @@ and make_letrec_metas : type mode a b c ac v.
               let cty, ety =
                 Reporter.mortalize ~fallback:(fun () -> (Term.Failed Kinetic, failed_type mode))
                 @@ fun () ->
-                let cty = check Kinetic ctx rty (universe_of_types mode) in
+                let cty = check_type ctx rty in
                 (cty, eval_term (Ctx.env ctx) cty) in
               (* We create the metavariable and define it temporarily as an axiom with this type. *)
               let local = Meta.local_name x in
@@ -1660,6 +1677,10 @@ and check_letonly_clause : type mode a b ea eb k.
       Checked_letonly_clauses (tmenv, venv, newbodyctx)
 
 (* Check the type of a let-only variable.  If it synthesizes, its type can be any fully instantiated universe, of some dimension n, in which case the variable will be an n-dimensional cube; otherwise it must check against the 0-dimensional universe. *)
+(* Check that a term is a zero-dimensional type, of any level: the judgement "is a type", used for the types of variables and constants, for ascriptions and the like, where the level doesn't matter.  Apart from match motives and check_type_level, every check against the sort of types goes through here. *)
+and check_type : type mode a b. (mode, a, b) Ctx.t -> a check located -> (mode, b, kinetic) term =
+ fun ctx ty -> check Kinetic ctx ty (universe_of_types (Ctx.mode ctx))
+
 (* Check that a term is a zero-dimensional type, returning also the level of the universe it belongs to.  When universe levels are enforced, we synthesize the type of a synthesizing term, to find the least such level; any other term is checked against the universe of all types, so its level is the top level.  Otherwise there is only one level. *)
 and check_type_level : type mode a b.
     ?level:Level.t -> (mode, a, b) Ctx.t -> a check located -> (mode, b, kinetic) term * Level.t =
@@ -1675,17 +1696,14 @@ and check_type_level : type mode a b.
         let types = universe_of_types mode in
         match subtype_of ctx tyty types with
         | Ok () -> (cty, Level.top)
-        | Error why ->
-            fatal
-              (Unequal_synthesized_type
-                 { got = PVal (ctx, tyty); expected = PVal (ctx, types); which = None; why }) in
+        | Error why -> fatal (synthesized_mismatch ctx tyty types why) in
       match view_type tyty "check_type_level" with
       | Canonical (_, UU (_, n, level), _, _) -> (
           match D.compare_zero n with
           | Zero -> (cty, level)
           | Pos _ -> not_a_universe ())
       | _ -> not_a_universe ())
-  | None, _ -> (check Kinetic ctx ty (universe_of_types mode), Level.of_types ())
+  | None, _ -> (check_type ctx ty, Level.of_types ())
 
 and check_letonly_type : type mode a b.
     (mode, a, b) Ctx.t -> a check located -> (mode, b) letonly_type =
@@ -1704,7 +1722,7 @@ and check_letonly_type : type mode a b.
           | Error _ ->
               fatal ?loc:ty.loc (Universe_expected (`Synth, "let-only variable", PVal (ctx, tyty))))
       )
-  | _ -> Letonly_type (check Kinetic ctx ty (universe_of_types mode), TubeOf.empty D.zero)
+  | _ -> Letonly_type (check_type ctx ty, TubeOf.empty D.zero)
 
 (* Check the bound term of a let-only clause, which must belong to an instantiation of the given uninstantiated type of dimension mn, returning it along with the instantiation arguments, which form its boundary.  If mn is zero, there are no instantiation arguments and we can just check it; but otherwise it must synthesize, and we read the arguments off its synthesized type. *)
 and check_letonly_term : type mode a b mn.
@@ -2976,7 +2994,7 @@ and check_codata : type mode a b n et.
       (* If a type was given for the self variable, it must be equal to the current codatatype with its parameters. *)
       (match self_ty with
       | Some self_ty -> (
-          let cself_ty = check Kinetic ctx self_ty (universe_of_types (Ctx.mode ctx)) in
+          let cself_ty = check_type ctx self_ty in
           let eself_ty = eval_term (Ctx.env ctx) cself_ty in
           let err : Code.t =
             Invalid_self_variable_type (fld, Left ("head must be current " ^ record_or_codata eta))
@@ -4342,7 +4360,7 @@ and synth : type mode a b s.
         | Error e -> modality_fatal "synthesizing ascribed lambda" (e :> modality_error)
         | Ok (Wrap (type dom modality) (modality : (dom, modality, mode) Modality.t)) ->
             let (Locked (plus, lctx)) = Ctx.lock ctx modality in
-            let cdom = check Kinetic lctx dom (universe_of_types (Modality.src modality)) in
+            let cdom = check_type lctx dom in
             let edom = eval_term (Ctx.env lctx) cdom in
             let newctx = Ctx.ext ctx modality x edom in
             (* We get the normal corresponding to the new variable.  The modality must be the one we added it with, and the lock must be trivial since we just added it. *)
@@ -4977,7 +4995,7 @@ and synth_lam : type mode a b c d n.
       | Ok (Wrap (type dom modality) (modality : (dom, modality, mode) Modality.t)) ->
           let (Locked (plus, lctx)) = Ctx.lock ctx modality in
           (* As in synthesizing an AscLam, we check the supplied domain and extend the context. *)
-          let cdom = check Kinetic lctx dom (universe_of_types (Modality.src modality)) in
+          let cdom = check_type lctx dom in
           let edom = eval_term (Ctx.env lctx) cdom in
           let newctx = Ctx.ext ctx modality name.value edom in
           let xs = singleton_variables D.zero (View.hinted name.value edom) in
@@ -5148,11 +5166,11 @@ and check_tel : type mode a b c ac.
                 (Term.Failed Kinetic, failed_type (Modality.src modality)))
             @@ fun () ->
             (* The types of the arguments of a constructor must belong to the universe of its datatype; otherwise they can be at any level. *)
-            let universe =
+            let cty =
               match level with
-              | Some level -> universe_at level (Modality.src modality) D.zero
-              | None -> universe_of_types (Modality.src modality) in
-            let cty = check Kinetic lctx ty universe in
+              | Some level ->
+                  check Kinetic lctx ty (universe_at level (Modality.src modality) D.zero)
+              | None -> check_type lctx ty in
             (cty, eval_term (Ctx.env lctx) cty) in
           check_tel_ext ?level ctx (Tel_prev (modality, plus, cty, ety)) x tys)
   | Same (x, tys) -> (

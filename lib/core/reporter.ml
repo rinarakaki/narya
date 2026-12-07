@@ -310,6 +310,7 @@ module Code = struct
     | Invalid_refutation : t
     | Duplicate_pattern_variable : string -> t
     | Type_expected : string * printable -> t
+    | Not_a_type : [ `Synthesized of printable | `Form of string ] -> t
     | Circular_import : string list -> t
     | Loading_file : string -> t
     | File_loaded : string * [ `Compiled | `Source ] -> t
@@ -498,6 +499,7 @@ module Code = struct
     | Invalid_refutation -> Error
     | Duplicate_pattern_variable _ -> Error
     | Type_expected _ -> Error
+    | Not_a_type _ -> Error
     | Circular_import _ -> Error
     | Loading_file _ -> Info
     | File_loaded _ -> Info
@@ -575,6 +577,7 @@ module Code = struct
     | Bare_case_tree_construct _ -> "H0403"
     | Invalid_synthesized_type _ -> "E0404"
     | Type_expected _ -> "E0405"
+    | Not_a_type _ -> "E0406"
     (* Dimensions *)
     | Dimension_mismatch _ -> "E0500"
     | Not_enough_lambdas _ -> "E0501"
@@ -1250,6 +1253,9 @@ module Code = struct
           textf "variable name '%s' used more than once in match patterns" x
       | Type_expected (str, got) ->
           textf "expected type while %s, got %a" str pp_printed (print got)
+      | Not_a_type (`Synthesized ty) ->
+          textf "@[<hv 0>expected a type, got a term of type@;<1 2>%a@]" pp_printed (print ty)
+      | Not_a_type (`Form what) -> textf "expected a type, got %s" what
       | Circular_import files ->
           textf "circular imports:@,@[<v 2>%a@]"
             (pp_print_list
