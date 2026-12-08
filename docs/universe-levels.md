@@ -128,7 +128,7 @@ Requirements:
 
 ## 9. Without universe levels
 
-Without `-universe-levels`, every universe belongs to itself (`Type : Type`), as before.  A term is checked as a type by checking it against `Type`, a hole for a type is a hole of type `Type`, and the motive of a match is checked against its function type.  The shifts `Type^n` and `c^n` are parsed and validated in both modes, and erased without universe levels, so a file written for universe levels checks in both modes.  Reformatting keeps them.  Compiled files record whether they were compiled with universe levels, and are recompiled in the other mode.
+Without `-universe-levels`, every universe belongs to itself (`Type : Type`), as before.  A term is checked as a type by checking it against `Type`, a hole for a type is a hole of type `Type`, and the motive of a match is checked against its function type.  The shifts `Type^n` and `c^n` are parsed and validated in both modes, and erased without universe levels, so a file written for universe levels checks in both modes.  Reformatting keeps them.  So `^` followed directly by digits is a level shift in both modes, and no longer reaches notations, for which `^` is otherwise available as an ASCII symbol: given a notation `x ^ y`, `c^2` for a constant `c` used to mean `c ^ 2`, and now means `c` without universe levels, while for any other term it is a parse error.  Written with spaces, `x ^ 2` is unaffected.  Compiled files record whether they were compiled with universe levels, and are recompiled in the other mode.
 
 ## 10. Invariants and their enforcement
 
@@ -157,6 +157,7 @@ Without `-universe-levels`, every universe belongs to itself (`Type : Type`), as
 - There is no cumulativity under type formers (section 3).
 - Displaced datatypes and codatatypes are distinct from each other.  So, for instance, `glue^1` needs a relation into `Type^1`, since there is no cumulativity under type formers, and a bisimulation in `isBisim^1`, so a glue type at the level variable can be used in `Id Type^1` by cumulativity but not rebuilt there with `glue^1`.
 - There is one level variable per definition, and no quantification over levels.
+- The syntax of level shifts is provisional, and it changes the meaning of existing syntax without universe levels: `^` followed directly by digits no longer reaches notations (section 9).
 - With universe levels, the explicit motive of a match must bind all its variables, since its body is checked as a type: an η-short motive such as `return m ↦ Q m`, over the indices of a datatype, is refused (E1310), where without universe levels it is accepted (section 3).  This is a limitation of the implementation, not of the theory: `return m ↦ Q m` and `return m v ↦ Q m v` denote the same family, and should be interchangeable.  Lifting it would mean checking a motive that doesn't bind all its variables by synthesising its type, and checking that this is a function type over the remaining domains into a universe of some level.
 - A family of types is checked with a function type whose codomain is only a stand-in (section 3).  It should be represented by the telescope of its domains, with no codomain.
 - An internal form of implicit type argument is refused with universe levels (E0100).  No syntax produces it today.
