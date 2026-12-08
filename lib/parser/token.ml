@@ -70,7 +70,7 @@ type t =
   | Ident of string list
   | Superscript of string
   | Invalid_superscript of string
-  (* A caret followed immediately by a numeral, which raises the universe level of the term before it.  It is lexed only when universe levels are enforced. *)
+  (* A caret followed immediately by a numeral, which raises the universe level of the term before it.  It is lexed whether or not universe levels are enforced, and erased when they aren't (see Postprocess). *)
   | Level_shift of string
   | Bof
   | Eof
